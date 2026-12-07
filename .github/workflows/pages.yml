@@ -6,6 +6,7 @@ on:
     paths:
       - 'index.html'
       - 'musescore-guide.html'
+      - 'app-guide.html'
       - 'assets/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -32,6 +33,8 @@ jobs:
           mkdir -p _site/assets
           cp index.html _site/index.html
           cp musescore-guide.html _site/musescore-guide.html
+          cp app-guide.html _site/app-guide.html
+          test -s _site/app-guide.html
           test -s _site/musescore-guide.html
           cp assets/site.css assets/site.js _site/assets/
           cp assets/logo-square.webp assets/logo-transparent.webp _site/assets/
