@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1826">
+<meta name="description" content="Piano Score Studio 新手操作指南：建立專案、匯入掃描 PDF、圈選鋼琴譜表、HOMR 樂譜辨識、Piano Roll 校正、驗證並匯出 MusicXML，再用 MuseScore 製作練習音檔。">
+<meta property="og:title" content="Piano Score Studio 使用教學｜從 PDF 到 MusicXML">
+<meta property="og:image" content="https://hwh0410.github.io/sheet_music_converter/assets/logo-square.webp">
+<title>Piano Score Studio 使用教學｜從 PDF 到 MusicXML</title>
+<link rel="icon" type="image/webp" href="./assets/logo-square.webp">
+<link rel="stylesheet" href="./assets/site.css">
+<style>
+.manual-hero{background:radial-gradient(ellipse at 83% 20%,#237d7860,transparent 50%),linear-gradient(135deg,#0b1826,#17374b);padding:78px 0 85px;color:#fff}
+.manual-hero .container{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(180px,.5fr);gap:30px;align-items:center}
+.manual-hero h1{font-size:clamp(34px,4.8vw,60px);line-height:1.24;letter-spacing:-.045em;margin:14px 0 20px}
+.manual-hero p{color:#c3d5de;font-size:16px;line-height:1.9;max-width:680px}
+.manual-hero img{width:min(230px,90%);margin:auto;display:block;filter:drop-shadow(0 25px 30px #0005)}
+.manual-btn{display:inline-flex;align-items:center;justify-content:center;padding:13px 20px;border-radius:10px;background:#a9efd3;color:#102e31;font-weight:800;margin-top:18px}
+.manual-btn.secondary{border:1px solid #ffffff77;background:#ffffff0c;color:#fff;margin-left:10px}
+.manual-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:46px;padding-top:55px;padding-bottom:100px;align-items:start}
+.manual-nav{position:sticky;top:100px;border:1px solid #dbe6e8;border-radius:15px;background:#fff;padding:18px 10px;display:flex;flex-direction:column;gap:2px}
+.manual-nav strong{font-size:12px;padding:5px 12px 13px;color:#63798b}
+.manual-nav a{padding:10px 12px;font-size:13px;color:#4a6170;border-radius:8px}
+.manual-nav a:hover{background:#ebf6f3;color:#147a74}
+.manual-main{min-width:0}
+.manual-intro{font-size:16px;line-height:1.9;color:#526677}
+.manual-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:27px 0 40px}
+.manual-map div{padding:18px;border:1px solid #dbe6e8;border-radius:13px;background:#fff;font-size:13px;font-weight:700;line-height:1.6}
+.manual-map b{display:block;color:#17887d;font-size:23px;margin-bottom:7px}
+.manual-section{margin:62px 0;scroll-margin-top:95px}
+.manual-section h2{font-size:clamp(24px,3vw,33px);line-height:1.35;margin:0 0 13px}
+.manual-lede{color:#576c7d;font-size:15px;margin:0 0 22px;line-height:1.85}
+.manual-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.manual-panel{background:#fff;border:1px solid #dce7e9;border-radius:16px;padding:22px;box-shadow:0 8px 23px #08253c08}
+.manual-panel h3{font-size:18px;margin:0 0 10px;line-height:1.5}
+.manual-panel p{font-size:14px;line-height:1.85;color:#506575;margin:0}
+.manual-panel .micro{display:block;font-weight:800;color:#168d80;font-size:12px;margin-bottom:9px}
+.manual-screen{background:#101f31;border-radius:12px;padding:15px;margin-top:17px;color:#d4e6ec;font-size:12px;line-height:2;overflow-wrap:anywhere}
+.manual-screen b{color:#a9efd3}
+.manual-note{background:#ebf5f5;border-left:4px solid #168d80;border-radius:0 10px 10px 0;padding:18px 20px;color:#405d66;font-size:14px;line-height:1.85;margin-top:21px}
+.manual-note.warn{background:#fff6e8;border-color:#d69b34}
+.manual-table{border-collapse:collapse;width:100%;border:1px solid #dce7e9;background:#fff;margin:16px 0;border-radius:12px;overflow:hidden}
+.manual-table th,.manual-table td{padding:14px 16px;border-bottom:1px solid #e6edee;font-size:13px;text-align:left;vertical-align:top}
+.manual-table th{background:#eaf3f4}
+.manual-end{background:#142c3d;color:#fff;border-radius:18px;padding:30px;margin-top:40px}
+.manual-end p{color:#c7d8df}
+.manual-end a{color:#a9efd3;text-decoration:underline;text-underline-offset:4px;font-weight:800}
+kbd{font-family:inherit;font-weight:800;border-radius:4px;padding:0 5px;background:#edf5f6;border:1px solid #d8e4e5}
+.manual-list{color:#4b6174;line-height:1.9}
+@media(max-width:900px){.manual-layout{grid-template-columns:1fr;gap:15px}.manual-nav{position:static;flex-direction:row;overflow-x:auto;white-space:nowrap;gap:2px;padding:9px}.manual-nav strong{display:none}.manual-hero .container{grid-template-columns:1fr}.manual-hero img{width:125px;margin:0}.manual-map{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.manual-panels{grid-template-columns:1fr}.manual-map{grid-template-columns:1fr 1fr}.manual-hero{padding:45px 0}.manual-layout{padding-top:30px}.manual-btn.secondary{margin-left:0}.manual-table th,.manual-table td{padding:10px}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">跳到主要內容</a>
+<header class="site-header"><div class="container header-inner">
+<a class="brand" href="./"><img src="./assets/logo-transparent.webp" alt="" width="42" height="42"><span><strong>Piano Score Studio</strong><small>新手操作手冊</small></span></a>
+<nav class="nav"><a href="./">首頁</a><a href="./musescore-guide.html">MuseScore 教學</a><a href="./#download" class="nav-download">下載 App ↗</a></nav>
+<a href="./" aria-label="返回首頁" style="color:white;font-size:22px">⌂</a>
+</div></header>
+<main id="content">
+<section class="manual-hero"><div class="container"><div>
+<div class="eyebrow">START HERE · BEGINNER GUIDE</div>
+<h1>從掃描 PDF，<br>一步一步變成可編輯的樂譜。</h1>
+<p>不用懂程式，也不必從頭打譜。跟著下面的操作順序，用 Piano Score Studio 把掃描樂譜辨識成音符、校正錯誤，再輸出 MusicXML 交給免費 MuseScore Studio 製作練習音檔。</p>
+<a class="manual-btn" href="#step1">開始六步驟教學 ↓</a>
+<a class="manual-btn secondary" href="./#download">下載程式 ↗</a></div>
+<img src="./assets/logo-transparent.webp" alt="Piano Score Studio 樂譜與琴鍵標誌"></div></section>
+<div class="container manual-layout"><aside class="manual-nav" aria-label="操作步驟"><strong>操作流程</strong>
+<a href="#step1">01 建立專案</a><a href="#step2">02 匯入樂譜</a><a href="#step3">03 偵測與裁切</a><a href="#step4">04 HOMR 辨識</a><a href="#step5">05 音符編輯</a><a href="#step6">06 驗證匯出</a><a href="#trouble">常見問題</a></aside>
+<div class="manual-main">
+<p class="manual-intro">這份說明依照目前公開的桌面程式介面整理。先走完一次完整流程，再進階學習批次編輯與 Tie／Slur。初次使用建議選一首<strong>頁數少、拍號清楚、鋼琴伴奏為兩行譜表</strong>的樂譜練習。</p>
+<div class="manual-map">
+<div><b>01</b>建立專案</div><div><b>02</b>匯入 PDF／圖片</div><div><b>03</b>保留鋼琴譜表</div><div><b>04</b>辨識音符</div><div><b>05</b>Piano Roll 校正</div><div><b>06</b>下載 MusicXML</div>
+</div>
+<section class="manual-section" id="step1"><h2>01｜建立專案</h2>
+<p class="manual-lede">先決定這首樂譜的名稱與儲存位置，後續辨識成果就能集中保存。</p>
+<div class="manual-panels">
+<article class="manual-panel"><span class="micro">第一次使用</span><h3>「＋ 以樂譜建立專案」</h3><p>如果已有掃描 PDF 或圖片，點選主畫面左側<strong>「＋ 以樂譜建立專案」</strong>。輸入專案名稱，選擇資料夾儲存位置，再依提示匯入樂譜。</p><div class="manual-screen">01 / 專案<br><b>＋ 以樂譜建立專案</b><br>名稱 → 儲存位置 → 匯入</div></article>
+<article class="manual-panel"><span class="micro">已有專案／暫時沒譜</span><h3>其他建立方式</h3><p>可用「＋ 建立空白專案」先建立工作區；已有專案則用「開啟既有專案…」或最近使用的專案選單回到原來進度。</p><div class="manual-screen"><b>＋ 建立空白專案</b><br>開啟既有專案…<br>最近使用的專案…</div></article>
+</div><div class="manual-note">程式會記錄專案資料與輸出位置。日後請從程式重新開啟專案，勿隨意刪除專案設定或內部工作資料。</div></section>
+<section class="manual-section" id="step2"><h2>02｜匯入 PDF 或掃描圖片</h2><p class="manual-lede">你不需要先將 PDF 轉成 MIDI；這正是 Piano Score Studio 要幫忙做的工作。</p>
+<div class="manual-panels">
+<article class="manual-panel"><span class="micro">PDF 樂譜</span><h3>匯入完整掃描 PDF</h3><p>在左側「03 / 匯入來源樂譜」選擇「＋ 上傳 PDF」；Mac 版也有「＋ 選擇 Mac PDF」。多頁 PDF 會轉換成可逐頁檢視的譜面圖片。</p><div class="manual-screen">03 / 匯入來源樂譜<br><b>＋ 上傳 PDF</b><br>或：＋ 選擇 Mac PDF</div></article>
+<article class="manual-panel"><span class="micro">已是圖片</span><h3>加入 JPG／PNG 等圖片</h3><p>使用「＋ 加入圖片」，可一次選擇多張掃描樂譜。中央區域可以切換上一頁、下一頁，逐頁檢查匯入內容與方向。</p><div class="manual-screen"><b>＋ 加入圖片</b><br>中央譜面預覽<br>← 上一頁　下一頁 →</div></article>
+</div><div class="manual-note">掃描清晰、譜線平直、沒有裁掉拍號或小節線，通常更容易辨識。若原圖模糊，建議先使用你手上的 PDF 清晰化工具處理，再匯入此程式。</div></section>
+<section class="manual-section" id="step3"><h2>03｜圈選要辨識的鋼琴譜表</h2><p class="manual-lede">先決定要保留的區域，可避免把歌詞、其他聲部或不需要的頁面內容一起交給辨識引擎。</p>
+<div class="manual-panels">
+<article class="manual-panel"><span class="micro">快速開始</span><h3>自動偵測譜表</h3><p>按「偵測本頁鋼琴譜表」，或用「偵測尚未框選的頁面」批次處理。觀察畫面中的<strong>綠色保留框</strong>是否完整包住每組鋼琴譜表。</p><div class="manual-screen">04 / 編輯譜表<br><b>偵測本頁鋼琴譜表</b><br>偵測尚未框選的頁面</div></article>
+<article class="manual-panel"><span class="micro">人工修正</span><h3>移動、縮放或新增框</h3><p>點「編輯模式：選取／調整」切換操作。依介面提示，選取既有框、拖曳內部移動、調整上下邊界；需要新區域時，於新增模式在空白處拖曳框選。</p><div class="manual-screen"><b>編輯模式：選取／調整</b><br>刪除選中的框 · 復原 · 重做<br><b>儲存裁切設定</b></div></article>
+</div><div class="manual-note warn"><strong>特別注意：</strong>譜表框選完成後，先按「儲存裁切設定」，再按左側「整理譜表並輸出」。這是準備 HOMR 辨識輸入檔的重要步驟；只看到綠框不代表已完成整理。</div></section>
+<section class="manual-section" id="step4"><h2>04｜開始 HOMR 樂譜辨識</h2><p class="manual-lede">HOMR 會將裁切後的鋼琴譜表圖片辨識成 MusicXML，這一步需要運算時間。</p>
+<div class="manual-panels">
+<article class="manual-panel"><span class="micro">啟動辨識</span><h3>點「開始 HOMR 辨識」</h3><p>整理譜表完成後按「開始 HOMR 辨識」。下方的「HOMR 辨識進度」會顯示已完成圖片的比例與執行紀錄。</p><div class="manual-screen">05 / 輸出與辨識<br>整理譜表並輸出<br><b>開始 HOMR 辨識</b><br>進度／執行紀錄</div></article>
+<article class="manual-panel"><span class="micro">完成後</span><h3>進入節奏分析</h3><p>辨識完成後，點「開啟 Piano Roll 預覽」，閱讀小節診斷提示。部分警告不代表樂譜一定錯誤，仍需要以原始譜面逐一確認。</p><div class="manual-screen">06 / 進階版 · 節奏分析<br><b>▤ 開啟 Piano Roll 預覽</b><br>1 辨識檢查 → 2 音符編輯</div></article>
+</div><div class="manual-note">第一次執行 HOMR 通常需網路下載辨識所需的環境與模型。Windows 單檔 Beta 已內建 uv／uvx；macOS 版本的辨識執行環境需求請依官方下載說明。不要將第一次下載模型的等待視為程式當機。</div></section>
+<section class="manual-section" id="step5"><h2>05｜使用 Piano Roll 校正音符</h2><p class="manual-lede">這一步是整個流程的品質關卡：辨識有錯可以修正，不必重做整份樂譜。</p>
+<div class="manual-panels">
+<article class="manual-panel"><span class="micro">辨識檢查</span><h3>原始樂譜對照 Piano Roll</h3><p>選擇 Part 與小節，對照「原始譜面」及 Piano Roll。確認音高、時值、休止符、和弦、延音線及小節拍數。藍色代表上譜表、綠色代表下譜表。</p><div class="manual-screen">1 <b>辨識檢查</b><br>左側小節清單 · 原始譜面<br>右側 MIDI EVENT TIMELINE</div></article>
+<article class="manual-panel"><span class="micro">音符編輯</span><h3>直接拖曳或輸入數值</h3><p>切到「2 音符編輯」。可點選音符調整音高、起始拍與長度；也能透過下方「單音調整」輸入精確數值，最後按「套用音符修改」。</p><div class="manual-screen">2 <b>音符編輯</b><br>選擇 MIDI 音符 → 譜表／起始拍／長度<br><b>套用音符修改</b></div></article>
+</div>
+<h3 style="margin-top:27px">常用編輯快捷方式</h3>
+<table class="manual-table"><thead><tr><th>動作</th><th>怎麼做</th></tr></thead><tbody>
+<tr><td>新增音符</td><td>在 Piano Roll 空白處快速雙擊，新增四分音符，再校正位置及時值</td></tr>
+<tr><td>框選多個音符</td><td>開啟「框選」模式後在空白處拖曳，或勾選「開啟框選模式」</td></tr>
+<tr><td>刪除音符</td><td>先選取音符，按 <kbd>D</kbd> 或使用刪除按鈕</td></tr>
+<tr><td>合併 Tie</td><td>選取前一音後按 <kbd>T</kbd>；只有相同音高、時間緊接時才適用</td></tr>
+<tr><td>批次調整</td><td>框選音符，輸入「起始拍變化／長度變化」，按「套用至所選音符」</td></tr>
+<tr><td>精確時值</td><td>起始拍或長度可使用分數，例如 1/3、2/3</td></tr>
+</tbody></table>
+<div class="manual-note warn"><strong>非常重要：</strong>修改後先存在 MIDI 草稿，<strong>尚未正式寫進 MusicXML</strong>。請在「小節設定與寫回」按「產生 MusicXML 預覽」，檢查完成後按「確定儲存小節」。若遇 Tie／Slur 需要重新記譜的提示，先仔細對照原譜，不要只為消除警告就強制取代。</div></section>
+<section class="manual-section" id="step6"><h2>06｜驗證整份樂譜並匯出 MusicXML</h2><p class="manual-lede">確定已完成需要的音符修改，再產生真正能交給 MuseScore 開啟的驗證檔。</p>
+<div class="manual-panels">
+<article class="manual-panel"><span class="micro">匯出前</span><h3>先做「重新檢查」</h3><p>切換至「3 驗證匯出」，在「MusicXML 匯出前診斷」按「重新檢查」。如果有問題小節，點選項目回去修正。</p><div class="manual-screen">3 <b>驗證匯出</b><br>MusicXML 匯出前診斷<br><b>重新檢查</b></div></article>
+<article class="manual-panel"><span class="micro">正式取得檔案</span><h3>下載 MuseScore 驗證檔</h3><p>按「產生 MuseScore 驗證檔」，再用「下載驗證檔」取得整合後的 MusicXML。確認檔案後就能進 MuseScore 開啟，視需要再調整記譜與播放音色。</p><div class="manual-screen"><b>產生 MuseScore 驗證檔</b><br>↓ 下載驗證檔<br>MusicXML → MuseScore Studio</div></article>
+</div>
+<div class="manual-note"><strong>接下來：</strong>本程式負責辨識與可編輯樂譜輸出；製作 MP3／WAV 請接續我們的 <a href="./musescore-guide.html" style="font-weight:800;text-decoration:underline;color:#087b79">免費 MuseScore Studio 操作教學</a>。請注意 MusicXML 本身不是音檔。</div>
+</section>
+<section class="manual-section" id="trouble"><h2>第一次使用最常遇到的問題</h2>
+<div class="faq-list">
+<details><summary>為什麼沒有顯示可編輯的音符？ <span>＋</span></summary><p>先確認已完成「儲存裁切設定 → 整理譜表並輸出 → 開始 HOMR 辨識」，待完成後才點「開啟 Piano Roll 預覽」。</p></details>
+<details><summary>編輯好了，為什麼 MuseScore 裡還是舊音符？ <span>＋</span></summary><p>Piano Roll 修改通常先進入 MIDI 草稿。你必須為相關小節產生 MusicXML 預覽並按「確定儲存小節」，最後再在「驗證匯出」階段產生新的 MuseScore 驗證檔。</p></details>
+<details><summary>辨識結果和紙本樂譜不一樣？ <span>＋</span></summary><p>HOMR 並非百分之百正確，尤其小型音符、和弦、複雜節奏、Tie／Slur 與掃描品質不佳時。可回到 Piano Roll 對照原圖修正，或改善掃描品質重新辨識。</p></details>
+<details><summary>為什麼「確定儲存小節」被阻擋？ <span>＋</span></summary><p>可能有超出拍號、小節節奏長度不符、Tie／Slur 結構或其他 MusicXML 問題。請讀取具體錯誤，調整後再產生預覽，不建議無條件取代原始記譜。</p></details>
+<details><summary>可以直接輸出 MP3 嗎？ <span>＋</span></summary><p>目前的正式流程以 MusicXML 匯出為主。請用免費 MuseScore Studio 開啟，播放確認後透過「檔案 → 匯出」選擇 MP3 或 WAV。</p></details>
+</div></section>
+<div class="manual-end"><h2>你已經走完第一份數位樂譜！</h2><p>接下來只剩把 MusicXML 轉為練習音檔。使用免費的 MuseScore Studio，就能繼續完成詩班伴奏和聲部練習教材。</p><p><a href="./musescore-guide.html">下一篇：MuseScore 免費下載、匯入與匯出音檔教學 →</a></p><p><a href="./#download">回到 Piano Score Studio 下載頁 →</a></p></div>
+<p style="margin:25px 0;color:#718295;font-size:12px">本教學以公開版本之介面標籤與 <a href="https://github.com/hwh0410/sheet_music_converter/blob/main/docs/USER_GUIDE.md" style="text-decoration:underline">官方專案使用手冊</a>為基礎。實際功能可能隨版本調整；請以程式內顯示的按鈕為準。Piano Score Studio 為獨立開發工具，辨識結果仍需要人工確認。</p>
+</div></div>
+</main>
+<footer class="site-footer"><div class="container footer-inner"><div class="footer-brand"><img src="./assets/logo-square.webp" alt="" width="32" height="32"><div><strong>Piano Score Studio</strong><span>From sheet music to editable notes.</span></div></div><div class="footer-links"><a href="./">官方首頁</a><a href="./musescore-guide.html">MuseScore 教學</a><a href="https://github.com/hwh0410/sheet_music_converter/issues">問題回報</a></div><p>© Piano Score Studio · 從紙本樂譜到練習教材</p></div></footer>
+</body></html>
