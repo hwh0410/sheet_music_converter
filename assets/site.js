@@ -46,15 +46,16 @@
         .find(item=>item.asset);
       if(!match)return;
       const actions=document.querySelector('.download-actions');
-      if(!actions||document.getElementById('windows-download-link'))return;
-      const win=document.createElement('a');
+      if(!actions)return;
+      const existing=document.getElementById('windows-download-link');
+      const win=existing||document.createElement('a');
       win.id='windows-download-link';
       win.className='button button-outline';
       win.href=match.asset.browser_download_url;
       win.target='_blank';
       win.rel='noopener noreferrer';
       win.textContent='下載 Windows 單檔版 (x64) '+(match.release.prerelease?'Beta ':'')+'↘';
-      actions.insertBefore(win,actions.lastElementChild);
+      if(!existing)actions.insertBefore(win,actions.lastElementChild);
     }).catch(()=>{});
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 })();

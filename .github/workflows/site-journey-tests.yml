@@ -1,0 +1,37 @@
+name: Documentation site journey tests
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'app-guide.html'
+      - 'interactive-demo.html'
+      - 'rhythm-tour.html'
+      - 'musescore-guide.html'
+      - 'assets/site.js'
+      - 'tests/site-journey.test.mjs'
+      - '.github/workflows/site-journey-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'app-guide.html'
+      - 'interactive-demo.html'
+      - 'rhythm-tour.html'
+      - 'musescore-guide.html'
+      - 'assets/site.js'
+      - 'tests/site-journey.test.mjs'
+      - '.github/workflows/site-journey-tests.yml'
+permissions:
+  contents: read
+jobs:
+  site-journey:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate website JavaScript
+        run: node --check assets/site.js
+      - name: Check all website learning and navigation paths
+        run: node --test tests/site-journey.test.mjs
