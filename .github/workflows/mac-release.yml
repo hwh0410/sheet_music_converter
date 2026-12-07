@@ -18,6 +18,17 @@ on:
       - 'requirements*.txt'
       - 'tests/**'
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version tag, for example v1.1.0'
+        type: string
+        required: true
+        default: 'v1.1.0'
+      publish:
+        description: 'Publish to GitHub Releases after validation'
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: write
@@ -50,11 +61,20 @@ jobs:
           cd dist
           ditto -c -k --sequesterRsrc --keepParent "Piano Score Studio.app" "Piano-Score-Studio-macOS-arm64.zip"
           shasum -a 256 "Piano-Score-Studio-macOS-arm64.zip" > "Piano-Score-Studio-macOS-arm64.zip.sha256"
+      - name: Upload build artifact for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: piano-score-studio-macos-arm64
+          path: |
+            dist/Piano-Score-Studio-macOS-arm64.zip
+            dist/Piano-Score-Studio-macOS-arm64.zip.sha256
+          retention-days: 30
       - name: Upload public release assets
+        if: github.event_name == 'workflow_dispatch' && inputs.publish == true
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: Piano Score Studio v1.0.0 — macOS
+          tag_name: ${{ inputs.version }}
+          name: Piano Score Studio ${{ inputs.version }} — macOS
           make_latest: true
           prerelease: false
           generate_release_notes: false
