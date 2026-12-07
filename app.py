@@ -13,7 +13,14 @@ from musicxml_merge import merge_musicxml
 Image.MAX_IMAGE_PIXELS = 45_000_000
 ImageFile.LOAD_TRUNCATED_IMAGES = False
 ROOT = Path(__file__).resolve().parent
-WORK = (Path.home()/'Library'/'Application Support'/'Piano Score Studio'/'workspace') if getattr(sys, 'frozen', False) else ROOT/'workspace'
+if getattr(sys, 'frozen', False):
+    if sys.platform == 'win32':
+        _data_root = Path(os.environ.get('LOCALAPPDATA') or (Path.home()/'AppData'/'Local'))
+        WORK = _data_root/'Piano Score Studio'/'workspace'
+    else:
+        WORK = Path.home()/'Library'/'Application Support'/'Piano Score Studio'/'workspace'
+else:
+    WORK = ROOT/'workspace'
 WORK.mkdir(parents=True, exist_ok=True)
 ALLOWED = {'.jpg','.jpeg','.png','.tif','.tiff','.webp'}
 app=Flask(__name__,template_folder='templates',static_folder='static')
@@ -71,14 +78,50 @@ def pdf_to_project(pdf_path):
     result=add_project_folder(folder)
     return dict(result,pdf_pages=i,pdf_reused=False)
 
+def native_pick_path(kind):
+    """Pick a path locally; no arbitrary paths are accepted from HTTP clients."""
+    if sys.platform == 'darwin':
+        statements = {
+            'pdf': 'POSIX path of (choose file with prompt "選擇完整掃描樂譜 PDF" of type {"pdf"})',
+            'folder': 'POSIX path of (choose folder with prompt "選取掃描樂譜專案資料夾")',
+            'parent': 'POSIX path of (choose folder with prompt "請選擇新專案的儲存位置")',
+        }
+        p = subprocess.run(['osascript', '-e', statements[kind]], capture_output=True, text=True, timeout=120)
+    elif sys.platform == 'win32':
+        # Windows PowerShell 5.1 is available on standard Windows 10/11 installations.
+        body = (
+            '$d = New-Object System.Windows.Forms.OpenFileDialog; '
+            "$d.Filter = 'PDF files (*.pdf)|*.pdf'; "
+            '$d.CheckFileExists = $true; '
+        ) if kind == 'pdf' else (
+            '$d = New-Object System.Windows.Forms.FolderBrowserDialog; '
+            "$d.Description = '選擇樂譜專案資料夾' ; "
+        )
+        path_prop = 'FileName' if kind == 'pdf' else 'SelectedPath'
+        ps = (
+            '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; '
+            'Add-Type -AssemblyName System.Windows.Forms; '
+            + body +
+            f"if ($d.ShowDialog() -eq 'OK') {{ Write-Output $d.{path_prop} }}"
+        )
+        flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+        p = subprocess.run(['powershell.exe', '-NoProfile', '-STA', '-Command', ps],
+                           capture_output=True, text=True, encoding='utf-8',
+                           errors='replace', timeout=120, creationflags=flags)
+    else:
+        raise RuntimeError('原生選檔目前支援 Windows 與 macOS')
+    if p.returncode:
+        raise RuntimeError(p.stderr.strip() or '檔案選擇視窗無法開啟')
+    result = p.stdout.strip()
+    if not result:
+        raise ValueError('已取消選擇')
+    return Path(result).expanduser().resolve()
+
+
 @app.post('/api/open-pdf')
 def open_pdf():
-    if sys_platform()!='darwin':return jsonify(error='Mac 原生選檔功能目前僅支援 macOS'),400
     try:
-        script='POSIX path of (choose file with prompt "選擇完整掃描樂譜 PDF" of type {"pdf"})'
-        proc=subprocess.run(['osascript','-e',script],capture_output=True,text=True,timeout=120)
-        if proc.returncode:return jsonify(error='已取消選擇 PDF'),400
-        return jsonify(pdf_to_project(Path(proc.stdout.strip())))
+        return jsonify(pdf_to_project(native_pick_path('pdf')))
     except Exception as e:return jsonify(error=str(e)),400
 
 @app.post('/api/upload-pdf')
@@ -127,12 +170,8 @@ def add_project_folder(folder):
 
 @app.post('/api/open-folder')
 def open_folder():
-    # macOS native folder picker; the browser never accepts arbitrary paths.
-    if sys_platform()!='darwin':return jsonify(error='開啟本機資料夾功能目前支援 macOS'),400
     try:
-        proc=subprocess.run(['osascript','-e','POSIX path of (choose folder with prompt "選取掃描樂譜專案資料夾")'],capture_output=True,text=True,timeout=90)
-        if proc.returncode:return jsonify(error='已取消選擇資料夾'),400
-        return jsonify(add_project_folder(Path(proc.stdout.strip())))
+        return jsonify(add_project_folder(native_pick_path('folder')))
     except Exception as e:return jsonify(error=str(e)),400
 
 def sys_platform():
@@ -328,7 +367,10 @@ def download(pid,kind):
     return send_file(f,as_attachment=True,download_name=f.name)
 
 def get_uvx():
-    return shutil.which('uvx') or next((str(f) for f in (Path.home()/'.local/bin/uvx',Path('/opt/homebrew/bin/uvx'),Path('/usr/local/bin/uvx')) if f.exists()),None)
+    candidates = [Path.home()/'.local/bin/uvx', Path('/opt/homebrew/bin/uvx'), Path('/usr/local/bin/uvx')]
+    if sys.platform == 'win32':
+        candidates += [Path.home()/'.local/bin/uvx.exe', Path(os.environ.get('LOCALAPPDATA',''))/'Programs'/'uv'/'uvx.exe', Path(os.environ.get('USERPROFILE',''))/'.cargo'/'bin'/'uvx.exe']
+    return shutil.which('uvx') or next((str(f) for f in candidates if f.is_file()), None)
 
 def worker(pid):
     p=project(pid);out=p/'output';rec=jobs[pid];run=out/'homr_batch_input';run.mkdir(exist_ok=True)
@@ -338,7 +380,7 @@ def worker(pid):
         with log.open('a',encoding='utf8') as f:f.write(msg+'\n')
     try:
         log.write_text('',encoding='utf8')
-        if not uvx:raise RuntimeError('找不到 uvx，請先 brew install uv')
+        if not uvx:raise RuntimeError('找不到 uvx，請先安裝 uv（Windows: winget install --id=astral-sh.uv -e；macOS: brew install uv）')
         for old in run.iterdir():
             if old.is_file():old.unlink()
         xml=[]
@@ -349,7 +391,7 @@ def worker(pid):
             shutil.copy2(source,run/source.name)
             note(f'[{i}/{len(images)}] 辨識 {source.name}')
             cmd=[uvx,'--python','3.12','--from','homr[cpu]','homr',source.name]
-            proc=subprocess.Popen(cmd,cwd=run,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1)
+            proc=subprocess.Popen(cmd,cwd=run,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1,errors='replace',creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
             for line in proc.stdout:note(line.rstrip())
             rc=proc.wait()
             if rc:raise RuntimeError(f'{source.name} 辨識失敗（結束代碼 {rc}）')
@@ -416,16 +458,11 @@ def managed_project(p):
 
 @app.post('/api/create-project')
 def create_managed_project():
-    if sys_platform()!='darwin':
-        return jsonify(error='此功能需要 macOS'),400
     try:
         name=str((request.get_json(silent=True) or {}).get('name') or '').strip()
         if not name or len(name)>70 or name in ('.','..') or any(ch in name for ch in '/\\:\0') or name.startswith('.'):
             raise ValueError('請輸入有效的專案名稱（1–70 字，不可含路徑符號或以句點開頭）')
-        chosen=subprocess.run(['osascript','-e','POSIX path of (choose folder with prompt "步驟 2／3：請選擇新專案的「儲存位置」，不是樂譜檔案。選好後會自動建立專案資料夾")'],capture_output=True,text=True,timeout=120)
-        if chosen.returncode:
-            return jsonify(error='已取消選擇資料夾'),400
-        parent=Path(chosen.stdout.strip()).expanduser().resolve()
+        parent=native_pick_path('parent')
         if not parent.is_dir():
             raise ValueError('儲存位置不存在')
         folder=parent/name
@@ -512,8 +549,6 @@ def project_locations(pid):
 
 @app.post('/api/<pid>/reveal/<kind>')
 def reveal_project_location(pid,kind):
-    if sys_platform()!='darwin':
-        return jsonify(error='Finder 功能僅支援 macOS'),400
     if kind not in ('project','output'):
         abort(404)
     p=project(pid)
@@ -526,9 +561,12 @@ def reveal_project_location(pid,kind):
         sync_existing(p)
         target.mkdir(parents=True,exist_ok=True)
     try:
-        proc=subprocess.run(['/usr/bin/open',str(target)],capture_output=True,text=True,timeout=15)
-        if proc.returncode:
-            raise RuntimeError(proc.stderr.strip() or 'Finder 開啟失敗')
+        if sys.platform == 'win32':
+            os.startfile(str(target))
+        else:
+            proc=subprocess.run(['/usr/bin/open',str(target)],capture_output=True,text=True,timeout=15)
+            if proc.returncode:
+                raise RuntimeError(proc.stderr.strip() or 'Finder 開啟失敗')
         return jsonify(ok=True,path=str(target))
     except Exception as e:
         return jsonify(error=str(e)),400

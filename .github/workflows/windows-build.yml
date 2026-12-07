@@ -1,0 +1,76 @@
+name: Build Windows desktop app
+
+on:
+  pull_request:
+    paths:
+      - 'app.py'
+      - 'desktop_windows.py'
+      - 'editor_*.py'
+      - 'midi_*.py'
+      - 'musicxml_*.py'
+      - 'static/**'
+      - 'templates/**'
+      - 'packaging/**'
+      - 'requirements*.txt'
+      - 'tests/**'
+      - '.github/workflows/windows-build.yml'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish ZIP to existing v1.0.0 Release after installation testing'
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: latest
+      - name: Build application
+        shell: pwsh
+        run: ./packaging/build_windows.ps1
+      - name: Run regression checks
+        shell: pwsh
+        run: |
+          .venv-packaging/Scripts/python.exe -m py_compile app.py desktop_windows.py
+          if ($LASTEXITCODE -ne 0) { throw 'Python syntax check failed' }
+          .venv-packaging/Scripts/python.exe -m unittest discover -s tests -q
+          if ($LASTEXITCODE -ne 0) { throw 'Regression tests failed' }
+          node --check static/rhythm.js
+          if ($LASTEXITCODE -ne 0) { throw 'JavaScript syntax check failed' }
+      - name: Smoke test bundled executable
+        shell: pwsh
+        run: |
+          $app = 'dist/Piano Score Studio/Piano Score Studio.exe'
+          $process = Start-Process -FilePath $app -ArgumentList '--smoke-test' -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw "Packaged EXE smoke test failed ($($process.ExitCode))" }
+      - name: Validate bundle and package
+        shell: pwsh
+        run: |
+          $folder = 'dist/Piano Score Studio'
+          if (-not (Test-Path "$folder/Piano Score Studio.exe")) { throw 'Windows EXE missing' }
+          if (-not (Get-ChildItem $folder -Recurse -Filter rhythm.js)) { throw 'Editor JS missing' }
+          Compress-Archive -Path $folder -DestinationPath 'Piano-Score-Studio-Windows-x64.zip' -Force
+          (Get-FileHash 'Piano-Score-Studio-Windows-x64.zip' -Algorithm SHA256).Hash.ToLowerInvariant() + '  Piano-Score-Studio-Windows-x64.zip' | Set-Content 'Piano-Score-Studio-Windows-x64.zip.sha256'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: piano-score-studio-windows-x64
+          path: |
+            Piano-Score-Studio-Windows-x64.zip
+            Piano-Score-Studio-Windows-x64.zip.sha256
+          retention-days: 30
+      - name: Publish after manual validation
+        if: github.event_name == 'workflow_dispatch' && inputs.publish == true && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release upload v1.0.0 'Piano-Score-Studio-Windows-x64.zip' 'Piano-Score-Studio-Windows-x64.zip.sha256' --clobber

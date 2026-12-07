@@ -19,11 +19,11 @@
 
 ## Download & requirements
 
-目前正式發行包以 **Apple Silicon Mac（arm64）** 為主，未提供已驗證的 Windows 安裝程式。從 [GitHub Releases](https://github.com/hwh0410/sheet_music_converter/releases/latest) 下載 `Piano-Score-Studio-macOS-arm64.zip`，解壓縮後將 `.app` 拖入「應用程式」。
+目前正式發行包為 **Apple Silicon Mac（arm64）**；Windows x64 桌面版已進入建置與實機驗證階段，僅在完成驗證並發布後才開放正式下載。Windows 開發與建置說明見 [Windows 指南](docs/WINDOWS.md)。從 [GitHub Releases](https://github.com/hwh0410/sheet_music_converter/releases/latest) 下載 `Piano-Score-Studio-macOS-arm64.zip`，解壓縮後將 `.app` 拖入「應用程式」。
 
 HOMR 推論使用本機 `uvx`，須另外安裝 `uv`；首次辨識可能下載模型。此 App 暫未經 Apple Developer ID 簽署或公證，請自行確認下載來源。詳見 [使用手冊](docs/USER_GUIDE.md)。
 
-## Develop locally (macOS)
+## Develop locally (macOS / Windows)
 
 ```sh
 git clone https://github.com/hwh0410/sheet_music_converter.git
@@ -60,3 +60,8 @@ node --check static/rhythm.js
 此工具以 **人工確認後輸出** 為設計方向，並不保證每份掃描樂譜都能完美自動辨識。尤其複雜的 Tie、Slur、聲部與特殊時值，仍需要人工校正。
 
 其他相依專案（HOMR、Flask、PyMuPDF、pywebview、OpenCV 等）各自適用其原授權。公開程式碼不代表第三方資源可不受限制地再散布；請依相應授權條款使用。
+
+
+### Windows desktop (testing)
+
+Windows 10/11 x64 可用 `uv venv --python 3.12` 建立環境、安裝 `requirements-desktop.txt`，並執行 `desktop_windows.py`。Windows 打包腳本為 `packaging/build_windows.ps1`。需 Microsoft Edge WebView2 Runtime，辨識仍需另裝 uv／uvx。請參考 [Windows 安裝及驗收指南](docs/WINDOWS.md)。

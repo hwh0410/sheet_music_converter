@@ -23,6 +23,17 @@
     .then(r=>{if(!r.ok)throw new Error('Release not published');return r.json();})
     .then(release=>{
       const assets=Array.isArray(release.assets)?release.assets:[];
+      const windows=assets.find(a=>a.name==='Piano-Score-Studio-Windows-x64.zip');
+      const actions=document.querySelector('.download-actions');
+      if(windows&&actions) {
+        const win=document.createElement('a');
+        win.className='button button-outline';
+        win.href=windows.browser_download_url;
+        win.target='_blank';
+        win.rel='noopener noreferrer';
+        win.textContent='下載 Windows 版 (x64) ↘';
+        actions.insertBefore(win,actions.lastElementChild);
+      }
       const zip=assets.find(a=>a.name==='Piano-Score-Studio-macOS-arm64.zip');
       if(!zip)throw new Error('Release has no macOS asset');
       button.href=zip.browser_download_url;
