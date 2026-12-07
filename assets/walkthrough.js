@@ -34,14 +34,12 @@
       title: '建立專案', desc: '先建立有名稱、有儲存位置的樂譜工作區。',
       beats: [
         ['create', '點選「以樂譜建立專案」', '先按左側的「＋ 以樂譜建立專案」'],
-        ['confirm', '輸入名稱並選擇儲存位置', '輸入「詩班練習曲」後確認建立'],
-        ['import', '專案建立完成', '下一步就能匯入 PDF']
+        ['confirm', '輸入名稱並選擇儲存位置', '輸入「詩班練習曲」後確認建立']
       ]
     }, {
       title: '匯入 PDF', desc: '從電腦選取掃描樂譜，不需要重新打譜。',
       beats: [
-        ['import', '點選「＋ 上傳 PDF」', '使用「＋ 上傳 PDF」匯入示範樂譜'],
-        ['score', '譜面已載入', '右邊現在能看到多頁 PDF 的樂譜頁面']
+        ['import', '點選「＋ 上傳 PDF」', '使用「＋ 上傳 PDF」匯入示範樂譜']
       ]
     }, {
       title: '偵測與調整譜表', desc: '自動找到鋼琴譜表，確認綠框包住要辨識的範圍。',
@@ -88,10 +86,10 @@
   function isAtLeast(s, b) { return stage > s || (stage === s && beat >= b); }
   function showState() {
     const key = stages[stage].beats[beat][0];
-    const hasProject = isAtLeast(0,2);
-    const hasPdf = isAtLeast(1,1);
+    const hasProject = isAtLeast(1,0);
+    const hasPdf = isAtLeast(2,0);
     const hasCrop = isAtLeast(2,1);
-    const hasEditor = stage === 4 || stage === 5;
+    const hasEditor = stage === 4;
     const isExport = stage === 5;
     empty.hidden = hasPdf;
     score.hidden = !hasPdf || hasEditor;
@@ -99,18 +97,21 @@
     setVisible(editor,hasEditor,'show');
     setVisible(exportPanel,isExport,'show');
     setVisible(overlay,key === 'confirm' || key === 'progress');
+    overlayBtn.dataset.action = key === 'progress' ? 'progress' : 'confirm';
     if (key === 'confirm') {
       overlayTitle.textContent = '建立新專案';
       overlayText.textContent = '專案名稱 → 選擇儲存位置';
       overlayField.textContent = '詩班練習曲';
       overlayField.hidden = false;
       overlayBtn.hidden = false;
+      overlayBtn.textContent = '下一步：選擇儲存位置';
     } else if (key === 'progress') {
       overlayTitle.textContent = 'HOMR 樂譜辨識';
       overlayText.textContent = '正在辨識示範圖片（此處不會真的執行模型）';
       overlayField.textContent = '辨識完成：100%';
       overlayField.hidden = false;
-      overlayBtn.hidden = true;
+      overlayBtn.hidden = false;
+      overlayBtn.textContent = '辨識完成，查看結果 →';
     }
     progress.style.width = key === 'progress' ? '100%' : stage >= 4 ? '100%' : '0%';
     shiftedNote.classList.toggle('shift', stage > 4 || (stage === 4 && beat >= 2));
@@ -135,8 +136,7 @@
     });
     actionButtons.forEach(b => b.classList.remove('target'));
     let target = q(targets[key]);
-    if (key === 'score') target = root.querySelector('[data-workspace]');
-    if (key === 'progress') target = root.querySelector('[data-overlay]');
+     if (key === 'progress') target = overlayBtn;
     if (target) target.classList.add('target');
     if (target) {
       if (side.contains(target)) {
