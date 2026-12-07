@@ -65,6 +65,11 @@ jobs:
           $app = 'dist/Piano Score Studio.exe'
           $process = Start-Process -FilePath $app -ArgumentList '--clr-smoke-test' -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Bundled .NET runtime failed ($($process.ExitCode))" }
+      - name: Verify unbundled uvx binary
+        shell: pwsh
+        run: |
+          & .venv-packaging/Scripts/uvx.exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'Original uvx executable failed' }
       - name: Test built-in uvx launcher
         shell: pwsh
         timeout-minutes: 4
@@ -76,6 +81,8 @@ jobs:
             Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
             throw 'Bundled uvx smoke test timed out after 90 seconds'
           }
+          $log = Join-Path $env:TEMP 'piano-score-uvx-smoke.log'
+          if (Test-Path $log) { Get-Content $log }
           if ($process.ExitCode -ne 0) { throw "Bundled uvx failed ($($process.ExitCode))" }
           Write-Host 'Bundled uvx smoke test passed'
       - name: Validate bundle and package
