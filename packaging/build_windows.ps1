@@ -31,13 +31,15 @@ if ($LASTEXITCODE -ne 0) { throw 'Icon conversion failed' }
 # don't need to install uv/Python separately. HOMR downloads its own model
 # and inference environment on the first recognition attempt.
 $BundledUvx = Join-Path $Root '.venv-packaging\Scripts\uvx.exe'
+$BundledUv = Join-Path $Root '.venv-packaging\Scripts\uv.exe'
 if (-not (Test-Path $BundledUvx)) { throw 'Missing bundled uvx.exe' }
+if (-not (Test-Path $BundledUv)) { throw 'Missing bundled uv.exe (required by uvx.exe)' }
 $Args = @(
     '-m', 'PyInstaller', '--noconfirm', '--clean', '--windowed', '--onefile',
     '--name', 'Piano Score Studio', '--icon', $Icon,
     '--add-data', 'templates;templates', '--add-data', 'static;static',
     '--add-data', 'packaging/assets/logo_transparent.png;assets',
-    '--add-binary', "$BundledUvx;.",
+    '--add-binary', "$BundledUvx;.", '--add-binary', "$BundledUv;.",
     '--collect-all', 'webview', '--hidden-import', 'tkinter', '--hidden-import', 'editor_plugin',
     '--hidden-import', 'midi_first', '--hidden-import', 'midi_first_export',
     '--hidden-import', 'midi_first_commit', 'desktop_windows.py'
