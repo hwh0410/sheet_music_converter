@@ -6,7 +6,6 @@ on:
     paths:
       - 'index.html'
       - 'assets/**'
-      - 'packaging/assets/logo_transparent.png'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -32,7 +31,10 @@ jobs:
           mkdir -p _site/assets
           cp index.html _site/index.html
           cp assets/site.css assets/site.js _site/assets/
-          cp packaging/assets/logo_transparent.png _site/assets/logo.png
+          cp assets/logo-square.webp assets/logo-transparent.webp _site/assets/
+          test -s _site/assets/logo-square.webp
+          test -s _site/assets/logo-transparent.webp
+          if grep -q 'assets/logo.png' _site/index.html; then echo 'Old logo path remains' >&2; exit 1; fi
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
         with:
