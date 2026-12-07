@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1826">
+<meta name="description" content="Piano Score Studio 六步驟互動式操作模擬器，自動循環示範與點擊練習模式。從建立專案、PDF 匯入、譜表框選、HOMR 辨識、Piano Roll 編輯到 MusicXML 匯出。">
+<meta property="og:title" content="互動式操作體驗｜Piano Score Studio">
+<meta property="og:image" content="https://hwh0410.github.io/sheet_music_converter/assets/logo-square.webp">
+<title>互動操作示範｜Piano Score Studio</title>
+<link rel="icon" href="./assets/logo-square.webp" type="image/webp">
+<link rel="stylesheet" href="./assets/site.css">
+<link rel="stylesheet" href="./assets/walkthrough.css">
+<style>
+.demo-hero{padding:60px 0 55px;background:linear-gradient(125deg,#0c1b2a,#1c3e4b);color:#fff}
+.demo-hero h1{font-size:clamp(32px,4.5vw,54px);line-height:1.3;letter-spacing:-.04em;margin:14px 0}
+.demo-hero p{font-size:15px;line-height:1.9;color:#c5d9de;max-width:750px}
+.demo-section{padding:35px 0 85px}
+.demo-section .container{max-width:1100px}
+.demo-guide-note{color:#5c7080;line-height:1.85;font-size:13px;max-width:850px;margin-top:25px}
+.demo-guide-note a{color:#0e837b;text-decoration:underline;text-underline-offset:4px}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">跳到主要內容</a>
+<header class="site-header"><div class="container header-inner">
+<a class="brand" href="./"><img src="./assets/logo-transparent.webp" width="42" height="42" alt=""><span><strong>Piano Score Studio</strong><small>互動操作體驗</small></span></a>
+<nav class="nav"><a href="./">官方首頁</a><a href="./app-guide.html">完整教學</a><a href="./musescore-guide.html">MuseScore 教學</a><a href="./#download" class="nav-download">下載 App ↗</a></nav>
+<a href="./" style="color:white;font-size:22px" aria-label="返回首頁">⌂</a>
+</div></header>
+<main id="content">
+<section class="demo-hero"><div class="container"><p class="eyebrow">INTERACTIVE WALKTHROUGH · TRY BEFORE DOWNLOAD</p><h1>不必先安裝，<br>就能學會怎麼操作。</h1><p>這不是影片，也不是真正的檔案轉換器。畫面由 HTML／CSS／JavaScript 組成，透過虛擬滑鼠循環示範完整步驟；切換到互動練習模式，就能自己點選介面按鈕走完流程。</p></div></section>
+<section class="demo-section"><div class="container">
+<div id="pss-interactive" class="walkthrough">
+<div class="demo-control">
+<div class="demo-controls-left" role="group" aria-label="示範模式">
+<button class="demo-pill" type="button" data-mode="auto" aria-pressed="true">↻ 自動循環示範</button>
+<button class="demo-pill" type="button" data-mode="practice" aria-pressed="false">☝ 自己點擊練習</button>
+</div>
+<div class="demo-controls-right">
+<button class="demo-play" type="button" data-play aria-pressed="false">▶ 播放循環</button>
+</div>
+</div>
+<div class="demo-step-tabs" role="group" aria-label="選擇教學階段">
+<button type="button" data-stage="0" aria-current="step">01<br>建立專案</button>
+<button type="button" data-stage="1">02<br>匯入 PDF</button>
+<button type="button" data-stage="2">03<br>偵測譜表</button>
+<button type="button" data-stage="3">04<br>HOMR 辨識</button>
+<button type="button" data-stage="4">05<br>Piano Roll</button>
+<button type="button" data-stage="5">06<br>驗證匯出</button>
+</div>
+<div class="demo-headline"><strong data-step-label aria-live="polite">01 / 06 · 建立專案</strong><small data-current>1／6</small></div>
+<div class="demo-shell" data-shell aria-label="Piano Score Studio 操作介面模擬，不會存取本機檔案">
+<aside class="demo-side" data-side>
+<div class="demo-brand">PIANO SCORE / STUDIO<b>樂譜工作台</b></div>
+<div class="demo-group"><span class="demo-label">01 / 專案</span>
+<button class="demo-app-btn primary" type="button" data-action="create">＋ 以樂譜建立專案</button>
+<button class="demo-app-btn" type="button" data-action="createblank">＋ 建立空白專案</button>
+<button class="demo-app-btn" type="button" data-action="openfolder">開啟既有專案…</button>
+</div>
+<div class="demo-group"><span class="demo-label">02 / 目前專案</span><div style="font-size:11px;color:#5e7581" data-projectname>尚未開啟專案</div></div>
+<div class="demo-group"><span class="demo-label">03 / 匯入來源樂譜</span>
+<button class="demo-app-btn" type="button" data-action="import">＋ 上傳 PDF</button>
+<button class="demo-app-btn" type="button" data-action="image">＋ 加入圖片</button>
+<div style="font-size:10px;color:#719091;margin:9px 0" data-filecount>尚未匯入</div>
+</div>
+<div class="demo-group"><span class="demo-label">04 / 編輯譜表</span>
+<button class="demo-app-btn" type="button" data-action="detect">偵測本頁鋼琴譜表</button>
+<button class="demo-app-btn" type="button" data-action="detectall">偵測尚未框選的頁面</button>
+<button class="demo-app-btn" type="button" data-action="save">儲存裁切設定</button>
+</div>
+<div class="demo-group"><span class="demo-label">05 / 輸出與辨識</span>
+<button class="demo-app-btn" type="button" data-action="prepare">整理譜表並輸出</button>
+<button class="demo-app-btn accent" type="button" data-action="homr">開始 HOMR 辨識</button>
+</div>
+<div class="demo-group"><span class="demo-label">06 / 進階版 · 節奏分析</span>
+<button class="demo-app-btn" type="button" data-action="openeditor">▤ 開啟 Piano Roll 預覽</button></div>
+</aside>
+<div class="demo-main">
+<header class="demo-app-header"><div><small>SCORE EDITOR / 鋼琴伴奏</small><strong data-title>開始一份新樂譜</strong></div><small>V5.5.4 ADV</small></header>
+<div class="demo-workspace" data-workspace>
+<div class="demo-workspace-top"><span data-work-title>將 PDF 或掃描圖片匯入這裡</span></div>
+<div class="demo-empty" data-empty>♬<p>將多頁 PDF 或掃描圖片拖曳到這裡</p></div>
+<div class="demo-score" data-score hidden>
+<svg viewBox="0 0 360 212" role="img" aria-label="示範鋼琴五線譜，不是真實譜例">
+<rect width="360" height="212" fill="white"/>
+<g stroke="#445360" stroke-width=".8"><path d="M13 31H345 M13 44H345 M13 57H345 M13 70H345 M13 83H345 M13 125H345 M13 138H345 M13 151H345 M13 164H345 M13 177H345"/></g>
+<g fill="#223648" font-size="15"><text x="15" y="67">𝄞</text><text x="15" y="158">𝄢</text><text x="39" y="63">4</text><text x="39" y="78">4</text><text x="39" y="152">4</text><text x="39" y="167">4</text></g>
+<g stroke="#26384a" stroke-width="2.1" fill="#26384a">
+<ellipse cx="87" cy="70" rx="7.5" ry="4.8" transform="rotate(-20 87 70)"/><path d="M94 70V30"/>
+<ellipse cx="137" cy="56" rx="7.5" ry="4.8" transform="rotate(-20 137 56)"/><path d="M144 56V16"/>
+<ellipse cx="195" cy="64" rx="7.5" ry="4.8" transform="rotate(-20 195 64)"/><path d="M202 64V25"/>
+<ellipse cx="256" cy="44" rx="7.5" ry="4.8" transform="rotate(-20 256 44)"/><path d="M263 44V12"/>
+<ellipse cx="87" cy="163" rx="7.5" ry="4.8" transform="rotate(-20 87 163)"/><path d="M94 163V122"/>
+<ellipse cx="137" cy="149" rx="7.5" ry="4.8" transform="rotate(-20 137 149)"/><path d="M144 149V109"/>
+<ellipse cx="195" cy="157" rx="7.5" ry="4.8" transform="rotate(-20 195 157)"/><path d="M202 157V117"/>
+<ellipse cx="256" cy="141" rx="7.5" ry="4.8" transform="rotate(-20 256 141)"/><path d="M263 141V101"/>
+</g><g stroke="#73808e" stroke-width=".9"><path d="M317 31V177"/></g>
+</svg></div>
+<div class="demo-crop" data-crop></div>
+<div class="demo-editor" data-editor>
+<div class="demo-editor-tabs"><b>1 辨識檢查</b> &nbsp; <b>2 音符編輯</b> &nbsp; 3 驗證匯出</div>
+<div style="font-size:12px;font-weight:800;margin-bottom:8px">MusicXML 音符編輯 · 第 1 小節</div>
+<div class="demo-editor-grid"><div class="demo-measures">MEASURES<br>第 1 小節<br><b>第 2 小節</b><br>第 3 小節</div>
+<div class="demo-roll"><button aria-label="點選藍色音符進行編輯" type="button" class="demo-note" data-note-primary data-action="note"></button><span class="demo-note low" aria-hidden="true"></span></div></div>
+<div class="demo-inspector">單音調整　|　音高 <b>E4</b>　起始拍 1　長度 1/2<br><button class="demo-overlay-btn" type="button" data-action="commit" style="float:none;margin:5px 0">產生 MusicXML 預覽 → 確定儲存小節</button><br><span data-commit-status>MIDI 草稿：尚未正式寫入 MusicXML</span></div>
+</div>
+<div class="demo-export" data-export-panel><strong>3 / 驗證匯出</strong><p>MusicXML 匯出前診斷</p>
+<button type="button" class="demo-overlay-btn" data-action="validate" style="float:none;margin:4px">重新檢查</button>
+<button type="button" class="demo-overlay-btn" data-action="generate" style="float:none;margin:4px">產生 MuseScore 驗證檔</button>
+<button type="button" class="demo-overlay-btn" data-action="download" style="float:none;margin:4px">↓ 下載驗證檔</button>
+<div class="demo-success" data-export-status>MusicXML 匯出前診斷：示範檢查通過</div></div>
+<div class="demo-overlay" data-overlay>
+<div class="demo-overlay-title" data-overlay-title>建立新專案</div>
+<p data-overlay-text>專案名稱</p><div class="demo-overlay-field" data-overlay-field>詩班練習曲</div>
+<div class="demo-progress"><i data-progress style="width:0"></i></div>
+<button type="button" class="demo-overlay-btn" data-overlay-button data-action="confirm">下一步：選擇儲存位置</button>
+</div>
+</div>
+<div class="demo-status">綠框代表保留區域 · 模擬資料不會儲存到你的電腦</div>
+</div>
+<div class="demo-cursor" data-cursor aria-hidden="true"><svg viewBox="0 0 25 30"><path d="M2 1L2 24L8 18L13 29L18 26L12 16L22 16Z" fill="white" stroke="#102636" stroke-width="1.7"/></svg></div>
+<div class="demo-tooltip" data-tooltip aria-hidden="true">按下建立專案</div>
+</div>
+<div class="demo-feedback" data-feedback role="status" aria-live="polite">這裡會顯示目前操作提示</div>
+<div class="demo-headline"><strong data-status aria-live="polite">建立專案</strong><small data-help>先建立有名稱、有儲存位置的樂譜工作區。</small></div>
+<div class="demo-footer">
+<div><button data-previous type="button" aria-label="上一步">← 上一步</button> <button data-next type="button">下一步 →</button> <button data-restart type="button">↺ 重播</button></div>
+<div class="demo-mode-status">教學模擬 · 不需要上傳檔案</div>
+</div>
+</div>
+<p class="demo-guide-note">本教學介面以目前 repo 中的 <code>templates/index.html</code> 與操作手冊為基礎重新繪製，屬於可互動的示範場景，不是即時遠端執行的真實程式。示範中不會真的讀取 PDF、執行 HOMR、寫入 MusicXML 或下載檔案。要實際轉換，請<a href="./#download">下載應用程式</a>；想看更完整的文字細節，請參考<a href="./app-guide.html">六步驟使用手冊</a>。</p>
+</div></section>
+</main>
+<footer class="site-footer"><div class="container footer-inner"><div class="footer-brand"><img src="./assets/logo-square.webp" width="32" height="32" alt=""><div><strong>Piano Score Studio</strong><span>From sheet music to editable notes.</span></div></div><div class="footer-links"><a href="./">官網</a><a href="./app-guide.html">操作手冊</a><a href="./musescore-guide.html">MuseScore 教學</a></div><p>© Piano Score Studio · Interactive Walkthrough</p></div></footer>
+<script src="./assets/walkthrough.js" defer></script>
+</body>
+</html>
