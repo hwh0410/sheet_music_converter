@@ -16,6 +16,11 @@
   const editor = root.querySelector('[data-editor]');
   const exportPanel = root.querySelector('[data-export-panel]');
   const overlay = root.querySelector('[data-overlay]');
+  const cropSecond = root.querySelector('[data-crop-second]');
+  const cropDraw = root.querySelector('[data-crop-draw]');
+  const cropHelp = root.querySelector('[data-crop-help]');
+  const modeToggle = root.querySelector('[data-action="mode"]');
+  let guideTimers = [];
   const overlayTitle = root.querySelector('[data-overlay-title]');
   const overlayText = root.querySelector('[data-overlay-text]');
   const overlayField = root.querySelector('[data-overlay-field]');
@@ -42,10 +47,14 @@
         ['import', '點選「＋ 上傳 PDF」', '使用「＋ 上傳 PDF」匯入示範樂譜']
       ]
     }, {
-      title: '偵測與調整譜表', desc: '自動找到鋼琴譜表，確認綠框包住要辨識的範圍。',
+      title: '偵測與調整譜表', desc: '自動偵測的綠框可能不完整；用新增框選補上漏掉的譜表，再切換調整框選修正邊界。',
       beats: [
-        ['detect', '偵測本頁鋼琴譜表', '按下「偵測本頁鋼琴譜表」'],
-        ['save', '確認綠框並儲存', '綠框範圍沒問題就按「儲存裁切設定」']
+        ['detect', '先執行自動偵測', '自動辨識可能漏掉或裁掉部分譜線'],
+        ['addcrop', '新增框選：拖曳補一組譜表', '按住譜面空白處向下拖曳，新增綠色保留框'],
+        ['mode', '切換為調整框選', '按「編輯模式」切換成「調整框選」'],
+        ['movecrop', '移動既有保留框', '按住綠框內部，將整個保留框向上移動'],
+        ['resizecrop', '拖曳邊界補齊譜線', '拖曳綠框下緣，向下加高框選範圍'],
+        ['save', '確認框選後儲存', '確認所有鋼琴譜表已完整保留，再儲存裁切設定']
       ]
     }, {
       title: '執行 HOMR 辨識', desc: '先整理裁切結果，再啟動光學樂譜辨識。',
@@ -73,7 +82,7 @@
   const labels = ['建立專案','匯入 PDF','偵測譜表','HOMR 辨識','Piano Roll','驗證匯出'];
   const targets = {
     create: 'create', confirm: 'confirm', import: 'import',
-    detect: 'detect', save: 'save', prepare: 'prepare',
+    detect: 'detect', addcrop: 'addcrop', mode: 'mode', movecrop: 'movecrop', resizecrop: 'resizecrop', save: 'save', prepare: 'prepare',
     homr: 'homr', progress: 'progress', openeditor: 'openeditor',
     note: 'note', commit: 'commit', validate: 'validate',
     generate: 'generate', download: 'download', score:'detect'
@@ -85,15 +94,37 @@
   }
   function isAtLeast(s, b) { return stage > s || (stage === s && beat >= b); }
   function showState() {
+    guideTimers.forEach(clearTimeout); guideTimers=[];
+    crop.style.top='';crop.style.height='';
     const key = stages[stage].beats[beat][0];
     const hasProject = isAtLeast(1,0);
     const hasPdf = isAtLeast(2,0);
     const hasCrop = isAtLeast(2,1);
+    const addedCrop = stage>2 || (stage===2 && beat>=2);
+    const adjustMode = stage>2 || (stage===2 && beat>=3);
+    const movedCrop = stage>2 || (stage===2 && beat>=4);
+    const resizedCrop = stage>2 || (stage===2 && beat>=5);
     const hasEditor = stage === 4;
     const isExport = stage === 5;
     empty.hidden = hasPdf;
     score.hidden = !hasPdf || hasEditor;
     setVisible(crop,hasCrop && !hasEditor,'visible');
+    setVisible(cropSecond,addedCrop && !hasEditor,'visible');
+    setVisible(cropDraw,stage===2 && key==='addcrop','show');
+    cropDraw.classList.remove('drawing');
+    crop.classList.toggle('adjustable',stage===2 && adjustMode);
+    crop.classList.toggle('moved',movedCrop);
+    crop.classList.toggle('expanded',resizedCrop);
+    modeToggle.textContent = stage>=2 ? ('編輯模式：'+(adjustMode?'調整框選':'新增框選')) : '編輯模式：選取／調整';
+    cropHelp.textContent=stage===2 ? ({
+      detect:'自動辨識的第一組框偏小，請人工確認。',
+      addcrop:'新增框選：在空白區按住滑鼠向下拖曳。',
+      mode:'按「編輯模式」切換到調整框選。',
+      movecrop:'調整框選：拖曳框內，移動整個保留區域。',
+      resizecrop:'調整框選：拖曳框上下邊緣修正框選高度。',
+      save:'已補齊譜表，請儲存裁切設定。'
+    }[key] || '') : '';
+    setVisible(cropHelp,stage===2,'show');
     setVisible(editor,hasEditor,'show');
     setVisible(exportPanel,isExport,'show');
     setVisible(overlay,key === 'confirm' || key === 'progress');
@@ -145,6 +176,19 @@
         side.scrollTo({top:Math.max(0,y),behavior:'auto'});
       }
       requestAnimationFrame(()=>movePointer(target,descr[1]));
+      if(mode==='auto' && ['addcrop','movecrop','resizecrop'].includes(key)){
+        const s=stage,b=beat;
+        guideTimers.push(setTimeout(()=>{
+          if(stage!==s||beat!==b||mode!=='auto'||!playing)return;
+          const rect=target.getBoundingClientRect(),wr=shell.getBoundingClientRect();
+          const x=Math.max(4,Math.min(wr.width-28,rect.left-wr.left+rect.width*.52));
+          const y=Math.max(4,Math.min(wr.height-30,rect.top-wr.top+rect.height*.5+(key==='movecrop'?-16:22)));
+          cursor.style.transform='translate('+x+'px,'+y+'px)';
+          if(key==='addcrop')cropDraw.classList.add('drawing');
+          if(key==='movecrop')crop.style.top='78px';
+          if(key==='resizecrop')crop.style.height='69px';
+        },550));
+      }
     }
     root.querySelector('[data-counter]').textContent = (stage+1) + '／6';
     root.querySelector('[data-previous]').disabled = stage === 0 && beat === 0;
