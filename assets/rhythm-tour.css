@@ -18,3 +18,21 @@ html.rt-embed #rt-site-header,html.rt-embed .rt-hero,html.rt-embed #rt-footer,ht
 @media(max-width:760px){.rt-chapters{grid-template-columns:repeat(3,1fr)}.rt-app-body,.rt[data-workflow=edit] .rt-app-body{grid-template-columns:1fr}.rt-measure-browser{padding:10px;border-right:0;border-bottom:1px solid #dfe8ed}.rt-measures{flex-direction:row;overflow-x:auto}.rt-measures button{min-width:130px}.rt-field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rt-app-head{padding:12px}.rt-detail{padding:10px}.rt-score-view svg{height:115px}.rt-taskbar{padding:13px}.rt-stagebar{padding:8px;gap:3px}.rt-stagebar button{padding:8px 7px;font-size:11px}}
 @media(max-width:480px){.rt-chapters{grid-template-columns:repeat(2,1fr)}.rt-stagebar button{font-size:10px}.rt-heading-actions{display:none}.rt-tasksteps{width:100%}.rt-taskbar h2{font-size:17px}.rt-field-grid{grid-template-columns:repeat(2,1fr)}.rt-player button,.rt-modegroup button{font-size:11px;padding:8px 10px}}
 @media(prefers-reduced-motion:reduce){.rt *{transition:none!important;animation:none!important}}
+
+/* Guided lesson is deliberately two exclusive phases. The demonstration owns
+   the cursor and its disposable state; user interaction is enabled only after
+   transitioning into practice. */
+.rt[data-phase="demo"] .rt-app-body,
+.rt[data-phase="demo"] .rt-app-head,
+.rt[data-phase="demo"] .rt-stagebar{pointer-events:none;user-select:none}
+.rt[data-phase="demo"] .rt-app{background:#f7fafc}
+.rt[data-phase="practice"] .rt-pointer,
+.rt[data-phase="practice"] .rt-pointer-label,
+.rt[data-phase="free"] .rt-pointer,
+.rt[data-phase="free"] .rt-pointer-label{display:none!important}
+.rt-phase-label{display:inline-flex;align-items:center;min-height:30px;padding:6px 10px;border-radius:999px;background:#173e52;color:#fff!important;font-weight:800;font-size:11px!important}
+.rt[data-phase="practice"] .rt-phase-label{background:#d9f3e5;color:#14715a!important}
+.rt[data-phase="free"] .rt-phase-label{background:#e7eff4;color:#426476!important}
+.rt[data-phase="practice"] .rt-app{box-shadow:0 0 0 2px #d5eee5}
+.rt[data-phase="practice"] .rt-taskbar{background:#ebfaf3}
+@media(prefers-reduced-motion:reduce){.rt .rt-pointer,.rt .rt-pointer-label{display:none!important}}
