@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>節奏分析互動實作課｜Piano Score Studio</title>
-<meta name="description" content="從辨識檢查到音符編輯、MIDI 草稿寫回、MusicXML 驗證匯出的互動式教學。可自動播放、跟著操作與自由練習。">
+<meta name="description" content="從辨識檢查到音符編輯、MIDI 草稿寫回、MusicXML 驗證匯出的互動式教學。先看示範、再親自操作與自由練習。">
 <meta name="theme-color" content="#0b1826">
 <link rel="icon" type="image/webp" href="./assets/logo-square.webp">
 <link rel="stylesheet" href="./assets/site.css">
@@ -15,18 +15,18 @@
 <nav class="nav"><a href="./">首頁</a><a href="./interactive-demo.html">入門互動示範</a><a href="./app-guide.html">操作手冊</a></nav>
 </div></header>
 <main id="content">
-<section class="rt-hero"><div class="container"><p class="eyebrow">ADVANCED EDITOR · INTERACTIVE LEARNING</p><h1>從辨識檢查，到一份真正能使用的 MusicXML。</h1><p>真實 Piano Roll 操作概念，以示範樂譜練習。可自動循環觀察滑鼠操作、跟著任務操作，或進入自由練習模式。所有音符與檔案都是<strong>瀏覽器內的模擬資料</strong>。</p></div></section>
+<section class="rt-hero"><div class="container"><p class="eyebrow">ADVANCED EDITOR · INTERACTIVE LEARNING</p><h1>從辨識檢查，到一份真正能使用的 MusicXML。</h1><p>Piano Roll 編輯器操作概念，以示範樂譜練習。每一題先觀看操作動畫；示範結束後自動切換到可自由操作的練習畫面，動畫與滑鼠不會互相搶控制權。也可以直接選擇自由操作模式。所有音符與檔案都是<strong>瀏覽器內的模擬資料</strong>。</p></div></section>
 <div class="container rt-container">
 <section id="rhythm-tour" class="rt" aria-label="節奏分析互動練習">
 <div class="rt-modebar">
 <div class="rt-modegroup" role="group" aria-label="互動模式">
-<button type="button" data-rt-mode="auto" aria-pressed="true">↻ 自動循環示範</button>
-<button type="button" data-rt-mode="guided" aria-pressed="false">☝ 跟著操作</button>
-<button type="button" data-rt-mode="free" aria-pressed="false">✎ 自由練習</button>
+<button type="button" data-rt-mode="auto" aria-pressed="true">① 看示範</button>
+<button type="button" data-rt-mode="guided" aria-pressed="false">② 換你試試看</button>
+<button type="button" data-rt-mode="free" aria-pressed="false">✎ 自由操作</button>
 </div>
 <div class="rt-player">
-<button type="button" data-rt-play>Ⅱ 暫停</button>
-<button type="button" data-rt-reset>↺ 重設</button>
+<button type="button" data-rt-play>▶ 重新觀看示範</button>
+<button type="button" data-rt-reset>↺ 重設練習</button>
 </div></div>
 <div class="rt-chapters" role="group" aria-label="選擇教學單元">
 <button type="button" data-rt-chapter="review">① 認識與檢查</button>
@@ -37,7 +37,7 @@
 </div>
 <div class="rt-taskbar">
 <div><small data-rt-count>單元 1 / 5</small><h2 data-rt-task>認識編輯器</h2><p data-rt-instruction>先觀察這個畫面。</p></div>
-<div class="rt-tasksteps"><span data-rt-progress>1 / 12</span><button type="button" data-rt-prev>← 上個任務</button><button type="button" data-rt-next>下個任務 →</button></div>
+<div class="rt-tasksteps"><span class="rt-phase-label" data-rt-phase-label>① 自動示範</span><span data-rt-progress>1 / 14</span><button type="button" data-rt-prev>← 上個任務</button><button type="button" data-rt-next>下個任務 →</button></div>
 </div>
 <div class="rt-app" data-rt-app>
 <div class="rt-app-head">

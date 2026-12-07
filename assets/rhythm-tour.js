@@ -31,7 +31,7 @@ const lessons=[
 const first={review:0,edit:2,advanced:5,save:9,export:11};
 let lesson=0,mode='auto',running=false,timeout=null,selected='n1',selectedMeasure=2,showAll=false;
 let notes=[],idSeq=7,chosen=new Set(),marquee=false,draft=false,previewed=false,committed=false,diagnosed=false,generated=false,completed=false;
-let dragged=null,pointerMoved=false,visible=true;
+let dragged=null,pointerMoved=false,visible=true,taskCompleted=false,lessonRevision=0;
 const $=id=>root.querySelector('[data-rt-action="'+id+'"]');
 const stageButton=id=>root.querySelector('[data-rt-stage="'+id+'"]');
 function cloneNotes(){return base.map(n=>({...n}));}
@@ -40,7 +40,14 @@ function node(tag,attr,parent,txt){const e=document.createElementNS(svgNS,tag);O
 function pitchName(n){return ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][((n%12)+12)%12]+(Math.floor(n/12)-1);}
 function clamp(n,a,b){return Math.max(a,Math.min(b,n));}
 function feedback(msg,isError=false){const e=get('feedback');e.textContent=msg;e.classList.toggle('is-error',isError);}
-function setMode(modeName){mode=modeName;all('mode').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.rtMode===mode)));get('pointer').style.display=mode==='auto'?'block':'none';get('pointer-label').style.display=mode==='auto'?'block':'none';get('play').hidden=mode==='free';}
+function setMode(modeName){
+ mode=modeName;root.dataset.phase=mode==='auto'?'demo':mode==='guided'?'practice':'free';
+ all('mode').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.rtMode===mode)));
+ get('pointer').style.display=mode==='auto'?'block':'none';
+ get('pointer-label').style.display=mode==='auto'?'block':'none';
+ get('play').hidden=mode==='free';
+ get('phase-label').textContent=mode==='auto'?'① 示範播放中':mode==='guided'?'② 請親自操作':'自由操作';
+}
 function drawScore(){
  const s=get('score');s.replaceChildren();node('rect',{x:0,y:0,width:400,height:132,fill:'#fff'},s);
  for(let i=0;i<5;i++){node('line',{x1:15,x2:388,y1:20+i*11,y2:20+i*11,stroke:'#344154','stroke-width':1},s);node('line',{x1:15,x2:388,y1:81+i*11,y2:81+i*11,stroke:'#344154','stroke-width':1},s);}
@@ -147,9 +154,9 @@ function notePointerDown(e,n,el){
   if(changed){
    draft=true;previewed=false;committed=false;renderDraft();
    const task=lessons[lesson];
-   const correct=task.action==='pitch'&&n.id==='n1'&&n.pitch>orig.pitch
-     ||task.action==='start'&&n.id==='n3'&&n.start>orig.start
-     ||task.action==='duration'&&n.id==='n4'&&n.dur>orig.dur;
+   const correct=task.action==='pitch'&&n.id==='n1'&&n.pitch===76
+     ||task.action==='start'&&n.id==='n3'&&n.start>=2.5
+     ||task.action==='duration'&&n.id==='n4'&&n.dur>=1.5;
    if(mode==='guided'&&correct)complete('拖曳成功！目前修改已進入 MIDI 草稿。');
    else feedback('音符已修改：'+pitchName(n.pitch)+'，起始 '+n.start+' 拍，長度 '+n.dur+' 拍。');
   }
@@ -205,13 +212,13 @@ function updateTask({reset=true}={}){
  get('marquee-status').textContent='已選 '+chosen.size+' 音';
  get('diagnostics').textContent=diagnosed?'✓ 小節拍數與 MIDI 時間回讀檢查通過（示範）':'尚未重新檢查。';
  get('export-status').textContent=generated?'✓ 已產生 MuseScore 驗證檔（僅示範，不會真的下載）':'此處不會真的建立或下載檔案。';
- get('play').textContent=running?'Ⅱ 暫停示範':'▶ 播放循環';
- all('action').forEach(b=>b.classList.remove('rt-target'));
+ get('play').textContent=running?'Ⅱ 暫停示範':'▶ 重看這個任務';
+ root.querySelectorAll('.rt-active-target').forEach(el=>el.classList.remove('rt-active-target'));
  const target=root.querySelector('[data-rt-target="'+t.target+'"]')||
   (t.target==='roll'?get('roll'):t.target==='delete'?$('delete'):t.target==='marquee'?$('marquee'):t.target==='tie'?$('tie'):
    t.target.startsWith('stage-')?stageButton(t.target.slice(6)):t.target==='preview'?$('preview'):t.target==='commit'?$('commit'):t.target==='diagnostics'?$('diagnostics'):t.target==='generate'?$('generate'):t.target==='download'?$('download'):null);
- if(target){target.classList.add('rt-target');if(mode==='auto')requestAnimationFrame(()=>pointAt(target,t.hint));}
- feedback(mode==='guided'?'跟著操作：'+t.hint:mode==='free'?'自由練習：可調整音符、雙擊新增、刪除、框選與重設。':'自動示範：'+t.hint);
+ if(target){target.classList.add('rt-active-target');if(mode==='auto')requestAnimationFrame(()=>pointAt(target,t.hint));}
+ feedback(mode==='guided'?'輪到你操作：'+t.hint:mode==='free'?'自由練習：所有修改會保留，除非主動按重設。':'請先觀看完整示範，結束後會自動進入你的操作回合。');
 }
 function pointAt(target,text){
  if(!target)return;const box=get('app').getBoundingClientRect(),r=target.getBoundingClientRect();
@@ -221,26 +228,100 @@ function pointAt(target,text){
  const tx=clamp(x+18,10,box.width-190),ty=clamp(y+26,6,box.height-65);
  get('pointer-label').style.left=tx+'px';get('pointer-label').style.top=ty+'px';get('pointer-label').textContent=text;
 }
-function complete(msg){feedback('✓ '+msg);if(mode==='guided')setTimeout(()=>{if(mode==='guided'){lesson=(lesson+1)%lessons.length;updateTask();}},850);}
-function stop(){running=false;clearTimeout(timeout);timeout=null;get('play').textContent='▶ 播放循環';}
-function playback(){
- clearTimeout(timeout);if(!running||!visible||document.hidden)return;
- timeout=setTimeout(()=>{
-  if(!running||mode!=='auto')return;
-  const t=lessons[lesson];const action=t.action;
-  const target=root.querySelector('[data-rt-target="'+t.target+'"]')||$(t.target)||get('roll');
-  if(target)pointAt(target,'示範完成：'+t.title);
-  lesson=(lesson+1)%lessons.length;updateTask();playback();
- },3100);
+function complete(msg){
+ taskCompleted=true;
+ feedback('✓ '+msg+'　你可以繼續自由調整，或按「下個任務」。');
+ get('phase-label').textContent='✓ 任務完成';
+ // Do not auto-advance or reset user edits; moving on is a deliberate action.
 }
-function play(){mode='auto';setMode('auto');running=true;updateTask({reset:false});playback();}
-function setLesson(i){lesson=clamp(i,0,lessons.length-1);if(mode!=='auto')stop();updateTask();if(mode==='auto'&&running)playback();}
+function stop(){
+ running=false;clearTimeout(timeout);timeout=null;
+ lessonRevision++;
+ get('play').textContent='▶ 重看這個任務';
+}
+function demonstrationChange(){
+ // All mutations below are applied only to the simulated demonstration copy.
+ const action=lessons[lesson].action;
+ if(action==='pitch'){notes[0].pitch=76;draft=true;}
+ else if(action==='start'){notes[2].start=2.5;draft=true;}
+ else if(action==='duration'){notes[3].dur=1.5;draft=true;}
+ else if(action==='add'){addNote(3.5,71,1);}
+ else if(action==='delete'){notes=notes.filter(n=>n.id!=='n7');selected='n1';draft=true;}
+ else if(action==='bulk'){notes[0].start=.75;notes[1].start=1.75;draft=true;chosen=new Set(['n1','n2']);}
+ else if(action==='tie'){
+  const a=notes.find(n=>n.id==='n1'),b=notes.find(n=>n.id==='n2');
+  if(a&&b&&a.pitch===b.pitch){a.dur+=b.dur;notes=notes.filter(n=>n.id!=='n2');draft=true;}
+ }
+ else if(action==='preview')previewed=true;
+ else if(action==='commit'){previewed=true;committed=true;draft=false;}
+ else if(action==='diagnostics')diagnosed=true;
+ else if(action==='generate')generated=true;
+ else if(action==='download')completed=true;
+ renderHeader();drawMeasures();makeRoll();updateInspector();renderDraft();
+ // Move the demo pointer along with the edited SVG note, not just its button.
+ if(mode==='auto'&&['pitch','start','duration'].includes(action)){
+  requestAnimationFrame(()=>{
+   const moved=root.querySelector('[data-rt-target="'+lessons[lesson].target+'"]');
+   if(moved)pointAt(moved,'完成：'+lessons[lesson].title);
+  });
+ }
+ get('diagnostics').textContent=diagnosed?'✓ 匯出前檢查通過（教學示範）':'尚未重新檢查。';
+ get('export-status').textContent=generated?'✓ 已產生驗證檔（模擬）':'不會實際下載檔案。';
+}
+function enterPractice(){
+ stop();
+ // A clean copy of this task is handed to the user. The demo copy is discarded.
+ applyTaskVisual(lesson);
+ setMode('guided');
+ taskCompleted=false;
+ updateTask({reset:false});
+ feedback('輪到你了！'+lessons[lesson].hint+'　示範動畫已停止，操作不會被定時重設。');
+}
+function playback(){
+ clearTimeout(timeout);
+ if(!running||mode!=='auto'||!visible||document.hidden)return;
+ const thisRevision=lessonRevision, thisLesson=lesson;
+ const t=lessons[thisLesson];
+ const target=root.querySelector('[data-rt-target="'+t.target+'"]')||$(t.target)||get('roll');
+ if(target)pointAt(target,'第一步：'+t.hint);
+ timeout=setTimeout(()=>{
+  if(!running||mode!=='auto'||lesson!==thisLesson||lessonRevision!==thisRevision)return;
+  demonstrationChange();
+  feedback('示範結果：'+t.title+'。接著換你操作相同的任務。');
+  timeout=setTimeout(()=>{
+   if(!running||mode!=='auto'||lesson!==thisLesson||lessonRevision!==thisRevision)return;
+   enterPractice();
+  },1500);
+ },2200);
+}
+function play(){
+ stop();setMode('auto');
+ applyTaskVisual(lesson);
+ running=true;lessonRevision++;
+ updateTask({reset:false});
+ get('play').textContent='Ⅱ 暫停示範';
+ playback();
+}
+function setLesson(i){
+ stop();lesson=clamp(i,0,lessons.length-1);taskCompleted=false;
+ if(mode==='free'){
+  // Do not throw away exploratory edits when changing the lesson tab.
+  updateTask({reset:false});
+  feedback('自由練習：切換單元不會清空你目前的音符資料。');
+ } else if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)enterPractice();
+ else play();
+}
 function doAction(action){
- if(mode==='auto'){stop();setMode('guided');updateTask({reset:false});return;}
+ if(mode==='auto'){feedback('示範播放時無法編輯；可按「② 換你試試看」立即開始操作。');return;}
  if(action==='marquee'){marquee=!marquee;feedback(marquee?'已開啟框選模式：在空白區拖曳畫出選取框。':'已關閉框選模式。');makeRoll();return;}
  if(action==='delete'){if(selected){notes=notes.filter(n=>n.id!==selected);selected=notes[0]?.id||'';draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='delete')complete('多餘音符已從草稿中刪除。');else feedback('已刪除選取音符。');}return;}
  if(action==='add'){addNote(3,69,1);if(mode==='guided'&&lessons[lesson].action==='add')complete('音符已新增至 MIDI 草稿。');return;}
- if(action==='apply'){const n=notes.find(n=>n.id===selected);if(!n)return;const p=parsePitch(get('pitch').value);if(p===null)return feedback('請輸入 C4、E5、F♯4 等音名。',true);const start=Number(get('start').value),dur=Number(get('duration').value);if(!Number.isFinite(start)||!Number.isFinite(dur)||dur<=0)return feedback('起始拍與長度必須是有效數值。',true);Object.assign(n,{pitch:p,start:clamp(start,0,4),dur:clamp(dur,.25,4),staff:Number(get('note-staff').value)});draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();feedback('已套用音符修改（MIDI 草稿）。');return;}
+ if(action==='apply'){const n=notes.find(n=>n.id===selected);if(!n)return;const p=parsePitch(get('pitch').value);if(p===null)return feedback('請輸入 C4、E5、F♯4 等音名。',true);const start=Number(get('start').value),dur=Number(get('duration').value);if(!Number.isFinite(start)||!Number.isFinite(dur)||dur<=0)return feedback('起始拍與長度必須是有效數值。',true);Object.assign(n,{pitch:p,start:clamp(start,0,4),dur:clamp(dur,.25,4),staff:Number(get('note-staff').value)});draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();
+ if(mode==='guided'&&lessons[lesson].action==='pitch'&&n.id==='n1'&&n.pitch===76)complete('正確！D5 已調整成 E5。');
+ else if(mode==='guided'&&lessons[lesson].action==='start'&&n.id==='n3'&&n.start>=2.5)complete('正確！音符起點已往後移半拍。');
+ else if(mode==='guided'&&lessons[lesson].action==='duration'&&n.id==='n4'&&n.dur>=1.5)complete('正確！音符長度已增加半拍。');
+ else feedback('已套用音符修改（MIDI 草稿）。');
+ return;}
  if(action==='bulk'){if(chosen.size<2)return feedback('請先開啟「框選」，在 Piano Roll 拖曳框住兩個以上音符。',true);const delta=Number(get('bulk-start').value);if(!Number.isFinite(delta))return feedback('請輸入有效的起始拍變化值。',true);notes.filter(n=>chosen.has(n.id)).forEach(n=>n.start=clamp(n.start+delta,0,3.75));draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='bulk')complete('已將框選的音符批次往後移動。');else feedback('批次修改完成。');return;}
  if(action==='tie'){
    const first=notes.find(n=>n.id===selected);
@@ -268,12 +349,20 @@ all('stage').forEach(b=>b.addEventListener('click',()=>{
 }));
 all('chapter').forEach(b=>b.addEventListener('click',()=>setLesson(first[b.dataset.rtChapter])));
 all('mode').forEach(b=>b.addEventListener('click',()=>{
- stop();setMode(b.dataset.rtMode);resetData();
- if(mode==='free'){setWorkflow('edit');lesson=2;updateTask();feedback('自由練習：用滑鼠拖曳音符，雙擊空白新增音符，框選、批次編輯，或使用數值編輯。');}
- else {lesson=0;updateTask();if(mode==='auto')play();}
+ const nextMode=b.dataset.rtMode;
+ stop();
+ if(nextMode==='auto'){play();return;}
+ if(nextMode==='guided'){enterPractice();return;}
+ // Free exploration preserves edits when switching from guided practice.
+ setMode('free');setWorkflow('edit');updateTask({reset:false});
+ feedback('自由練習模式：動畫完全停止，音符可以任意編輯。除非你主動重設，不會改動現有資料。');
 }));
-get('play').addEventListener('click',()=>running?stop():play());
-get('reset').addEventListener('click',()=>{stop();resetData();lesson=0;updateTask();if(mode==='auto')play();});
+get('play').addEventListener('click',()=>{if(running){stop();feedback('示範已暫停。你可繼續播放或切換「換你試試看」。');}else play();});
+get('reset').addEventListener('click',()=>{
+ stop();applyTaskVisual(lesson);taskCompleted=false;
+ if(mode==='auto')play();
+ else {updateTask({reset:false});feedback('已重設目前示範樂譜，現在可以重新操作。');}
+});
 get('prev').addEventListener('click',()=>setLesson((lesson-1+lessons.length)%lessons.length));
 get('next').addEventListener('click',()=>setLesson((lesson+1)%lessons.length));
 get('showall').addEventListener('change',e=>{showAll=e.target.checked;drawMeasures();});
@@ -290,5 +379,5 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timeout);else if(running)playback();});
 if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting??true;if(!visible)clearTimeout(timeout);else if(running)playback();},{threshold:.02}).observe(root);
 window.addEventListener('resize',()=>{if(mode==='auto')updateTask({reset:false});});
-setMode('auto');updateTask();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play();
+setMode('auto');updateTask();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play();else{enterPractice();feedback('偵測到偏好減少動態效果，已直接進入手動練習。');}
 })();
