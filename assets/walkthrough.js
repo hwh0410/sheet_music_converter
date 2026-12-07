@@ -243,7 +243,9 @@
   root.querySelector('[data-previous]').addEventListener('click',()=>{stop();previous();});
   root.querySelector('[data-restart]').addEventListener('click',()=>{stop();stage=0;beat=0;showState();if(mode==='auto')play();});
   tabs.forEach((t,i)=>t.addEventListener('click',()=>{stop();stage=i;beat=0;showState();if(mode==='auto')play();}));
+  let lastDragFinished=0;
   actionButtons.forEach(b=>b.addEventListener('click',()=>{
+    if(Date.now()-lastDragFinished<350)return;
     if(mode !== 'practice') {stop();mode='practice';setModeButtons();showState();return;}
     const key=stages[stage].beats[beat][0];
     if(['addcrop','movecrop','resizecrop'].includes(key)){
@@ -290,8 +292,8 @@
       startY=null;
       cropDraw.classList.remove('drawing');
       const valid=key==='addcrop'?delta>12:(key==='movecrop'?delta< -8:delta>8);
-      if(valid)next();
-      else feedback.textContent='請按住綠色高亮區域，拖曳一小段距離再放開。';
+      if(valid){lastDragFinished=Date.now();next();}
+      else {showState();feedback.textContent='請按住綠色高亮區域，拖曳一小段距離再放開。';}
     });
     el.addEventListener('pointercancel',()=>{startY=null;cropDraw.classList.remove('drawing');});
     el.addEventListener('keydown',e=>{
