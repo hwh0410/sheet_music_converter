@@ -20,3 +20,11 @@
 
 /* Free MuseScore tutorial landing section */
 @media(max-width:850px){.musescore-home-panel{grid-template-columns:1fr!important}}
+
+/* Beginner app walkthrough promotion */
+.app-guide-panel{display:grid;grid-template-columns:1.25fr .75fr;gap:30px;align-items:center;background:#e8f2f6;padding:clamp(27px,5vw,55px);border-radius:22px}
+.app-guide-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.app-guide-steps span{display:flex;align-items:center;gap:12px;background:#fff;border-radius:12px;padding:15px;font-weight:700;font-size:13px;color:#344d61;border:1px solid #d9e7ee}
+.app-guide-steps b{color:#158578;font-size:20px}
+@media(max-width:850px){.app-guide-panel{grid-template-columns:1fr}}
+@media(max-width:540px){.app-guide-steps{grid-template-columns:1fr 1fr}.app-guide-steps span{font-size:11px;gap:8px;padding:11px}.app-guide-steps b{font-size:17px}}
