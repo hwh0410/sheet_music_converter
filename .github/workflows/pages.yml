@@ -10,6 +10,7 @@ on:
       - 'interactive-demo.html'
       - 'rhythm-tour.html'
       - 'assets/**'
+      - 'packaging/assets/logo_transparent.png'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -53,6 +54,9 @@ jobs:
           test -s _site/assets/walkthrough.js
           grep -q 'data-mode="practice"' _site/interactive-demo.html
           cp assets/logo-square.webp assets/logo-transparent.webp _site/assets/
+          cp packaging/assets/logo_transparent.png _site/assets/logo-transparent-hd.png
+          test -s _site/assets/logo-transparent-hd.png
+          grep -q 'assets/logo-transparent-hd.png' _site/index.html
           test -s _site/assets/logo-square.webp
           test -s _site/assets/logo-transparent.webp
           if grep -q 'assets/logo.png' _site/index.html; then echo 'Old logo path remains' >&2; exit 1; fi
