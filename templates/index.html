@@ -11,7 +11,7 @@
 <div id="projectname" class="project-name">尚未開啟專案</div>
 <div class="path-label">專案資料夾</div><div id="projectpath" class="path-value" title="專案資料夾位置">—</div>
 <div class="path-label">輸出資料夾</div><div id="outputpath" class="path-value" title="輸出資料夾位置">—</div>
-<div class="side-pair"><button id="revealproject" disabled>在 Finder 開啟專案</button><button id="revealoutput" disabled>開啟輸出資料夾</button></div>
+<div class="side-pair"><button id="revealproject" disabled>開啟專案資料夾</button><button id="revealoutput" disabled>開啟輸出資料夾</button></div>
 <small id="projecthint">開啟專案後，這裡會顯示完整儲存位置。</small>
 </section>
 <section class="side-section import-actions"><div class="eyebrow">03 / 匯入來源樂譜</div>
@@ -25,7 +25,7 @@
 <section><div class="eyebrow">04 / 編輯譜表</div><button id="autodetect">偵測本頁鋼琴譜表</button><button id="detectall">偵測尚未框選的頁面</button><button id="mode">編輯模式：選取／調整</button><button id="delete">刪除選中的框</button><button id="undo">↶ 復原</button><button id="redo">↷ 重做</button><button id="clear">清空本頁框選</button><button id="save">儲存裁切設定</button><small>新增模式：在空白處拖曳新增框。編輯模式：拖曳框內移動，拖曳上下邊界調整。點框選取後可刪除。</small></section>
 <section><div class="eyebrow">05 / 輸出與辨識</div><button id="export" class="button">整理譜表並輸出</button><button id="homr" class="button accent">開始 HOMR 辨識</button><a id="pdf" class="download hidden" href="#">↓ 下載合併 PDF</a><a id="xml" class="download hidden" href="#">↓ 下載 MusicXML</a><a id="loglink" class="download hidden" href="#">↓ 下載執行紀錄</a></section>
 <section class="advanced-rhythm-link"><div class="eyebrow">06 / 進階版 · 節奏分析</div><button id="rhythmopen" class="button">▤ 開啟 Piano Roll 預覽</button><small>可點選音符修改音高與時值；原始 HOMR MusicXML 保持不變。</small></section>
-<div class="sidebar-bottom">LOCAL-FIRST · macOS<br>所有掃描檔均留在你的電腦。</div></aside>
+<div class="sidebar-bottom">LOCAL-FIRST · DESKTOP<br>所有掃描檔均留在你的電腦。</div></aside>
 <main><header><div><div class="eyebrow">SCORE EDITOR / 鋼琴伴奏</div><h2 id="title">開始一份新樂譜</h2></div><span class="version">V5.5.4 ADV</span></header>
 <div class="toolbar"><div class="page-nav"><button id="prev" class="mini">← 上一頁</button><span id="page">0 / 0</span><button id="next" class="mini">下一頁 →</button></div><div id="count" class="counter">本頁 0 組 · 總計 0 組</div></div>
 <div id="drop" class="workarea"><div id="empty"><div class="dropicon">♬</div><strong>將多頁 PDF 或掃描圖片拖曳到這裡</strong><p>或使用左側按鈕開啟 PDF／圖片專案</p></div><canvas id="canvas" class="hidden"></canvas></div>
@@ -120,7 +120,7 @@
 <form id="projectform">
 <div class="dialog-eyebrow">建立專案 · 步驟 1 / 3</div>
 <h3 id="dialogtitle">建立新專案</h3>
-<p>請先輸入專案名稱。下一步會跳出 Finder 視窗，讓你選擇專案要存放的<strong>資料夾位置</strong>，不是選擇樂譜檔案。</p>
+<p>請先輸入專案名稱。下一步會跳出系統資料夾選擇視窗，讓你選擇專案要存放的<strong>資料夾位置</strong>，不是選擇樂譜檔案。</p>
 <label class="field-label" for="projectinput">專案名稱</label>
 <input id="projectinput" type="text" maxlength="70" required placeholder="例如：蕭邦夜曲 No.2" autocomplete="off">
 <p id="dialognext" class="dialog-note">建立完成後，可以再加入 PDF 或圖片。</p>
