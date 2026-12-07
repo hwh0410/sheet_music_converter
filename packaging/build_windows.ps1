@@ -32,7 +32,7 @@ $Args = @(
     '--name', 'Piano Score Studio', '--icon', $Icon,
     '--add-data', 'templates;templates', '--add-data', 'static;static',
     '--add-data', 'packaging/assets/logo_transparent.png;assets',
-    '--collect-all', 'webview', '--hidden-import', 'editor_plugin',
+    '--collect-all', 'webview', '--hidden-import', 'tkinter', '--hidden-import', 'editor_plugin',
     '--hidden-import', 'midi_first', '--hidden-import', 'midi_first_export',
     '--hidden-import', 'midi_first_commit', 'desktop_windows.py'
 )
