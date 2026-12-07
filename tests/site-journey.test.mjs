@@ -23,8 +23,7 @@ test('all internal links, CSS/JS assets and fragment anchors resolve',()=>{
    if(u.hash){
     const target=decodeURIComponent(u.hash.slice(1));
     const html=read(file);
-    const safe=target.replace(/[.*+?^$\{\}()|[\]\\]/g,'\\$&');
-    assert.match(html,new RegExp('\\bid=["\\']'+safe+'["\\']'),`${page}: missing fragment: ${raw}`);
+    assert.ok(html.includes('id="'+target+'"')||html.includes("id='"+target+"'"),`${page}: missing fragment: ${raw}`);
    }
   }
  }
