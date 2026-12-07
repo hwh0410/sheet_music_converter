@@ -26,6 +26,17 @@ def main():
     worker = Thread(target=server.serve_forever, name="piano-flask", daemon=True)
     worker.start()
     try:
+        if "--smoke-test" in sys.argv:
+            # Verify frozen imports, HTTP serving, HTML and editor JS without a GUI session.
+            from urllib.request import urlopen
+            with urlopen(f"http://{HOST}:{PORT}/", timeout=15) as resp:
+                html = resp.read().decode("utf-8")
+                if resp.status != 200 or "Piano Score Studio" not in html:
+                    raise RuntimeError("Frontend HTML smoke test failed")
+            with urlopen(f"http://{HOST}:{PORT}/static/rhythm.js", timeout=15) as resp:
+                if resp.status != 200 or not resp.read():
+                    raise RuntimeError("Editor JavaScript smoke test failed")
+            return 0
         webview.create_window("Piano Score Studio", f"http://{HOST}:{PORT}",
                               width=1440, height=900, min_size=(940, 600),
                               background_color="#f5f5f5", text_select=True)
