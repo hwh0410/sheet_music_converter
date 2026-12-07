@@ -112,8 +112,10 @@ function addNote(start,pitch,staff){
 function handleGridDown(e){
  const s=get('roll');if(!marquee||e.target.dataset.id)return;
  const p=svgPoint(e,s),start=p;const box=node('rect',{x:p.x,y:p.y,width:0,height:0,fill:'#86b7ff','fill-opacity':.2,stroke:'#2563eb','stroke-dasharray':'5 3'},s);
+ if(s.setPointerCapture)s.setPointerCapture(e.pointerId);
  const move=ev=>{const q=svgPoint(ev,s);box.setAttribute('x',Math.min(start.x,q.x));box.setAttribute('y',Math.min(start.y,q.y));box.setAttribute('width',Math.abs(start.x-q.x));box.setAttribute('height',Math.abs(start.y-q.y));};
  const finish=ev=>{
+  if(s.hasPointerCapture?.(e.pointerId))s.releasePointerCapture(e.pointerId);
   const q=svgPoint(ev,s),left=Math.min(start.x,q.x),right=Math.max(start.x,q.x),top=Math.min(start.y,q.y),bottom=Math.max(start.y,q.y);
   chosen=new Set(notes.filter(n=>{const x=originX+n.start*beatPx;const y=staffTop+(n.staff===2?79:0)+(n.staff===2?60-n.pitch:79-n.pitch)*pitchPx;return x<right&&x+n.dur*beatPx>left&&y<bottom&&y+17>top;}).map(n=>n.id));
   s.removeEventListener('pointermove',move);s.removeEventListener('pointerup',finish);s.removeEventListener('pointercancel',finish);
@@ -239,7 +241,7 @@ function doAction(action){
  if(action==='delete'){if(selected){notes=notes.filter(n=>n.id!==selected);selected=notes[0]?.id||'';draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='delete')complete('多餘音符已從草稿中刪除。');else feedback('已刪除選取音符。');}return;}
  if(action==='add'){addNote(3,69,1);if(mode==='guided'&&lessons[lesson].action==='add')complete('音符已新增至 MIDI 草稿。');return;}
  if(action==='apply'){const n=notes.find(n=>n.id===selected);if(!n)return;const p=parsePitch(get('pitch').value);if(p===null)return feedback('請輸入 C4、E5、F♯4 等音名。',true);const start=Number(get('start').value),dur=Number(get('duration').value);if(!Number.isFinite(start)||!Number.isFinite(dur)||dur<=0)return feedback('起始拍與長度必須是有效數值。',true);Object.assign(n,{pitch:p,start:clamp(start,0,4),dur:clamp(dur,.25,4),staff:Number(get('note-staff').value)});draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();feedback('已套用音符修改（MIDI 草稿）。');return;}
- if(action==='bulk'){if(chosen.size<2)return feedback('請先在 Piano Roll 選取兩個以上音符。',true);const delta=Number(get('bulk-start').value);if(!Number.isFinite(delta))return feedback('請輸入有效的起始拍變化值。',true);notes.filter(n=>chosen.has(n.id)).forEach(n=>n.start=clamp(n.start+delta,0,3.75));draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='bulk')complete('已將框選的音符批次往後移動。');else feedback('批次修改完成。');return;}
+ if(action==='bulk'){if(chosen.size<2)return feedback('請先開啟「框選」，在 Piano Roll 拖曳框住兩個以上音符。',true);const delta=Number(get('bulk-start').value);if(!Number.isFinite(delta))return feedback('請輸入有效的起始拍變化值。',true);notes.filter(n=>chosen.has(n.id)).forEach(n=>n.start=clamp(n.start+delta,0,3.75));draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='bulk')complete('已將框選的音符批次往後移動。');else feedback('批次修改完成。');return;}
  if(action==='tie'){feedback('Tie 合併條件：同音且相鄰。此示範只說明原則，不會改動真實 MusicXML。');if(mode==='guided'&&lessons[lesson].action==='tie')complete('已認識 Tie 合併條件。');return;}
  if(action==='meter'){feedback('已調整示範拍號；真實程式會存入小節 MIDI 草稿。');draft=true;renderDraft();return;}
  if(action==='preview'){if(!draft&&!committed)return feedback('請先修改一個音符，形成 MIDI 草稿，再產生預覽。',true);previewed=true;renderDraft();if(mode==='guided'&&lessons[lesson].action==='preview')complete('已完成 MusicXML 小節預覽（示範）。');else feedback('MusicXML 預覽完成，記得正式儲存小節。');return;}
