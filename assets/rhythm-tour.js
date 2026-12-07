@@ -213,11 +213,11 @@ function updateTask({reset=true}={}){
  get('diagnostics').textContent=diagnosed?'✓ 小節拍數與 MIDI 時間回讀檢查通過（示範）':'尚未重新檢查。';
  get('export-status').textContent=generated?'✓ 已產生 MuseScore 驗證檔（僅示範，不會真的下載）':'此處不會真的建立或下載檔案。';
  get('play').textContent=running?'Ⅱ 暫停示範':'▶ 重看這個任務';
- all('action').forEach(b=>b.classList.remove('rt-target'));
+ root.querySelectorAll('.rt-active-target').forEach(el=>el.classList.remove('rt-active-target'));
  const target=root.querySelector('[data-rt-target="'+t.target+'"]')||
   (t.target==='roll'?get('roll'):t.target==='delete'?$('delete'):t.target==='marquee'?$('marquee'):t.target==='tie'?$('tie'):
    t.target.startsWith('stage-')?stageButton(t.target.slice(6)):t.target==='preview'?$('preview'):t.target==='commit'?$('commit'):t.target==='diagnostics'?$('diagnostics'):t.target==='generate'?$('generate'):t.target==='download'?$('download'):null);
- if(target){target.classList.add('rt-target');if(mode==='auto')requestAnimationFrame(()=>pointAt(target,t.hint));}
+ if(target){target.classList.add('rt-active-target');if(mode==='auto')requestAnimationFrame(()=>pointAt(target,t.hint));}
  feedback(mode==='guided'?'輪到你操作：'+t.hint:mode==='free'?'自由練習：所有修改會保留，除非主動按重設。':'請先觀看完整示範，結束後會自動進入你的操作回合。');
 }
 function pointAt(target,text){
