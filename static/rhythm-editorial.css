@@ -1,0 +1,412 @@
+/* Piano Score Studio | editorial workbench
+ * Adapted from diagram-design principles: deletion first, 4px rhythm,
+ * subtle hairlines, no shadows, and restrained accent. No external fonts.
+ */
+.rhythm-panel[data-editor-stage="edit"]{
+ --wb-ink:#223047;--wb-muted:#617084;--wb-rule:#d9e0e8;
+ --wb-paper:#ffffff;--wb-wash:#f6f8fa;--wb-accent:#265d9a;
+ --wb-tint:#eaf1f9;--wb-focus:#bd6030;
+ background:var(--wb-paper);color:var(--wb-ink);
+ font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-head{
+ padding:12px 20px;gap:16px;border-bottom:1px solid var(--wb-rule)
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-head h3{font-size:17px;font-weight:700;letter-spacing:-.015em}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-head .eyebrow{font-size:10px;letter-spacing:.14em;color:var(--wb-muted)}
+.rhythm-panel[data-editor-stage="edit"] .editor-workflow{
+ padding:8px 20px;gap:4px;background:white;border-bottom:1px solid var(--wb-rule)
+}
+.rhythm-panel[data-editor-stage="edit"] .editor-stage{
+ background:transparent;border:1px solid transparent;border-radius:5px;
+ padding:7px 12px;color:var(--wb-muted);font-size:12px;box-shadow:none
+}
+.rhythm-panel[data-editor-stage="edit"] .editor-stage.active{
+ color:var(--wb-accent);background:var(--wb-tint);border-color:#cddced
+}
+.rhythm-panel[data-editor-stage="edit"] .editor-stage-hint{
+ padding:6px 20px;background:var(--wb-wash);font-size:12px;
+ border-bottom:1px solid var(--wb-rule)
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-layout{grid-template-columns:172px minmax(0,1fr)}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-browser{
+ background:#f8fafb;border-right:1px solid var(--wb-rule)
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-browser-top{
+ flex-wrap:wrap;align-items:center;padding:12px;gap:6px
+}
+.rhythm-panel[data-editor-stage="edit"] .midi-nav-eyebrow{
+ width:100%;font-size:10px;letter-spacing:.14em;color:var(--wb-muted);font-weight:750
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-list{gap:3px;padding:7px;max-height:calc(100vh - 205px)}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-measure{
+ border:1px solid transparent;border-radius:4px;padding:9px 10px;
+ background:transparent;box-shadow:none;gap:3px
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-measure:hover{background:#edf2f7}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-measure.active{
+ border-color:#b7cde5;background:var(--wb-tint);
+ box-shadow:none;border-left:3px solid var(--wb-accent)
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-detail{
+ padding:12px 16px;gap:10px;
+ grid-template-columns:minmax(0,1fr) minmax(284px,316px);
+ grid-template-rows:auto minmax(0,1fr) auto auto
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-controls{
+ border-bottom:1px solid var(--wb-rule);padding-bottom:10px
+}
+.rhythm-panel[data-editor-stage="edit"] .midi-detail-eyebrow{
+ display:block;color:var(--wb-muted);letter-spacing:.12em;font-size:10px;font-weight:650;margin-bottom:4px
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-controls h4{font-size:19px;letter-spacing:-.025em}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-compare{
+ gap:8px;grid-template-columns:minmax(0,1fr)
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-roll-panel,
+.rhythm-panel[data-editor-stage="edit"] .rhythm-source-panel{
+ border:1px solid var(--wb-rule);border-radius:6px;box-shadow:none;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-roll-panel .rhythm-scroll{
+ height:min(64vh,700px);background:#fbfcfe;max-height:none
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-pane-label{
+ color:var(--wb-ink);background:white;letter-spacing:normal;
+ padding:9px 12px;border-bottom:1px solid var(--wb-rule)
+}
+.rhythm-panel[data-editor-stage="edit"] .midi-roll-toolbar{
+ display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:38px
+}
+.midi-roll-title{display:flex;flex-direction:column;gap:2px}
+.midi-roll-title strong{font-size:14px;letter-spacing:-.01em}
+.midi-roll-eyebrow{font-size:9px;color:#728197;letter-spacing:.12em}
+.midi-roll-quick{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.midi-roll-quick button{
+ background:white;border:1px solid #cbd6e1;border-radius:5px;
+ padding:6px 10px;font-size:12px;font-weight:650;color:#344a64;cursor:pointer
+}
+.midi-roll-quick button:hover{border-color:#6c8bab}
+.midi-roll-quick button[aria-pressed="true"]{
+ border-color:var(--wb-accent);background:var(--wb-tint);color:var(--wb-accent)
+}
+.midi-roll-quick kbd{font-size:10px;color:#6f8094;border:1px solid #d1d9e1;border-radius:3px;padding:1px 4px}
+#midiquickcount{font-size:11px;color:#62748b;min-width:64px}
+.midi-source-heading{display:flex;justify-content:space-between;align-items:center}
+.midi-source-heading strong{font-size:12px}
+.midi-source-heading span{font-size:9px;letter-spacing:.12em;color:var(--wb-muted)}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-source-scroll{height:164px;min-height:128px}
+.rhythm-panel[data-editor-stage="edit"] #rhythmnoteeditor{
+ top:4px;max-height:calc(100vh - 126px);
+ background:white;border:1px solid var(--wb-rule)!important;border-radius:6px;
+ box-shadow:none;gap:0;padding:0!important;margin:0!important;overflow:auto
+}
+.rhythm-panel[data-editor-stage="edit"] .midi-inspector-heading{
+ display:flex;flex-direction:column;gap:3px;padding:12px 14px;
+ border-bottom:1px solid var(--wb-rule);background:var(--wb-wash)
+}
+.midi-inspector-heading strong{font-size:15px;letter-spacing:-.015em}
+.midi-inspector-description{font-size:11px;color:var(--wb-muted)}
+.midi-inspector-kicker{font-size:9px;font-weight:700;letter-spacing:.13em;color:var(--wb-muted)}
+.rhythm-panel[data-editor-stage="edit"] #rhythmnotelabel{
+ display:block;font-size:11px;font-weight:500;color:var(--wb-muted);
+ padding:8px 14px;border-bottom:1px solid var(--wb-rule);
+ max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.rhythm-panel[data-editor-stage="edit"] #rhythmnoteeditor .midi-meter-tools{
+ display:flex!important;flex-direction:column;gap:0!important;
+ grid-template-columns:none!important;background:white!important;padding:0!important
+}
+.rhythm-panel[data-editor-stage="edit"] .midi-edit-section{
+ padding:13px 14px!important;border:0;border-radius:0;background:transparent;
+ gap:9px;border-bottom:1px solid var(--wb-rule)
+}
+.rhythm-panel[data-editor-stage="edit"] .midi-section-heading{gap:0}
+.rhythm-panel[data-editor-stage="edit"] .midi-section-heading strong{font-size:12px;font-weight:750;color:var(--wb-ink)}
+.rhythm-panel[data-editor-stage="edit"] .midi-section-heading small{font-size:11px;color:var(--wb-muted)}
+.rhythm-panel[data-editor-stage="edit"] .midi-field-grid{gap:8px}
+.rhythm-panel[data-editor-stage="edit"] .midi-field{font-size:11px;font-weight:650;color:#586a7f;gap:4px}
+.rhythm-panel[data-editor-stage="edit"] .midi-field input:not([type=checkbox]),
+.rhythm-panel[data-editor-stage="edit"] .midi-field select{
+ min-height:32px;font-size:13px;border-color:#c9d3de;border-radius:5px;padding:5px 8px;
+ font-variant-numeric:tabular-nums
+}
+.rhythm-panel[data-editor-stage="edit"] .midi-button-row{gap:6px}
+.rhythm-panel[data-editor-stage="edit"] .midi-button-row button,
+.rhythm-panel[data-editor-stage="edit"] .midi-meter-row button{
+ font-size:11px;padding:7px 9px;border:1px solid #cbd6e1;border-radius:5px;
+ box-shadow:none;white-space:normal
+}
+.rhythm-panel[data-editor-stage="edit"] .midi-primary-action{
+ background:var(--wb-accent)!important;border-color:var(--wb-accent)!important;color:white!important
+}
+.rhythm-panel[data-editor-stage="edit"] #midifirstcommit{
+ background:#255d53!important;border-color:#255d53!important
+}
+.rhythm-panel[data-editor-stage="edit"] .midi-edit-status{
+ font-size:11px;line-height:1.5;color:#526879;
+ padding:8px;border-left:2px solid #9aafc2;background:#f5f8fb
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-legend{gap:12px}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-problems{
+ border-radius:5px;background:#fffbf5;border-color:#ead8bf
+}
+.rhythm-panel[data-editor-stage="edit"] button:focus-visible,
+.rhythm-panel[data-editor-stage="edit"] input:focus-visible,
+.rhythm-panel[data-editor-stage="edit"] select:focus-visible{
+ outline:2px solid #bf6030;outline-offset:2px
+}
+@media(max-width:1180px){
+ .rhythm-panel[data-editor-stage="edit"] .rhythm-detail{grid-template-columns:minmax(0,1fr)}
+ .rhythm-panel[data-editor-stage="edit"] #rhythmnoteeditor{
+   grid-column:1;grid-row:3;position:static;max-height:none
+ }
+ .rhythm-panel[data-editor-stage="edit"] .rhythm-compare{grid-column:1;grid-row:2}
+}
+@media(max-width:780px){
+ .rhythm-panel[data-editor-stage="edit"] .rhythm-layout{grid-template-columns:minmax(0,1fr)}
+ .rhythm-panel[data-editor-stage="edit"] .rhythm-browser{max-height:155px}
+ .rhythm-panel[data-editor-stage="edit"] .rhythm-list{display:flex;flex-direction:row;overflow:auto;max-height:94px}
+ .rhythm-panel[data-editor-stage="edit"] .rhythm-measure{min-width:110px}
+ .rhythm-panel[data-editor-stage="edit"] .rhythm-roll-panel .rhythm-scroll{height:55vh}
+}
+
+
+/* Workbench UI v1 — spatial hierarchy and resilient desktop editing.
+ * CSS-only: all DOM IDs and MIDI-first listeners remain untouched.
+ * The Piano Roll retains priority; inspector and reference scroll separately.
+ */
+.rhythm-open main{min-width:0}
+.rhythm-open .rhythm-panel[data-editor-stage="edit"]{
+  --wb-control-height:36px;
+  min-width:0;
+  border-radius:8px;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-layout{
+  grid-template-columns:clamp(152px,12vw,190px) minmax(0,1fr);
+  min-width:0;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-browser{
+  min-width:0;
+  overflow:hidden;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-list{
+  flex:1;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-measure{
+  min-width:0;
+  text-align:left;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-detail{
+  grid-template-columns:minmax(0,1fr) clamp(246px,22vw,294px);
+  grid-template-rows:auto minmax(0,1fr) auto auto auto;
+  min-width:0;
+  align-content:start;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-compare{
+  min-width:0;
+  grid-column:1;
+  grid-row:2;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-roll-panel{
+  min-width:0;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-roll-panel .rhythm-scroll{
+  height:clamp(390px,60vh,780px);
+  min-height:0;
+  max-height:none;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-source-scroll{
+  height:clamp(150px,23vh,280px);
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.rhythm-panel[data-editor-stage="edit"] #rhythmnoteeditor{
+  grid-column:2;
+  grid-row:2;
+  min-width:0;
+  top:8px;
+  max-height:calc(100vh - 155px);
+  scrollbar-gutter:stable;
+  overscroll-behavior:contain;
+}
+.rhythm-panel[data-editor-stage="edit"] .midi-edit-section{
+  padding:12px!important;
+}
+.rhythm-panel[data-editor-stage="edit"] .midi-field input:not([type=checkbox]),
+.rhythm-panel[data-editor-stage="edit"] .midi-field select{
+  min-height:var(--wb-control-height);
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-legend{grid-column:1;grid-row:3}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-problems{grid-column:1/-1;grid-row:4}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-note{grid-column:1/-1;grid-row:5}
+.rhythm-panel[data-editor-stage="edit"] :is(button,select,input):disabled{
+  cursor:not-allowed;
+}
+.rhythm-panel[data-editor-stage="edit"] :is(button,select,input):focus-visible{
+  outline:2px solid var(--wb-focus);
+  outline-offset:2px;
+}
+@media(max-width:1280px){
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-detail{
+    grid-template-columns:minmax(0,1fr) 252px;
+  }
+}
+@media(max-width:1080px){
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-detail{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto auto auto auto auto;
+  }
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-compare{grid-column:1;grid-row:2}
+  .rhythm-panel[data-editor-stage="edit"] #rhythmnoteeditor{
+    grid-column:1;grid-row:3;
+    position:static;
+    max-height:380px;
+  }
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-legend{grid-row:4}
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-problems{grid-row:5}
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-note{grid-row:6}
+}
+@media(max-width:780px){
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-layout{
+    grid-template-columns:minmax(0,1fr);
+  }
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-browser{
+    max-height:150px;
+  }
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-list{
+    flex-direction:row;
+    overflow-x:auto;
+    overflow-y:hidden;
+    scrollbar-gutter:auto;
+    max-height:90px;
+  }
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-measure{
+    flex:0 0 126px;
+  }
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-detail{padding:10px}
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-roll-panel .rhythm-scroll{
+    height:clamp(320px,56vh,650px);
+  }
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-source-scroll{height:200px}
+}
+@media(prefers-reduced-motion:reduce){
+  .rhythm-panel[data-editor-stage="edit"] *,
+  .rhythm-panel[data-editor-stage="edit"] *::before,
+  .rhythm-panel[data-editor-stage="edit"] *::after{
+    scroll-behavior:auto!important;
+    transition-duration:0.01ms!important;
+    animation-duration:0.01ms!important;
+  }
+}
+
+
+/* Workbench UI v2 — single vertical scroll.
+ * Do not intercept the wheel inside cards. Only the horizontal timeline
+ * remains scrollable in its own direction.
+ */
+.rhythm-panel[data-editor-stage="edit"]{
+  overflow:visible;
+  min-height:0;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-layout{
+  min-height:0;
+  align-items:start;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-browser{
+  overflow:visible;
+  min-height:0;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-list{
+  max-height:none;
+  overflow:visible;
+  overscroll-behavior:auto;
+  scrollbar-gutter:auto;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-detail{
+  align-content:start;
+  grid-template-rows:auto auto auto auto auto;
+}
+.rhythm-panel[data-editor-stage="edit"] #rhythmnoteeditor{
+  position:static;
+  top:auto;
+  max-height:none;
+  height:auto;
+  overflow:visible;
+  overscroll-behavior:auto;
+  scrollbar-gutter:auto;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-roll-panel,
+.rhythm-panel[data-editor-stage="edit"] .rhythm-source-panel{
+  overflow:visible;
+  border-radius:4px;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-roll-panel .rhythm-scroll{
+  height:auto;
+  min-height:230px;
+  max-height:none;
+  overflow-x:auto;
+  overflow-y:clip;
+  overscroll-behavior:auto;
+  scrollbar-gutter:auto;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-source-scroll,
+.rhythm-panel[data-editor-stage="edit"] .rhythm-crop-scroll{
+  height:auto;
+  min-height:0;
+  max-height:none;
+  overflow:visible;
+  overscroll-behavior:auto;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-source-scroll img{
+  width:100%;
+  max-width:100%;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-crop-scroll img{
+  max-width:100%;
+  min-width:0;
+}
+.rhythm-panel[data-editor-stage="edit"] .midi-edit-section{
+  border:0;
+  border-bottom:1px solid var(--wb-rule);
+  border-radius:0;
+  background:transparent;
+}
+.rhythm-panel[data-editor-stage="edit"] .midi-edit-section:last-child{
+  border-bottom:0;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-problems{
+  border-width:0 0 0 3px;
+  padding:10px 12px 10px 28px;
+}
+@media(max-width:780px){
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-browser{
+    max-height:none;
+  }
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-list{
+    max-height:none;
+    overflow:visible;
+    flex-wrap:wrap;
+  }
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-measure{
+    flex:1 1 126px;
+  }
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-roll-panel .rhythm-scroll{
+    height:auto;
+  }
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-source-scroll{
+    height:auto;
+  }
+}
+
+/* One-gesture Piano Roll: blank drag selects, note drag edits. */
+.rhythm-panel[data-editor-stage="edit"] #midiquickselect,
+.rhythm-panel[data-editor-stage="edit"] .midi-check:has(#midimarqueemode){display:none!important}
+.rhythm-panel[data-editor-stage="edit"] #rhythmroll{cursor:crosshair}
+.rhythm-panel[data-editor-stage="edit"] #rhythmroll [data-midi-id]:not([data-midi-id=""]){cursor:grab}

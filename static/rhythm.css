@@ -1,0 +1,148 @@
+/* Advanced edition: read-only rhythm timeline, isolated from crop editor. */
+.rhythm-panel{display:none;padding:0;flex:1;min-height:580px;border:1px solid #d8e0e7;border-radius:12px;background:#fff;overflow:hidden}
+.rhythm-open main>.toolbar,.rhythm-open main>.workarea,.rhythm-open main>.footer,.rhythm-open main>.console{display:none}
+.rhythm-open .rhythm-panel{display:flex;flex-direction:column}
+.rhythm-head{padding:18px 21px;border-bottom:1px solid #e0e5eb;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.rhythm-head h3{font-size:19px;margin:0 0 4px}.rhythm-muted{font-size:12px;color:#617188;margin:4px 0}
+.rhythm-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rhythm-actions button,.rhythm-actions select,.rhythm-controls select{background:#fff;border:1px solid #bfc9d4;border-radius:8px;padding:9px 10px;color:#344053;cursor:pointer;font:600 12px -apple-system,BlinkMacSystemFont,sans-serif}
+.rhythm-actions button:disabled{opacity:.5;cursor:wait}
+.rhythm-layout{display:grid;grid-template-columns:minmax(210px,270px) minmax(0,1fr);min-height:0;flex:1}
+.rhythm-browser{background:#f6f8fb;border-right:1px solid #e0e5eb;display:flex;flex-direction:column;min-height:0}
+.rhythm-browser-top{padding:13px 14px;border-bottom:1px solid #e0e5eb;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rhythm-browser-top label{white-space:nowrap}.rhythm-list{max-height:65vh;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px}
+.rhythm-measure{cursor:pointer;background:white;border:1px solid #d8e0e7;border-radius:9px;padding:12px;text-align:left;display:grid;grid-template-columns:1fr auto;gap:5px;align-items:center;color:#344053}
+.rhythm-measure.active{border-color:#4f85c7;background:#edf4ff;box-shadow:0 0 0 1px #4f85c7 inset}
+.rhythm-measure strong{font-size:12px}.rhythm-measure small{grid-column:1/-1;margin:0;color:#68798d}
+.rhythm-warning{font-size:10px;color:#a24d28;font-weight:700}.rhythm-ok{font-size:10px;color:#22866e;font-weight:700}
+.rhythm-detail{padding:16px 17px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.rhythm-controls{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:9px}
+.rhythm-controls h4{margin:0;font-size:16px}
+.rhythm-scroll{min-height:230px;max-height:55vh;overflow:auto;background:#f9fbfd;border:1px solid #dde5ed;border-radius:8px}
+.rhythm-scroll svg{display:block}
+.rhythm-legend{font-size:12px;color:#617188;display:flex;gap:15px;flex-wrap:wrap}
+.rhythm-legend span:before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:middle;background:#4f85c7}
+.rhythm-legend .bass:before{background:#29957e}.rhythm-legend .rest:before{background:#ce9a53}
+.rhythm-problems{margin:0;padding:12px 12px 12px 30px;border:1px solid #ecd8bd;border-radius:8px;background:#fffaf3;color:#75502c;font-size:12px;line-height:1.7}
+.rhythm-note{color:#68798d;font-size:11px}
+@media(max-width:1000px){.rhythm-layout{grid-template-columns:1fr}.rhythm-browser{border-right:0;border-bottom:1px solid #e0e5eb}.rhythm-list{max-height:180px}.rhythm-head{flex-wrap:wrap}}
+
+/* V5.5.3 source-score comparison */
+.rhythm-compare{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.85fr);gap:12px;min-width:0}
+.rhythm-roll-panel,.rhythm-source-panel{min-width:0;border:1px solid #dce4ec;border-radius:9px;background:#fff;overflow:hidden}
+.rhythm-pane-label{padding:9px 12px;background:#f1f5f9;border-bottom:1px solid #dce4ec;color:#485a70;font-size:11px;font-weight:750;letter-spacing:.4px}
+.rhythm-roll-panel .rhythm-scroll{border:0;border-radius:0;max-height:52vh}
+.rhythm-source-tools{display:flex;align-items:center;gap:6px;padding:9px 10px;flex-wrap:wrap;font-size:11px}
+.rhythm-source-tools select{padding:5px 6px;border:1px solid #bec9d5;border-radius:6px;max-width:110px}
+.rhythm-source-tools input[type=range]{width:85px;accent-color:#4f85c7}
+.rhythm-source-panel .rhythm-muted{padding:0 10px;margin:0 0 6px}
+.rhythm-source-scroll{height:52vh;min-height:260px;overflow:auto;background:#dfe5eb;text-align:center}
+.rhythm-source-scroll img{display:block;width:100%;max-width:none;height:auto;margin:0 auto;box-shadow:0 1px 8px #34405324}
+@media(max-width:1200px){.rhythm-compare{grid-template-columns:1fr}.rhythm-source-scroll{height:400px}}
+
+/* V5.5.4 verified single-measure crop; full page is always available as fallback. */
+.rhythm-crop-scroll{max-height:250px;overflow:auto;background:#f4f7fb;border-block:1px solid #dce4ec}
+.rhythm-crop-scroll img{display:block;max-width:none;min-width:100%;width:100%;height:auto}
+.rhythm-crop-scroll:has(img.hidden){display:none}
+
+/* Auto-cropped source measure fits the comparison pane. */
+.rhythm-source-scroll img{object-fit:contain;}
+
+.export-diagnostics{border:1px solid #d8e0e7;border-radius:10px;padding:10px;margin:8px 0;background:#f7f9fc;flex-basis:100%}.export-diagnostics-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}.export-diagnostics-head button{font-size:12px}.export-diagnostics p{font-size:12px;margin:4px 0 8px}.export-check{display:block;width:100%;text-align:left;white-space:normal;border:1px solid #cad7e3;background:#fff;border-radius:7px;padding:7px;margin:5px 0;font-size:12px;cursor:pointer}.export-check.error{border-left:4px solid #bb3535}.export-check.warning{border-left:4px solid #b8771c}.export-check:disabled{opacity:.8;cursor:default}
+
+/* Advanced Editor guided workflow; retain the same tools and API IDs. */
+.editor-workflow{display:flex;align-items:center;gap:8px;padding:12px 20px;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;background:#f8fafc}
+.editor-stage{border:1px solid #cbd5e1;border-radius:9px;background:white;color:#475569;font-weight:650;padding:9px 15px;cursor:pointer}
+.editor-stage.active{color:#075985;border-color:#0284c7;background:#e0f2fe}
+.editor-help-trigger{margin-left:auto;border:1px solid #cbd5e1;border-radius:9px;background:#fff;padding:9px 13px;cursor:pointer}
+.editor-stage-hint{padding:9px 20px;margin:0;background:#eff6ff;color:#334155;font-size:13px}
+.editor-guide{width:min(560px,calc(100vw - 36px));border:1px solid #cbd5e1;border-radius:16px;padding:24px;box-shadow:0 24px 70px #0f172a44;color:#0f172a}
+.editor-guide::backdrop{background:#0f172a88}
+.editor-guide h3{margin:0 0 14px}.editor-guide li{margin:0 0 12px;line-height:1.6}.editor-guide p{line-height:1.6}.editor-guide button{padding:9px 20px;border-radius:8px;cursor:pointer}
+.editor-export-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;flex-basis:100%}
+.rhythm-panel[data-editor-stage="review"] #rhythmnoteeditor{display:none!important}
+.rhythm-panel[data-editor-stage="edit"] .editor-export-tools{display:none!important}
+.rhythm-panel[data-editor-stage="export"] #rhythmnoteeditor > :not(.editor-export-tools):not(#editstatus){display:none!important}
+.rhythm-panel[data-editor-stage="export"] .editor-export-tools{display:flex}
+.rhythm-panel[data-editor-stage="export"] .export-diagnostics{display:block}
+@media(max-width:700px){.editor-stage{flex:1 1 30%;padding:9px 7px;font-size:12px}.editor-help-trigger{margin-left:0}.editor-workflow{padding:9px}.editor-stage-hint{padding:10px}}
+
+/* MIDI-first is the only editing mode in stage 2. Legacy XML operations
+   remain available internally but are not offered as parallel controls. */
+.rhythm-panel[data-editor-stage="edit"] #editaddrest,
+.rhythm-panel[data-editor-stage="edit"] #editaddchord,
+.rhythm-panel[data-editor-stage="edit"] #editdelete,
+.rhythm-panel[data-editor-stage="edit"] #editmoveleft,
+.rhythm-panel[data-editor-stage="edit"] #editmoveright,
+.rhythm-panel[data-editor-stage="edit"] #editremoveslur,
+.rhythm-panel[data-editor-stage="edit"] #editsave,
+.rhythm-panel[data-editor-stage="edit"] #editundo,
+.rhythm-panel[data-editor-stage="edit"] #editredo,
+.rhythm-panel[data-editor-stage="edit"] label:has(#editduration){display:none!important}
+.rhythm-panel[data-editor-stage="edit"] .midi-meter-tools{width:100%;background:#f1f7fa}
+
+/* MIDI-first editor: compact sections with clear action hierarchy. */
+.rhythm-panel[data-editor-stage="edit"] .midi-meter-tools{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start;gap:12px!important;padding:0!important;border:0!important;
+  border-radius:0!important;background:transparent!important;flex-basis:100%;
+}
+.midi-edit-section{min-width:0;display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid #dbe3ed;border-radius:13px;background:#fff}
+.midi-edit-export{grid-column:1/-1;background:#f8fafc}
+.midi-section-heading{display:flex;align-items:center;gap:10px}
+.midi-section-heading>div{display:flex;flex-direction:column;gap:3px}
+.midi-section-heading strong{font-size:15px;color:#0f2740}
+.midi-section-heading small{font-size:12px;color:#64748b}
+.midi-section-number{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:9px;background:#e0f2fe;color:#075985;font-size:12px;font-weight:750}
+.midi-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.midi-field{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:650;color:#475569;min-width:0}
+.midi-field-wide{grid-column:1/-1}
+.midi-field input:not([type=checkbox]),.midi-field select{box-sizing:border-box;width:100%;min-height:35px;border:1px solid #cbd5e1;border-radius:8px;padding:6px 9px;background:white;color:#0f172a;font-size:14px}
+.midi-check{flex-direction:row;align-items:center;gap:8px;font-weight:600}
+.midi-check input{width:16px;height:16px}
+.midi-button-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.midi-button-row button,.midi-meter-row button{padding:9px 11px;border-radius:8px}
+.midi-primary-action{background:#075985!important;color:#fff!important;border-color:#075985!important;font-weight:700}
+.midi-meter-row{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.midi-meter-row .midi-field{max-width:110px}
+.midi-meter-slash{font-size:18px;padding-bottom:7px;color:#64748b}
+.midi-edit-status{display:block;color:#52677f;line-height:1.5}
+@media(max-width:950px){.rhythm-panel[data-editor-stage="edit"] .midi-meter-tools{grid-template-columns:minmax(0,1fr)}.midi-edit-export{grid-column:auto}}
+
+/* Editing workspace: roll stays beside the independent, scrollable tool inspector. */
+.rhythm-panel[data-editor-stage="edit"] .rhythm-layout{grid-template-columns:minmax(150px,205px) minmax(0,1fr)}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-list{max-height:calc(100vh - 220px)}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-detail{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,360px);
+  grid-template-rows:auto minmax(0,1fr) auto auto;align-items:start;gap:10px;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-controls{grid-column:1/-1}
+.rhythm-panel[data-editor-stage="edit"] #rhythmnoteeditor{
+  grid-column:2;grid-row:2;display:flex!important;flex-direction:column;
+  position:sticky;top:8px;align-self:start;max-height:calc(100vh - 180px);
+  overflow-y:auto;overscroll-behavior:contain;margin:0!important;padding:10px!important;
+  border:1px solid #d5dfeb!important;background:#f8fafc;border-radius:12px;
+}
+.rhythm-panel[data-editor-stage="edit"] #rhythmnoteeditor .midi-meter-tools{
+  grid-template-columns:minmax(0,1fr)!important;width:100%;
+}
+.rhythm-panel[data-editor-stage="edit"] #rhythmnoteeditor .midi-edit-export{grid-column:auto}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-compare{
+  grid-column:1;grid-row:2;grid-template-columns:minmax(0,1fr);align-content:start;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-roll-panel .rhythm-scroll{
+  height:min(65vh,680px);max-height:none;overscroll-behavior:contain;
+}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-source-scroll{height:190px;min-height:140px}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-legend{grid-column:1;grid-row:3}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-problems{grid-column:1/-1;grid-row:4}
+.rhythm-panel[data-editor-stage="edit"] .rhythm-note{grid-column:1/-1}
+.rhythm-panel[data-editor-stage="edit"] .midi-edit-section{padding:12px}
+@media(max-width:1150px){
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-detail{grid-template-columns:minmax(0,1fr)}
+  .rhythm-panel[data-editor-stage="edit"] #rhythmnoteeditor{grid-column:1;grid-row:3;position:static;max-height:none}
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-compare{grid-column:1;grid-row:2}
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-legend{grid-row:4}
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-problems{grid-row:5}
+  .rhythm-panel[data-editor-stage="edit"] .rhythm-note{grid-row:auto}
+}

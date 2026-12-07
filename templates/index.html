@@ -1,0 +1,129 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Piano Score Studio</title><link rel="stylesheet" href="/static/style.css">{% if editor_enabled %}<link rel="stylesheet" href="/static/rhythm.css"><link rel="stylesheet" href="/static/rhythm-editorial.css?v=workbench-ui-3">{% endif %}</head>
+<body><div class="app"><aside class="sidebar"><div class="brand"><div class="eyebrow">PIANO SCORE / STUDIO</div><h1>樂譜工作台</h1><p>多頁 PDF／掃描圖片 → MusicXML</p></div>
+<section class="side-section project-actions"><div class="eyebrow">01 / 專案</div>
+<button id="createblank" class="button primary">＋ 建立空白專案</button>
+<button id="createimport" class="button">＋ 以樂譜建立專案</button>
+<button id="openfolder" class="button subtle">開啟既有專案…</button>
+<select id="recent" aria-label="最近使用的專案"><option value="">最近使用的專案…</option></select>
+<small>建立專案時會先命名，再選擇「儲存位置」，最後才匯入樂譜。</small>
+</section>
+<section class="side-section current-project"><div class="eyebrow">02 / 目前專案</div>
+<div id="projectname" class="project-name">尚未開啟專案</div>
+<div class="path-label">專案資料夾</div><div id="projectpath" class="path-value" title="專案資料夾位置">—</div>
+<div class="path-label">輸出資料夾</div><div id="outputpath" class="path-value" title="輸出資料夾位置">—</div>
+<div class="side-pair"><button id="revealproject" disabled>在 Finder 開啟專案</button><button id="revealoutput" disabled>開啟輸出資料夾</button></div>
+<small id="projecthint">開啟專案後，這裡會顯示完整儲存位置。</small>
+</section>
+<section class="side-section import-actions"><div class="eyebrow">03 / 匯入來源樂譜</div>
+<label class="button upload">＋ 加入圖片<input type="file" id="files" accept="image/*" multiple hidden></label>
+<button id="openpdf" class="button">＋ 選擇 Mac PDF</button>
+<label class="button upload">＋ 上傳 PDF<input type="file" id="pdfupload" accept=".pdf,application/pdf" hidden></label>
+<input type="file" id="newimports" accept="image/*,.pdf,application/pdf" multiple hidden>
+<div id="filecount" class="metric">尚未匯入</div>
+<small>在新版專案中匯入會追加檔案；未建立專案時會沿用舊版匯入方式。</small>
+</section>
+<section><div class="eyebrow">04 / 編輯譜表</div><button id="autodetect">偵測本頁鋼琴譜表</button><button id="detectall">偵測尚未框選的頁面</button><button id="mode">編輯模式：選取／調整</button><button id="delete">刪除選中的框</button><button id="undo">↶ 復原</button><button id="redo">↷ 重做</button><button id="clear">清空本頁框選</button><button id="save">儲存裁切設定</button><small>新增模式：在空白處拖曳新增框。編輯模式：拖曳框內移動，拖曳上下邊界調整。點框選取後可刪除。</small></section>
+<section><div class="eyebrow">05 / 輸出與辨識</div><button id="export" class="button">整理譜表並輸出</button><button id="homr" class="button accent">開始 HOMR 辨識</button><a id="pdf" class="download hidden" href="#">↓ 下載合併 PDF</a><a id="xml" class="download hidden" href="#">↓ 下載 MusicXML</a><a id="loglink" class="download hidden" href="#">↓ 下載執行紀錄</a></section>
+<section class="advanced-rhythm-link"><div class="eyebrow">06 / 進階版 · 節奏分析</div><button id="rhythmopen" class="button">▤ 開啟 Piano Roll 預覽</button><small>可點選音符修改音高與時值；原始 HOMR MusicXML 保持不變。</small></section>
+<div class="sidebar-bottom">LOCAL-FIRST · macOS<br>所有掃描檔均留在你的電腦。</div></aside>
+<main><header><div><div class="eyebrow">SCORE EDITOR / 鋼琴伴奏</div><h2 id="title">開始一份新樂譜</h2></div><span class="version">V5.5.4 ADV</span></header>
+<div class="toolbar"><div class="page-nav"><button id="prev" class="mini">← 上一頁</button><span id="page">0 / 0</span><button id="next" class="mini">下一頁 →</button></div><div id="count" class="counter">本頁 0 組 · 總計 0 組</div></div>
+<div id="drop" class="workarea"><div id="empty"><div class="dropicon">♬</div><strong>將多頁 PDF 或掃描圖片拖曳到這裡</strong><p>或使用左側按鈕開啟 PDF／圖片專案</p></div><canvas id="canvas" class="hidden"></canvas></div>
+<div class="footer"><span id="status">尚未匯入樂譜</span><span>綠框代表保留區域 · 點選編輯模式可移動或調整框選</span></div>
+<section class="console"><div class="console-head"><span>HOMR 辨識進度</span><span id="progress">待命</span></div><div class="progress-panel" aria-live="polite"><div class="progress-track" role="progressbar" id="progressbar" aria-label="已完成圖片進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="progressfill"></div></div><div class="progress-meta"><strong id="progressdetail">尚未開始辨識</strong><span id="progresstime">經過時間 — · 預估剩餘 —</span></div><div class="progress-hint">百分比依已完成的圖片計算；正在處理的單張圖片不會顯示虛構進度。</div></div><div class="console-head console-log-title"><span>執行紀錄</span></div><pre id="logs">尚未執行 HOMR。</pre></section>{% if editor_enabled %}
+<section class="rhythm-panel" aria-label="節奏分析預覽">
+  <div class="rhythm-head"><div><div class="eyebrow">ADVANCED EDITOR / NOTE EDITING</div><h3>MusicXML 音符編輯</h3><p id="rhythmsummary" class="rhythm-muted">請開啟專案後讀取節奏分析。</p></div>
+    <div class="rhythm-actions"><select id="rhythmpart" aria-label="選擇樂譜 Part"><option value="0">Part P1</option></select><button id="rhythmrefresh">重新分析</button><button id="rhythmclose">← 返回譜表裁切</button></div>
+  </div>
+  <nav class="editor-workflow" aria-label="編輯器工作階段">
+    <button type="button" class="editor-stage active" data-editor-stage="review" aria-current="step">1　辨識檢查</button>
+    <button type="button" class="editor-stage" data-editor-stage="edit">2　音符編輯</button>
+    <button type="button" class="editor-stage" data-editor-stage="export">3　驗證匯出</button>
+    <button type="button" id="editorhelpopen" class="editor-help-trigger">操作說明</button>
+  </nav>
+  <p id="editorstagehint" class="editor-stage-hint" aria-live="polite">先選小節，對照右側掃描譜面與 Piano Roll，找出需要修正的音符。</p>
+  <dialog id="editorhelpdialog" class="editor-guide" aria-labelledby="editorhelptitle">
+    <h3 id="editorhelptitle">進階編輯器操作說明</h3>
+    <ol>
+      <li><strong>辨識檢查：</strong>選擇聲部組與小節，對照 Piano Roll 和右側原圖；必要時勾選「顯示全部小節」。</li>
+      <li><strong>MIDI-first 音符編輯：</strong>點選 Piano Roll 音符，拖曳改音高、起點或長度；也可以在「單小節 MIDI 草稿編輯」選音符，輸入起始拍與長度，按新增／儲存／刪除。選取前音按 T，可合併相鄰同音（含跨小節延音）。</li>
+      <li><strong>草稿／儲存：</strong>先調整單小節拍號（如 9/8），再按「產生單小節 MusicXML 預覽」確認，最後按「確定儲存 MIDI 小節」。MIDI-first 草稿目前尚未提供專屬復原／重做。</li>
+      <li><strong>驗證匯出：</strong>先按「重新檢查」，點選診斷項目跳到問題小節，再按「產生 MuseScore 驗證檔」並下載。</li>
+    </ol>
+    <p><strong>注意：</strong>新版 MIDI-first 請使用「產生單小節 MusicXML 預覽」和「確定儲存 MIDI 小節」。舊版下載功能僅供舊專案相容，不代表 MIDI 草稿已正式儲存。原始 HOMR 辨識檔不會被覆蓋。</p>
+    <p>新版 MIDI 草稿：選取前一個音符後按 T，可以合併同音、相鄰的音符；此版本先保存在獨立草稿，尚未寫回 MusicXML。和弦音可直接點選後刪除，不需要先拆分。對孤立的 Slur 起點，可選取音符後使用「移除孤立 Slur 起點」；如果有對應終點，程式會阻擋刪除。既有 Tie 延音鏈仍有部分操作限制。</p>
+    <button type="button" id="editorhelpclose">關閉說明</button>
+  </dialog>
+  <div class="rhythm-layout"><div class="rhythm-browser">
+    <div class="rhythm-browser-top"><span class="midi-nav-eyebrow">MEASURES</span><span id="rhythmcount">尚未載入</span><label><input id="rhythmshowall" type="checkbox"> 顯示全部小節</label></div>
+    <div id="rhythmlist" class="rhythm-list" aria-label="小節清單"></div>
+  </div><div class="rhythm-detail">
+    <div class="rhythm-controls"><div><span class="midi-detail-eyebrow">SCORE WORKSPACE · EDITOR</span><h4 id="rhythmmeasuretitle">請選擇小節</h4><p id="rhythmbeatlabel" class="rhythm-muted">—</p></div>
+    <select id="rhythmstaff" aria-label="顯示譜表"><option value="all">所有譜表</option><option value="1">高音／譜表 1</option><option value="2">低音／譜表 2</option></select></div>
+    <div class="rhythm-note-editor editor-edit-tools" id="rhythmnoteeditor">
+      <div class="midi-inspector-heading"><span class="midi-inspector-kicker">NOTE INSPECTOR</span><strong>音符屬性</strong><span class="midi-inspector-description">選取音符，數值將同步顯示</span></div><strong id="rhythmnotelabel">點選音符編輯；上下拖曳音符改音高，拖曳左右邊界改時值</strong>
+      <label>音名 <select id="editstep"><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>A</option><option>B</option></select></label>
+      <label>升降 <select id="editalter"><option value="-1">♭</option><option value="0" selected>♮</option><option value="1">♯</option></select></label>
+      <label>八度 <select id="editoctave"></select></label>
+      <label>時值 <select id="editduration"><option value="0.125">三十二分</option><option value="0.25">十六分</option><option value="0.5">八分</option><option value="1">四分</option><option value="2">二分</option><option value="4">全音符</option></select></label>
+      <button id="editsave" type="button" disabled>儲存音符</button><button id="editaddrest" type="button" disabled>填入休止符</button><button id="editaddchord" type="button" disabled>新增和弦音</button><div class="midi-meter-tools" role="group" aria-label="MIDI 音符編輯工具">
+        <section class="midi-edit-section midi-edit-notes">
+          <header class="midi-section-heading"><div><strong>單音調整</strong><small>音高、起始拍與時值</small></div></header>
+          <div class="midi-field-grid">
+            <label class="midi-field midi-field-wide">選擇 MIDI 音符<select id="midinoteselect"><option value="">請先選小節</option></select></label>
+            <label class="midi-field">譜表<select id="midinotestaff"><option value="1">上譜表／右手</option><option value="2">下譜表／左手</option></select></label>
+            <label class="midi-field">起始拍<input id="midinotestart" type="text" inputmode="decimal" value="0" placeholder="例如 1/3"></label>
+            <label class="midi-field">長度<input id="midinoteduration" type="text" inputmode="decimal" value="1" placeholder="例如 2/3"></label>
+          </div>
+          <div class="midi-button-row"><button type="button" id="midinoteupdate" class="midi-primary-action">套用音符修改</button><button type="button" id="midinoteadd">新增音符</button><button type="button" id="midinotedelete">刪除音符</button></div>
+        </section>
+        <section class="midi-edit-section midi-edit-bulk">
+          <header class="midi-section-heading"><div><strong>批次調整</strong><small>選取後統一增減時間</small></div></header>
+          <div class="midi-field-grid">
+            <label class="midi-field midi-field-wide midi-check"><input id="midimarqueemode" type="checkbox"> 開啟框選模式（拖曳即可選取音符）</label>
+            <label class="midi-field">起始拍變化<input id="midibulkstart" type="text" value="0" placeholder="+0.5"></label>
+            <label class="midi-field">長度變化<input id="midibulkduration" type="text" value="0" placeholder="+1/3"></label>
+          </div>
+          <div class="midi-button-row"><button type="button" id="midibulkapply" class="midi-primary-action">套用至所選音符</button><small id="midibulkcount" aria-live="polite">已選 0 個音符</small></div>
+        </section>
+        <section class="midi-edit-section midi-edit-export">
+          <header class="midi-section-heading"><div><strong>小節設定與寫回</strong><small>預覽驗證後保存 MusicXML</small></div></header>
+          <div class="midi-meter-row"><label class="midi-field">拍號分子<input id="midimeternum" type="number" min="1" max="256" value="4"></label><span class="midi-meter-slash">/</span><label class="midi-field">拍號分母<select id="midimeterden"><option>1</option><option>2</option><option>4</option><option selected>8</option><option>16</option><option>32</option><option>64</option><option>128</option><option>256</option></select></label><button id="midimetersave" type="button">儲存拍號</button></div>
+          <label class="midi-field midi-check"><input id="midireplacenotations" type="checkbox"> 已依原圖確認音符：用目前 MIDI 草稿重新記譜，取代此小節原有的 Tie／Slur（必要時請先備份）</label><div class="midi-button-row"><button type="button" id="midifirstpreview">產生 MusicXML 預覽</button><button type="button" id="midifirstcommit" class="midi-primary-action">確定儲存小節</button><a id="midifirstdownload" href="#" style="display:none">下載預覽檔</a></div>
+          <small id="midimeterstatus" class="midi-edit-status" aria-live="polite">編輯會先存入 MIDI 草稿；確認儲存後寫入 MusicXML。</small>
+        </section>
+      </div>
+      <button id="midifirsttie" type="button" disabled title="選取前音後按 T，將後方緊接的同音合併到 MIDI 草稿；暫不寫回 MusicXML">Tie 向後合併（T）</button><button id="editdelete" type="button" disabled>刪除選取音符（含和弦音）</button><button id="editremoveslur" type="button" disabled title="僅移除沒有對應終點的 Slur 起點；不會直接修改正常圓滑線">移除孤立 Slur 起點</button><button id="editmoveleft" type="button" disabled>← 移至前方休止符</button><button id="editmoveright" type="button" disabled>移至後方休止符 →</button><button id="editundo" type="button" disabled>復原</button><button id="editredo" type="button" disabled>重做</button>
+      <div class="export-diagnostics editor-export-tools"><div class="export-diagnostics-head"><strong>MusicXML 匯出前診斷</strong><button type="button" id="exportdiagnosticsrefresh">重新檢查</button></div><div id="exportdiagnostics" aria-live="polite">尚未執行匯出檢查</div></div>
+      <div class="editor-export-tools editor-export-actions"><button id="exportmidixml">產生 MuseScore 驗證檔</button><a id="midixmldownload" href="#" style="display:none">下載驗證檔</a><a id="editdownload" href="#" download="piano_only_edited.musicxml" style="display:none">下載修正後 MusicXML</a></div>
+      <small id="editstatus">一般音符修改和 MIDI 時間拖曳分別儲存；請在第三階段產生整合後的 MuseScore 驗證檔。原始辨識結果不會被覆蓋。</small>
+    </div>
+    <div class="rhythm-legend"><span>譜表 1</span><span class="bass">譜表 2</span><span class="rest">休止符</span></div>
+    <div class="rhythm-compare">
+      <div class="rhythm-source-panel"><div class="rhythm-pane-label midi-source-heading"><strong>原始譜面</strong><span>REFERENCE</span></div>
+        <div class="rhythm-source-tools"><label for="rhythmsourcepage">頁面</label><select id="rhythmsourcepage" aria-label="原始譜面頁碼"></select>
+          <label for="rhythmsourcezoom">縮放</label><input id="rhythmsourcezoom" type="range" min="100" max="300" step="25" value="100"><span id="rhythmsourcezoomlabel">100%</span></div>
+        <p id="rhythmsourcestatus" class="rhythm-muted">正在等待譜面資料。</p>
+        <p id="rhythmcropstatus" class="rhythm-muted">尚未執行小節數量核對。</p>
+        <div class="rhythm-crop-scroll"><img id="rhythmmeasurecrop" class="hidden" alt="OpenCV 核對完成的小節裁切圖"></div>
+        <div class="rhythm-source-scroll"><img id="rhythmsourceimg" alt="對照用辨識輸入譜面" class="hidden"></div>
+      </div>
+      <div class="rhythm-roll-panel"><div class="rhythm-pane-label midi-roll-toolbar"><div class="midi-roll-title"><span class="midi-roll-eyebrow">MIDI EVENT TIMELINE</span><strong>Piano Roll</strong></div><div class="midi-roll-quick"><button type="button" id="midiquickselect" class="midi-tool-toggle" aria-pressed="false" title="切換框選模式">框選</button><button type="button" id="midiquicktie" title="與後方相鄰同音合併（T）">Tie <kbd>T</kbd></button><span id="midiquickcount" aria-live="polite">尚未選取</span></div></div>
+        <div id="rhythmroll" class="rhythm-scroll" aria-label="Piano Roll 時間軸">完成 HOMR 後即可預覽。</div></div>
+    </div>
+    <ul id="rhythmwarnings" class="rhythm-problems" aria-live="polite"><li>此功能僅供檢查，不會自動修改音符。</li></ul>
+    <p class="rhythm-note">音符由左至右代表起始與持續時間；小節界線右側淡橘色區域為超出拍數。Tie 與 Slur 以文字標籤提示。特殊記譜可能需要人工判讀。</p>
+  </div></div>
+</section>
+{% endif %}</main></div>
+<dialog id="projectdialog" class="project-dialog" aria-labelledby="dialogtitle">
+<form id="projectform">
+<div class="dialog-eyebrow">建立專案 · 步驟 1 / 3</div>
+<h3 id="dialogtitle">建立新專案</h3>
+<p>請先輸入專案名稱。下一步會跳出 Finder 視窗，讓你選擇專案要存放的<strong>資料夾位置</strong>，不是選擇樂譜檔案。</p>
+<label class="field-label" for="projectinput">專案名稱</label>
+<input id="projectinput" type="text" maxlength="70" required placeholder="例如：蕭邦夜曲 No.2" autocomplete="off">
+<p id="dialognext" class="dialog-note">建立完成後，可以再加入 PDF 或圖片。</p>
+<div class="dialog-actions"><button type="button" id="projectcancel">取消</button><button type="submit" id="projectconfirm" class="confirm">下一步：選擇儲存位置</button></div>
+</form></dialog>
+<script src="/static/app.js"></script>{% if editor_enabled %}<script src="/static/rhythm.js?v=initial-hydration-1"></script>{% endif %}</body></html>
