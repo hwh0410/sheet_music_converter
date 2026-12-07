@@ -11,6 +11,11 @@
 <link rel="stylesheet" href="./assets/site.css">
 <link rel="stylesheet" href="./assets/walkthrough.css">
 <style>
+html.embed .site-header,html.embed .demo-hero,html.embed .site-footer{display:none}
+html.embed body{background:transparent}
+html.embed .demo-section{padding:8px 0 0}
+html.embed .demo-section .container{width:100%;max-width:none}
+html.embed .demo-guide-note{display:none}
 .demo-hero{padding:60px 0 55px;background:linear-gradient(125deg,#0c1b2a,#1c3e4b);color:#fff}
 .demo-hero h1{font-size:clamp(32px,4.5vw,54px);line-height:1.3;letter-spacing:-.04em;margin:14px 0}
 .demo-hero p{font-size:15px;line-height:1.9;color:#c5d9de;max-width:750px}
@@ -132,6 +137,7 @@
 </div></section>
 </main>
 <footer class="site-footer"><div class="container footer-inner"><div class="footer-brand"><img src="./assets/logo-square.webp" width="32" height="32" alt=""><div><strong>Piano Score Studio</strong><span>From sheet music to editable notes.</span></div></div><div class="footer-links"><a href="./">官網</a><a href="./app-guide.html">操作手冊</a><a href="./musescore-guide.html">MuseScore 教學</a></div><p>© Piano Score Studio · Interactive Walkthrough</p></div></footer>
+<script>if(new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');</script>
 <script src="./assets/walkthrough.js" defer></script>
 </body>
 </html>
