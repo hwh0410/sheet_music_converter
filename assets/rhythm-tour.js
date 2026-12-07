@@ -94,7 +94,7 @@ function makeRoll(){
  if(marquee){
   const label=node('text',{x:345,y:218,'font-size':10,fill:'#24788c'},s,'框選模式：拖曳空白區');
  }
- s.addEventListener('dblclick',handleDouble,{once:true});
+ s.ondblclick=handleDouble;
  s.onpointerdown=handleGridDown;
 }
 function handleDouble(e){
@@ -128,6 +128,7 @@ function notePointerDown(e,n,el){
  const s=get('roll'),p=svgPoint(e,s),box=el.getBBox();
  const edge=box.x+box.width-p.x < 19?'duration':'body';
  const orig={pitch:n.pitch,start:n.start,dur:n.dur},x0=e.clientX,y0=e.clientY;
+ if(s.setPointerCapture) s.setPointerCapture(e.pointerId);
  const move=ev=>{
   const dx=(ev.clientX-x0)*520/s.getBoundingClientRect().width,dy=(ev.clientY-y0)*230/s.getBoundingClientRect().height;
   if(Math.abs(dx)>3||Math.abs(dy)>3)pointerMoved=true;
@@ -137,6 +138,7 @@ function notePointerDown(e,n,el){
   makeRoll();updateInspector();
  };
  const finish=ev=>{
+  if(s.hasPointerCapture?.(e.pointerId))s.releasePointerCapture(e.pointerId);
   s.removeEventListener('pointermove',move);s.removeEventListener('pointerup',finish);s.removeEventListener('pointercancel',finish);
   const dx=(ev.clientX-x0)*520/s.getBoundingClientRect().width,dy=(ev.clientY-y0)*230/s.getBoundingClientRect().height;
   const changed=Math.abs(n.pitch-orig.pitch)>0||n.start!==orig.start||n.dur!==orig.dur;
