@@ -1,0 +1,32 @@
+name: Interactive tutorial regression tests
+on:
+  pull_request:
+    paths:
+      - 'assets/rhythm-tour.js'
+      - 'rhythm-tour.html'
+      - 'tests/rhythm-tour.test.mjs'
+      - '.github/workflows/rhythm-tour-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'assets/rhythm-tour.js'
+      - 'rhythm-tour.html'
+      - 'tests/rhythm-tour.test.mjs'
+      - '.github/workflows/rhythm-tour-tests.yml'
+permissions:
+  contents: read
+jobs:
+  interaction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test-only DOM environment
+        run: npm install --no-save --no-package-lock --ignore-scripts jsdom@26
+      - name: Verify UI JavaScript syntax
+        run: node --check assets/rhythm-tour.js
+      - name: Test demonstration to practice handoff
+        run: node --test tests/rhythm-tour.test.mjs
