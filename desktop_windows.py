@@ -21,6 +21,17 @@ def main():
     except ImportError as exc:
         print(f"缺少桌面元件：{exc}", file=sys.stderr)
         return 2
+    if "--uvx-smoke-test" in sys.argv:
+        from app import get_uvx
+        import subprocess
+        uvx = get_uvx()
+        if not uvx:
+            raise RuntimeError("Bundled uvx was not found")
+        check = subprocess.run([uvx, "--version"], capture_output=True, text=True,
+                               timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if check.returncode != 0 or "uvx" not in check.stdout.lower():
+            raise RuntimeError(f"Bundled uvx failed: {check.stderr}")
+        return 0
     if "--clr-smoke-test" in sys.argv:
         # Import CLR from the frozen application, not the build virtualenv.
         # This detects missing Python.Runtime.dll packaging problems in CI.
