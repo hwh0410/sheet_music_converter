@@ -40,8 +40,18 @@ jobs:
       - name: Run regression checks
         shell: pwsh
         run: |
+          .venv-packaging/Scripts/python.exe -m py_compile app.py desktop_windows.py
+          if ($LASTEXITCODE -ne 0) { throw 'Python syntax check failed' }
           .venv-packaging/Scripts/python.exe -m unittest discover -s tests -q
+          if ($LASTEXITCODE -ne 0) { throw 'Regression tests failed' }
           node --check static/rhythm.js
+          if ($LASTEXITCODE -ne 0) { throw 'JavaScript syntax check failed' }
+      - name: Smoke test bundled executable
+        shell: pwsh
+        run: |
+          $app = 'dist/Piano Score Studio/Piano Score Studio.exe'
+          $process = Start-Process -FilePath $app -ArgumentList '--smoke-test' -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw "Packaged EXE smoke test failed ($($process.ExitCode))" }
       - name: Validate bundle and package
         shell: pwsh
         run: |
