@@ -21,6 +21,11 @@ def main():
     except ImportError as exc:
         print(f"缺少桌面元件：{exc}", file=sys.stderr)
         return 2
+    if "--clr-smoke-test" in sys.argv:
+        # Import CLR from the frozen application, not the build virtualenv.
+        # This detects missing Python.Runtime.dll packaging problems in CI.
+        import clr
+        return 0
     try:
         server = make_server(HOST, PORT, app, threaded=True)
     except OSError as exc:
