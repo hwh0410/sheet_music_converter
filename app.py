@@ -367,7 +367,7 @@ def download(pid,kind):
     return send_file(f,as_attachment=True,download_name=f.name)
 
 def get_uvx():
-    candidates = [Path.home()/'.local/bin/uvx', Path('/opt/homebrew/bin/uvx'), Path('/usr/local/bin/uvx']
+    candidates = [Path.home()/'.local/bin/uvx', Path('/opt/homebrew/bin/uvx'), Path('/usr/local/bin/uvx')]
     if sys.platform == 'win32':
         candidates += [Path.home()/'.local/bin/uvx.exe', Path(os.environ.get('LOCALAPPDATA',''))/'Programs'/'uv'/'uvx.exe', Path(os.environ.get('USERPROFILE',''))/'.cargo'/'bin'/'uvx.exe']
     return shutil.which('uvx') or next((str(f) for f in candidates if f.is_file()), None)
