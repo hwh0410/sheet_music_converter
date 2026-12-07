@@ -71,6 +71,11 @@ html.embed .demo-guide-note{display:none}
 <div class="demo-group"><span class="demo-label">04 / 編輯譜表</span>
 <button class="demo-app-btn" type="button" data-action="detect">偵測本頁鋼琴譜表</button>
 <button class="demo-app-btn" type="button" data-action="detectall">偵測尚未框選的頁面</button>
+<button class="demo-app-btn" type="button" data-action="mode">編輯模式：選取／調整</button>
+<button class="demo-app-btn" type="button" data-action="deletecrop">刪除選中的框</button>
+<button class="demo-app-btn" type="button" data-action="undo">↶ 復原</button>
+<button class="demo-app-btn" type="button" data-action="redo">↷ 重做</button>
+<button class="demo-app-btn" type="button" data-action="clearcrop">清空本頁框選</button>
 <button class="demo-app-btn" type="button" data-action="save">儲存裁切設定</button>
 </div>
 <div class="demo-group"><span class="demo-label">05 / 輸出與辨識</span>
@@ -101,7 +106,15 @@ html.embed .demo-guide-note{display:none}
 <ellipse cx="256" cy="141" rx="7.5" ry="4.8" transform="rotate(-20 256 141)"/><path d="M263 141V101"/>
 </g><g stroke="#73808e" stroke-width=".9"><path d="M317 31V177"/></g>
 </svg></div>
-<div class="demo-crop" data-crop></div>
+<div class="demo-crop" data-crop aria-label="自動偵測的第一組譜表保留框">
+  <span class="demo-crop-name">第 1 組 · 自動辨識</span>
+  <span class="demo-crop-handle top" aria-hidden="true"></span>
+  <button class="demo-crop-handle bottom" data-action="resizecrop" type="button" aria-label="拖曳框下緣調整保留範圍"></button>
+  <button class="demo-crop-center" data-action="movecrop" type="button" aria-label="拖曳框內以移動保留範圍"></button>
+</div>
+<div class="demo-crop second" data-crop-second aria-label="新增的第二組譜表框"><span class="demo-crop-name">第 2 組 · 手動新增</span></div>
+<div class="demo-crop-draw" data-crop-draw data-action="addcrop" role="button" tabindex="0" aria-label="在空白區域向下拖曳，新增譜表保留框">＋ 從這裡向下拖曳新增框</div>
+<div class="demo-crop-help" data-crop-help aria-live="polite"></div>
 <div class="demo-editor" data-editor>
 <div class="demo-editor-tabs"><b>1 辨識檢查</b> &nbsp; <b>2 音符編輯</b> &nbsp; 3 驗證匯出</div>
 <div style="font-size:12px;font-weight:800;margin-bottom:8px">MusicXML 音符編輯 · 第 1 小節</div>
