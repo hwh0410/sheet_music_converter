@@ -23,17 +23,6 @@
     .then(r=>{if(!r.ok)throw new Error('Release not published');return r.json();})
     .then(release=>{
       const assets=Array.isArray(release.assets)?release.assets:[];
-      const windows=assets.find(a=>a.name==='Piano-Score-Studio-Windows-x64.zip');
-      const actions=document.querySelector('.download-actions');
-      if(windows&&actions) {
-        const win=document.createElement('a');
-        win.className='button button-outline';
-        win.href=windows.browser_download_url;
-        win.target='_blank';
-        win.rel='noopener noreferrer';
-        win.textContent='下載 Windows 版 (x64) ↘';
-        actions.insertBefore(win,actions.lastElementChild);
-      }
       const zip=assets.find(a=>a.name==='Piano-Score-Studio-macOS-arm64.zip');
       if(!zip)throw new Error('Release has no macOS asset');
       button.href=zip.browser_download_url;
@@ -46,5 +35,26 @@
       button.innerHTML='查看公開發行版本 <span aria-hidden="true">↗</span>';
       status.textContent='請至 GitHub Releases 查看目前可下載的版本。';
     });
+  // Windows standalone EXE is a prerelease; GitHub /releases/latest excludes it.
+  // Show Windows download only after a real standalone .exe asset is published.
+  fetch('https://api.github.com/repos/'+repo+'/releases?per_page=15',{headers:{Accept:'application/vnd.github+json'}})
+    .then(r=>{if(!r.ok)throw new Error('Release lookup unavailable');return r.json();})
+    .then(releases=>{
+      const match=(Array.isArray(releases)?releases:[])
+        .filter(release=>!release.draft)
+        .map(release=>({release,asset:(release.assets||[]).find(a=>a.name==='Piano-Score-Studio-Windows-x64.exe')}))
+        .find(item=>item.asset);
+      if(!match)return;
+      const actions=document.querySelector('.download-actions');
+      if(!actions||document.getElementById('windows-download-link'))return;
+      const win=document.createElement('a');
+      win.id='windows-download-link';
+      win.className='button button-outline';
+      win.href=match.asset.browser_download_url;
+      win.target='_blank';
+      win.rel='noopener noreferrer';
+      win.textContent='下載 Windows 單檔版 (x64) '+(match.release.prerelease?'Beta ':'')+'↘';
+      actions.insertBefore(win,actions.lastElementChild);
+    }).catch(()=>{});
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 })();
