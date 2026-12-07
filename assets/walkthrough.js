@@ -95,7 +95,7 @@
   function isAtLeast(s, b) { return stage > s || (stage === s && beat >= b); }
   function showState() {
     guideTimers.forEach(clearTimeout); guideTimers=[];
-    crop.style.top='';crop.style.height='';
+    crop.style.top='';crop.style.height='';cropSecond.style.height='';
     const key = stages[stage].beats[beat][0];
     const hasProject = isAtLeast(1,0);
     const hasPdf = isAtLeast(2,0);
@@ -269,13 +269,27 @@
       if(el.setPointerCapture)el.setPointerCapture(e.pointerId);
       if(key==='addcrop')cropDraw.classList.add('drawing');
     });
+    el.addEventListener('pointermove',e=>{
+      if(startY===null || mode!=='practice')return;
+      const key=stages[stage].beats[beat][0];
+      if(el.dataset.action!==key)return;
+      const dy=e.clientY-startY;
+      if(key==='addcrop'){
+        cropSecond.classList.add('visible');
+        cropSecond.style.height=Math.max(5,Math.min(66,dy))+'px';
+      }else if(key==='movecrop'){
+        crop.style.top=Math.max(65,Math.min(115,89+dy))+'px';
+      }else if(key==='resizecrop'){
+        crop.style.height=Math.max(26,Math.min(95,46+dy))+'px';
+      }
+    });
     el.addEventListener('pointerup',e=>{
       if(startY===null)return;
       const key=stages[stage].beats[beat][0];
       const delta=e.clientY-startY;
       startY=null;
       cropDraw.classList.remove('drawing');
-      const valid=key==='addcrop'?delta>12:(key==='movecrop'?Math.abs(delta)>8:delta>8);
+      const valid=key==='addcrop'?delta>12:(key==='movecrop'?delta< -8:delta>8);
       if(valid)next();
       else feedback.textContent='請按住綠色高亮區域，拖曳一小段距離再放開。';
     });
