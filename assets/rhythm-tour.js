@@ -1,0 +1,294 @@
+(() => {
+'use strict';
+const root=document.getElementById('rhythm-tour');if(!root)return;
+const get=s=>root.querySelector('[data-rt-'+s+']');
+const all=s=>[...root.querySelectorAll('[data-rt-'+s+']')];
+const svgNS='http://www.w3.org/2000/svg';
+const base=[
+ {id:'n1',m:2,pitch:74,start:0,dur:1,staff:1},
+ {id:'n2',m:2,pitch:76,start:1,dur:1,staff:1},
+ {id:'n3',m:2,pitch:72,start:2,dur:.5,staff:1},
+ {id:'n4',m:2,pitch:69,start:2.5,dur:1,staff:1},
+ {id:'n5',m:2,pitch:53,start:0,dur:2,staff:2},
+ {id:'n6',m:2,pitch:55,start:2,dur:2,staff:2}
+];
+const lessons=[
+ {chapter:'review',title:'認識三個編輯階段與小節清單',stage:'review',hint:'先看「辨識檢查／音符編輯／驗證匯出」三個階段，再選取第 2 小節。',action:'measure',target:'measure-2'},
+ {chapter:'review',title:'對照原始譜面與辨識音符',stage:'review',hint:'觀察原譜：第 2 小節藍色音符需要核對。點選「音符編輯」進入修正。',action:'editstage',target:'stage-edit'},
+ {chapter:'edit',title:'音高錯誤：向上拖曳一個音',stage:'edit',hint:'把亮起的藍色音符向上拖曳兩個半音（D5 → E5）。',action:'pitch',target:'note-n1'},
+ {chapter:'edit',title:'起始拍錯誤：水平移動音符',stage:'edit',hint:'將亮起的藍色音符向右拖曳約半拍。',action:'start',target:'note-n3'},
+ {chapter:'edit',title:'時值錯誤：拖曳音符右側邊界',stage:'edit',hint:'抓住音符的最右邊，向右延長半拍。',action:'duration',target:'note-n4'},
+ {chapter:'advanced',title:'漏掉音符：在空白處雙擊',stage:'edit',hint:'在 Piano Roll 的空白處快速雙擊，新增一個音符草稿。',action:'add',target:'roll'},
+ {chapter:'advanced',title:'刪除多餘音符',stage:'edit',hint:'先選取新的音符，再按「刪除音符 (D)」。',action:'delete',target:'delete'},
+ {chapter:'advanced',title:'框選多個音符並批次移動',stage:'edit',hint:'點擊「框選」後，於 Piano Roll 空白處拖曳框住兩個以上音符，再按批次套用。',action:'bulk',target:'marquee'},
+ {chapter:'advanced',title:'Tie 合併：相鄰且同音才適用',stage:'edit',hint:'先確認條件，點「Tie (T)」看示範提醒。',action:'tie',target:'tie'},
+ {chapter:'save',title:'MIDI 草稿：先產生 MusicXML 預覽',stage:'edit',hint:'目前音符修改只在 MIDI 草稿中。先按「產生 MusicXML 預覽」。',action:'preview',target:'preview'},
+ {chapter:'save',title:'預覽確認後，確定儲存小節',stage:'edit',hint:'按「確定儲存小節」，將此小節變更寫入修正版 MusicXML。',action:'commit',target:'commit'},
+ {chapter:'export',title:'執行整份樂譜匯出前診斷',stage:'export',hint:'切到「驗證匯出」，按「重新檢查」。',action:'diagnostics',target:'diagnostics'},
+ {chapter:'export',title:'產生 MuseScore 驗證檔',stage:'export',hint:'檢查通過後按「產生 MuseScore 驗證檔」。',action:'generate',target:'generate'},
+ {chapter:'export',title:'完成下載階段',stage:'export',hint:'點擊「下載驗證檔」體驗完成狀態；示範不會真的下載檔案。',action:'download',target:'download'}
+];
+const first={review:0,edit:2,advanced:5,save:9,export:11};
+let lesson=0,mode='auto',running=false,timeout=null,selected='n1',selectedMeasure=2,showAll=false;
+let notes=[],idSeq=7,chosen=new Set(),marquee=false,draft=false,previewed=false,committed=false,diagnosed=false,generated=false,completed=false;
+let dragged=null,pointerMoved=false,visible=true;
+const $=id=>root.querySelector('[data-rt-action="'+id+'"]');
+const stageButton=id=>root.querySelector('[data-rt-stage="'+id+'"]');
+function cloneNotes(){return base.map(n=>({...n}));}
+function resetData(){notes=cloneNotes();idSeq=7;chosen.clear();selected='n1';selectedMeasure=2;marquee=false;draft=false;previewed=false;committed=false;diagnosed=false;generated=false;completed=false;}
+function node(tag,attr,parent,txt){const e=document.createElementNS(svgNS,tag);Object.entries(attr||{}).forEach(([k,v])=>e.setAttribute(k,String(v)));if(txt!=null)e.textContent=txt;if(parent)parent.append(e);return e;}
+function pitchName(n){return ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][((n%12)+12)%12]+(Math.floor(n/12)-1);}
+function clamp(n,a,b){return Math.max(a,Math.min(b,n));}
+function feedback(msg,isError=false){const e=get('feedback');e.textContent=msg;e.classList.toggle('is-error',isError);}
+function setMode(modeName){mode=modeName;all('mode').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.rtMode===mode)));get('pointer').style.display=mode==='auto'?'block':'none';get('pointer-label').style.display=mode==='auto'?'block':'none';get('play').hidden=mode==='free';}
+function drawScore(){
+ const s=get('score');s.replaceChildren();node('rect',{x:0,y:0,width:400,height:132,fill:'#fff'},s);
+ for(let i=0;i<5;i++){node('line',{x1:15,x2:388,y1:20+i*11,y2:20+i*11,stroke:'#344154','stroke-width':1},s);node('line',{x1:15,x2:388,y1:81+i*11,y2:81+i*11,stroke:'#344154','stroke-width':1},s);}
+ node('text',{x:20,y:58,'font-size':28,fill:'#1b3041'},s,'𝄞');node('text',{x:20,y:115,'font-size':24,fill:'#1b3041'},s,'𝄢');
+ [55,125,195,265,335].forEach((x,i)=>{
+  const y=[53,42,64,41,53][i];
+  node('ellipse',{cx:x,cy:y,rx:7,ry:4,fill:'#25384d',transform:'rotate(-19 '+x+' '+y+')'},s);
+  node('line',{x1:x+6,y1:y,x2:x+6,y2:y-30,stroke:'#25384d','stroke-width':1.7},s);
+  node('ellipse',{cx:x,cy:100+(i%3)*10,rx:7,ry:4,fill:'#25384d'},s);
+  node('line',{x1:x+6,y1:100+(i%3)*10,x2:x+6,y2:72+(i%3)*10,stroke:'#25384d','stroke-width':1.7},s);
+ });
+}
+function drawMeasures(){
+ const target=get('measures');target.replaceChildren();
+ (showAll?[1,2,3,4]:[2]).forEach(num=>{
+  const b=document.createElement('button');b.type='button';b.dataset.measure=num;b.dataset.rtTarget='measure-'+num;
+  b.className=num===2?'':'healthy';b.setAttribute('aria-current',String(num===selectedMeasure));
+  const strong=document.createElement('strong');strong.textContent='第 '+num+' 小節';
+  const badge=document.createElement('small');badge.textContent=num===2 && !committed?'1 項需確認':'未發現異常';
+  const desc=document.createElement('span');desc.textContent='4/4 · '+(num===2?'4':'4')+' 拍';desc.style.fontSize='10px';
+  b.append(strong,badge,desc);b.addEventListener('click',()=>{
+   selectedMeasure=num;drawMeasures();renderHeader();
+   if(mode==='guided'&&lessons[lesson].action==='measure'&&num===2)complete('已選取需要核對的第 2 小節。');
+   else feedback('已選取第 '+num+' 小節；教學音符以第 2 小節為例。');
+  });target.append(b);
+ });
+ get('measurecount').textContent=(showAll?'4':'1')+'／4';
+}
+function renderHeader(){
+ get('measuretitle').textContent='第 '+selectedMeasure+' 小節 · 4/4';
+ get('beats').textContent='預期 4 拍 · 實際時間位置最遠 4 拍';
+ get('summary').textContent='共 4 小節 · '+(committed?0:1)+' 小節需確認 · '+(committed?0:1)+' 項提示';
+ get('warning').textContent=committed?'第 2 小節已正式儲存；原始 HOMR 檔不會被覆蓋。':'第 2 小節有辨識異常：需依照原始譜面確認音高與時值。';
+}
+const originX=45,beatPx=101,staffTop=35,pitchPx=6.5;
+function makeRoll(){
+ const s=get('roll');s.replaceChildren();
+ node('rect',{x:0,y:0,width:520,height:230,fill:'#f7fafc'},s);
+ for(let i=0;i<5;i++){const x=originX+i*beatPx;node('line',{x1:x,y1:20,x2:x,y2:211,stroke:'#bac9d7','stroke-width':1},s);node('text',{x:x+3,y:15,'font-size':10,fill:'#687f92'},s,String(i));}
+ for(let i=0;i<21;i++){node('line',{x1:originX,y1:24+i*8,x2:490,y2:24+i*8,stroke:'#dde6ed','stroke-width':.8},s);}
+ const filter=get('staff').value;
+ notes.filter(n=>n.m===selectedMeasure&&(filter==='all'||String(n.staff)===filter)).forEach(n=>{
+  const x=originX+n.start*beatPx,y=staffTop+(n.staff===2?79:0)+(n.staff===2?60-n.pitch:79-n.pitch)*pitchPx;
+  const w=Math.max(15,n.dur*beatPx-5),h=17;
+  const rect=node('rect',{x,y,width:w,height:h,rx:4,fill:n.staff===2?'#29957e':'#4f85c7',stroke:chosen.has(n.id)||selected===n.id?'#f5ae28':'none','stroke-width':chosen.has(n.id)||selected===n.id?3:0,'data-id':n.id,'data-rt-target':'note-'+n.id,tabindex:0,role:'button','aria-label':pitchName(n.pitch)+'，'+n.start+' 拍，長度 '+n.dur+' 拍'},s);
+  rect.classList.add('rt-note');
+  rect.addEventListener('click',()=>{selected=n.id;updateInspector();makeRoll();if(mode!=='auto')feedback('已選取 '+pitchName(n.pitch)+'。拖曳改音高或時值。');});
+  rect.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selected=n.id;updateInspector();makeRoll();}});
+  rect.addEventListener('pointerdown',e=>notePointerDown(e,n,rect,originX));
+ });
+ if(marquee){
+  const label=node('text',{x:345,y:218,'font-size':10,fill:'#24788c'},s,'框選模式：拖曳空白區');
+ }
+ s.ondblclick=handleDouble;
+ s.onpointerdown=handleGridDown;
+}
+function handleDouble(e){
+ const s=get('roll');if(e.target!==s&&e.target.tagName.toLowerCase()!=='rect'&&e.target.tagName.toLowerCase()!=='line')return;
+ if(e.target.dataset.id)return;
+ const p=svgPoint(e,s);addNote(clamp(Math.round((p.x-originX)/beatPx*4)/4,0,3.75),Math.round(70-(p.y-40)/pitchPx),1);
+ if(mode==='guided'&&lessons[lesson].action==='add')complete('雙擊新增成功！音符只存在模擬 MIDI 草稿。');
+ else feedback('已在空白位置新增音符。');
+}
+function svgPoint(e,s){const r=s.getBoundingClientRect();return{x:(e.clientX-r.left)*520/r.width,y:(e.clientY-r.top)*230/r.height};}
+function addNote(start,pitch,staff){
+ const n={id:'n'+idSeq++,m:2,pitch:clamp(pitch,52,88),start:start,dur:1,staff};
+ notes.push(n);selected=n.id;draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();
+}
+function handleGridDown(e){
+ const s=get('roll');if(!marquee||e.target.dataset.id)return;
+ const p=svgPoint(e,s),start=p;const box=node('rect',{x:p.x,y:p.y,width:0,height:0,fill:'#86b7ff','fill-opacity':.2,stroke:'#2563eb','stroke-dasharray':'5 3'},s);
+ if(s.setPointerCapture)s.setPointerCapture(e.pointerId);
+ const move=ev=>{const q=svgPoint(ev,s);box.setAttribute('x',Math.min(start.x,q.x));box.setAttribute('y',Math.min(start.y,q.y));box.setAttribute('width',Math.abs(start.x-q.x));box.setAttribute('height',Math.abs(start.y-q.y));};
+ const finish=ev=>{
+  if(s.hasPointerCapture?.(e.pointerId))s.releasePointerCapture(e.pointerId);
+  const q=svgPoint(ev,s),left=Math.min(start.x,q.x),right=Math.max(start.x,q.x),top=Math.min(start.y,q.y),bottom=Math.max(start.y,q.y);
+  chosen=new Set(notes.filter(n=>{const x=originX+n.start*beatPx;const y=staffTop+(n.staff===2?79:0)+(n.staff===2?60-n.pitch:79-n.pitch)*pitchPx;return x<right&&x+n.dur*beatPx>left&&y<bottom&&y+17>top;}).map(n=>n.id));
+  s.removeEventListener('pointermove',move);s.removeEventListener('pointerup',finish);s.removeEventListener('pointercancel',finish);
+  get('marquee-status').textContent='已選 '+chosen.size+' 個音符';feedback('框選完成：已選 '+chosen.size+' 音，接著點「套用至所選音符」。');
+  makeRoll();
+ };
+ s.addEventListener('pointermove',move);s.addEventListener('pointerup',finish);s.addEventListener('pointercancel',finish);
+}
+function notePointerDown(e,n,el){
+ if(mode==='auto'||marquee)return;
+ e.stopPropagation();selected=n.id;updateInspector();
+ const s=get('roll'),p=svgPoint(e,s),box=el.getBBox();
+ const edge=box.x+box.width-p.x < 19?'duration':'body';
+ const orig={pitch:n.pitch,start:n.start,dur:n.dur},x0=e.clientX,y0=e.clientY;
+ if(s.setPointerCapture) s.setPointerCapture(e.pointerId);
+ const move=ev=>{
+  const dx=(ev.clientX-x0)*520/s.getBoundingClientRect().width,dy=(ev.clientY-y0)*230/s.getBoundingClientRect().height;
+  if(Math.abs(dx)>3||Math.abs(dy)>3)pointerMoved=true;
+  if(edge==='duration')n.dur=clamp(Math.round((orig.dur+dx/beatPx)*4)/4,.25,3);
+  else if(Math.abs(dx)>Math.abs(dy)*1.4)n.start=clamp(Math.round((orig.start+dx/beatPx)*4)/4,0,3.75);
+  else n.pitch=clamp(orig.pitch-Math.round(dy/pitchPx),52,88);
+  makeRoll();updateInspector();
+ };
+ const finish=ev=>{
+  if(s.hasPointerCapture?.(e.pointerId))s.releasePointerCapture(e.pointerId);
+  s.removeEventListener('pointermove',move);s.removeEventListener('pointerup',finish);s.removeEventListener('pointercancel',finish);
+  const dx=(ev.clientX-x0)*520/s.getBoundingClientRect().width,dy=(ev.clientY-y0)*230/s.getBoundingClientRect().height;
+  const changed=Math.abs(n.pitch-orig.pitch)>0||n.start!==orig.start||n.dur!==orig.dur;
+  if(changed){
+   draft=true;previewed=false;committed=false;renderDraft();
+   const task=lessons[lesson];
+   const correct=task.action==='pitch'&&n.id==='n1'&&n.pitch>orig.pitch
+     ||task.action==='start'&&n.id==='n3'&&n.start>orig.start
+     ||task.action==='duration'&&n.id==='n4'&&n.dur>orig.dur;
+   if(mode==='guided'&&correct)complete('拖曳成功！目前修改已進入 MIDI 草稿。');
+   else feedback('音符已修改：'+pitchName(n.pitch)+'，起始 '+n.start+' 拍，長度 '+n.dur+' 拍。');
+  }
+  makeRoll();
+ };
+ // Capture on SVG parent to survive notes being re-rendered during dragging.
+ s.addEventListener('pointermove',move);s.addEventListener('pointerup',finish);s.addEventListener('pointercancel',finish);
+}
+function updateInspector(){
+ const l=get('note-list');l.replaceChildren();
+ notes.forEach(n=>{const opt=document.createElement('option');opt.value=n.id;opt.textContent=pitchName(n.pitch)+' · 第 '+n.m+' 小節 · '+n.start+'+'+n.dur+' 拍';l.append(opt)});
+ if(!notes.some(n=>n.id===selected))selected=notes[0]?.id||'';
+ l.value=selected;
+ const n=notes.find(n=>n.id===selected);if(!n)return;
+ get('note-staff').value=String(n.staff);get('pitch').value=pitchName(n.pitch);get('start').value=n.start;get('duration').value=n.dur;
+ get('selected').textContent='已選：'+pitchName(n.pitch);
+}
+function parsePitch(s){
+ const found=/^([A-G])([#♯b♭]?)(-?\d+)$/.exec(String(s).trim().toUpperCase());if(!found)return null;
+ const map={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+ return (Number(found[3])+1)*12+map[found[1]]+(found[2]==='#'||found[2]==='♯'?1:found[2]==='B'||found[2]==='♭'?-1:0);
+}
+function renderDraft(){
+ get('draft').textContent=committed?'✓ 已正式寫入修正版 MusicXML':previewed?'✓ MusicXML 小節預覽完成，仍須確定儲存':draft?'MIDI 草稿已修改，尚未寫回 MusicXML':'MIDI 草稿：尚未修改';
+}
+function applyTaskVisual(i){
+ resetData();const t=lessons[i];
+ if(i>=1){selectedMeasure=2;}
+ if(i>=3){notes[0].pitch=76;draft=true;}
+ if(i>=4){notes[2].start=2.5;draft=true;}
+ if(i>=5){notes[3].dur=1.5;draft=true;}
+ if(i>=6){notes.push({id:'n7',m:2,pitch:71,start:3.5,dur:.5,staff:1});idSeq=8;selected='n7';draft=true;}
+ if(i>=7){notes=notes.filter(n=>n.id!=='n7');selected='n1';draft=true;}
+ if(i>=8){notes[0].start=.5;notes[1].start=1.5;notes[1].pitch=notes[0].pitch;draft=true;chosen=new Set(['n1','n2']);selected='n1';}
+ if(i>=10)previewed=true;
+ if(i>=11){committed=true;previewed=true;draft=false;}
+ if(i>=12)diagnosed=true;
+ if(i>=13)generated=true;
+}
+function setWorkflow(w){
+ root.dataset.workflow=w;all('stage').forEach(b=>{if(b.dataset.rtStage===w)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
+ get('hint').textContent=w==='review'?'先選小節，對照原始譜面與 Piano Roll。':w==='edit'?'拖曳音高、起點、時值；修改先存 MIDI 草稿。':'重新檢查整份樂譜，再產生 MuseScore 驗證檔。';
+}
+function updateTask({reset=true}={}){
+ const t=lessons[lesson];if(reset)applyTaskVisual(lesson);
+ setWorkflow(t.stage);
+ get('task').textContent=t.title;get('instruction').textContent=t.hint;
+ get('count').textContent='單元 '+(Object.keys(first).indexOf(t.chapter)+1)+' / 5';
+ get('progress').textContent=(lesson+1)+' / '+lessons.length;
+ all('chapter').forEach(b=>{if(b.dataset.rtChapter===t.chapter)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
+ showAll=t.action==='measure'?true:showAll;get('showall').checked=showAll;
+ drawMeasures();renderHeader();drawScore();makeRoll();updateInspector();renderDraft();
+ get('marquee-status').textContent='已選 '+chosen.size+' 音';
+ get('diagnostics').textContent=diagnosed?'✓ 小節拍數與 MIDI 時間回讀檢查通過（示範）':'尚未重新檢查。';
+ get('export-status').textContent=generated?'✓ 已產生 MuseScore 驗證檔（僅示範，不會真的下載）':'此處不會真的建立或下載檔案。';
+ get('play').textContent=running?'Ⅱ 暫停示範':'▶ 播放循環';
+ all('action').forEach(b=>b.classList.remove('rt-target'));
+ const target=root.querySelector('[data-rt-target="'+t.target+'"]')||
+  (t.target==='roll'?get('roll'):t.target==='delete'?$('delete'):t.target==='marquee'?$('marquee'):t.target==='tie'?$('tie'):
+   t.target.startsWith('stage-')?stageButton(t.target.slice(6)):t.target==='preview'?$('preview'):t.target==='commit'?$('commit'):t.target==='diagnostics'?$('diagnostics'):t.target==='generate'?$('generate'):t.target==='download'?$('download'):null);
+ if(target){target.classList.add('rt-target');if(mode==='auto')requestAnimationFrame(()=>pointAt(target,t.hint));}
+ feedback(mode==='guided'?'跟著操作：'+t.hint:mode==='free'?'自由練習：可調整音符、雙擊新增、刪除、框選與重設。':'自動示範：'+t.hint);
+}
+function pointAt(target,text){
+ if(!target)return;const box=get('app').getBoundingClientRect(),r=target.getBoundingClientRect();
+ if(!r.width||!r.height)return;
+ const x=clamp(r.left-box.left+Math.min(r.width/2,70),2,box.width-20),y=clamp(r.top-box.top+Math.min(r.height/2,20),3,box.height-32);
+ get('pointer').style.transform='translate('+x+'px,'+y+'px)';
+ const tx=clamp(x+18,10,box.width-190),ty=clamp(y+26,6,box.height-65);
+ get('pointer-label').style.left=tx+'px';get('pointer-label').style.top=ty+'px';get('pointer-label').textContent=text;
+}
+function complete(msg){feedback('✓ '+msg);if(mode==='guided')setTimeout(()=>{if(mode==='guided'){lesson=(lesson+1)%lessons.length;updateTask();}},850);}
+function stop(){running=false;clearTimeout(timeout);timeout=null;get('play').textContent='▶ 播放循環';}
+function playback(){
+ clearTimeout(timeout);if(!running||!visible||document.hidden)return;
+ timeout=setTimeout(()=>{
+  if(!running||mode!=='auto')return;
+  const t=lessons[lesson];const action=t.action;
+  const target=root.querySelector('[data-rt-target="'+t.target+'"]')||$(t.target)||get('roll');
+  if(target)pointAt(target,'示範完成：'+t.title);
+  lesson=(lesson+1)%lessons.length;updateTask();playback();
+ },3100);
+}
+function play(){mode='auto';setMode('auto');running=true;updateTask({reset:false});playback();}
+function setLesson(i){lesson=clamp(i,0,lessons.length-1);if(mode!=='auto')stop();updateTask();if(mode==='auto'&&running)playback();}
+function doAction(action){
+ if(mode==='auto'){stop();setMode('guided');updateTask({reset:false});return;}
+ if(action==='marquee'){marquee=!marquee;feedback(marquee?'已開啟框選模式：在空白區拖曳畫出選取框。':'已關閉框選模式。');makeRoll();return;}
+ if(action==='delete'){if(selected){notes=notes.filter(n=>n.id!==selected);selected=notes[0]?.id||'';draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='delete')complete('多餘音符已從草稿中刪除。');else feedback('已刪除選取音符。');}return;}
+ if(action==='add'){addNote(3,69,1);if(mode==='guided'&&lessons[lesson].action==='add')complete('音符已新增至 MIDI 草稿。');return;}
+ if(action==='apply'){const n=notes.find(n=>n.id===selected);if(!n)return;const p=parsePitch(get('pitch').value);if(p===null)return feedback('請輸入 C4、E5、F♯4 等音名。',true);const start=Number(get('start').value),dur=Number(get('duration').value);if(!Number.isFinite(start)||!Number.isFinite(dur)||dur<=0)return feedback('起始拍與長度必須是有效數值。',true);Object.assign(n,{pitch:p,start:clamp(start,0,4),dur:clamp(dur,.25,4),staff:Number(get('note-staff').value)});draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();feedback('已套用音符修改（MIDI 草稿）。');return;}
+ if(action==='bulk'){if(chosen.size<2)return feedback('請先開啟「框選」，在 Piano Roll 拖曳框住兩個以上音符。',true);const delta=Number(get('bulk-start').value);if(!Number.isFinite(delta))return feedback('請輸入有效的起始拍變化值。',true);notes.filter(n=>chosen.has(n.id)).forEach(n=>n.start=clamp(n.start+delta,0,3.75));draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='bulk')complete('已將框選的音符批次往後移動。');else feedback('批次修改完成。');return;}
+ if(action==='tie'){
+   const first=notes.find(n=>n.id===selected);
+   const following=first&&notes.find(n=>n.id!==first.id && n.m===first.m&&n.staff===first.staff&&n.pitch===first.pitch&&Math.abs(n.start-(first.start+first.dur))<.001);
+   if(!following)return feedback('Tie 合併需要先選取前音，且後方有同音、同譜表、時間相鄰的音符。',true);
+   first.dur+=following.dur;notes=notes.filter(n=>n.id!==following.id);draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();
+   if(mode==='guided'&&lessons[lesson].action==='tie')complete('相鄰的相同音高已合併到 MIDI 草稿（示範）。');
+   else feedback('已合併相鄰同音至 MIDI 草稿；記得預覽並正式儲存。');
+   return;
+ }
+ if(action==='meter'){feedback('已調整示範拍號；真實程式會存入小節 MIDI 草稿。');draft=true;renderDraft();return;}
+ if(action==='preview'){if(!draft&&!committed)return feedback('請先修改一個音符，形成 MIDI 草稿，再產生預覽。',true);previewed=true;renderDraft();if(mode==='guided'&&lessons[lesson].action==='preview')complete('已完成 MusicXML 小節預覽（示範）。');else feedback('MusicXML 預覽完成，記得正式儲存小節。');return;}
+ if(action==='commit'){if(!previewed)return feedback('尚未產生 MusicXML 預覽，請先完成預覽。',true);committed=true;draft=false;renderDraft();renderHeader();if(mode==='guided'&&lessons[lesson].action==='commit')complete('此小節已寫入修正版 MusicXML（示範）。');else feedback('已正式儲存小節，原始 HOMR 檔保留不變。');return;}
+ if(action==='diagnostics'){diagnosed=true;get('diagnostics').textContent=committed?'✓ 已通過整份樂譜匯出前檢查（示範）':'⚠ 尚有未寫入修正版 MusicXML 的 MIDI 草稿。';if(mode==='guided'&&lessons[lesson].action==='diagnostics')complete('已執行匯出診斷。');else feedback('已完成匯出前診斷。');return;}
+ if(action==='generate'){if(!committed||!diagnosed)return feedback('請先預覽、確定儲存小節並執行匯出前診斷。',true);generated=true;get('export-status').textContent='✓ 已產生 MuseScore 驗證檔（教學模擬）';if(mode==='guided'&&lessons[lesson].action==='generate')complete('已產生整合的 MuseScore 驗證檔（示範）。');else feedback('已產生驗證檔（示範）。');return;}
+ if(action==='download'){if(!generated)return feedback('尚未產生驗證檔。',true);completed=true;if(mode==='guided'&&lessons[lesson].action==='download')complete('完成全部課程！此處不會實際下載檔案。');else feedback('完成！請回正式軟體下載真正的 MusicXML。');return;}
+ if(action==='refresh'){feedback('已重新分析示範小節。');return;}
+ if(action==='help')feedback('本頁提供五個單元的互動式教學。可切換自動示範、跟著操作、自由練習。');
+}
+all('action').forEach(b=>b.addEventListener('click',()=>doAction(b.dataset.rtAction)));
+all('stage').forEach(b=>b.addEventListener('click',()=>{
+ const st=b.dataset.rtStage;setWorkflow(st);
+ if(mode==='guided'&&lessons[lesson].action==='editstage'&&st==='edit')complete('已切換至「音符編輯」。');
+ else feedback('已切換至 '+(st==='review'?'辨識檢查':st==='edit'?'音符編輯':'驗證匯出')+'工作階段。');
+}));
+all('chapter').forEach(b=>b.addEventListener('click',()=>setLesson(first[b.dataset.rtChapter])));
+all('mode').forEach(b=>b.addEventListener('click',()=>{
+ stop();setMode(b.dataset.rtMode);resetData();
+ if(mode==='free'){setWorkflow('edit');lesson=2;updateTask();feedback('自由練習：用滑鼠拖曳音符，雙擊空白新增音符，框選、批次編輯，或使用數值編輯。');}
+ else {lesson=0;updateTask();if(mode==='auto')play();}
+}));
+get('play').addEventListener('click',()=>running?stop():play());
+get('reset').addEventListener('click',()=>{stop();resetData();lesson=0;updateTask();if(mode==='auto')play();});
+get('prev').addEventListener('click',()=>setLesson((lesson-1+lessons.length)%lessons.length));
+get('next').addEventListener('click',()=>setLesson((lesson+1)%lessons.length));
+get('showall').addEventListener('change',e=>{showAll=e.target.checked;drawMeasures();});
+get('staff').addEventListener('change',makeRoll);
+get('zoom').addEventListener('input',e=>{get('score').style.width=e.target.value+'%';get('zoomout').textContent=e.target.value+'%';});
+get('note-list').addEventListener('change',e=>{selected=e.target.value;makeRoll();updateInspector();});
+document.addEventListener('keydown',e=>{
+ if(!root.contains(document.activeElement))return;
+ if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;
+ if(mode==='auto')return;
+ if(e.key==='d'||e.key==='D'){e.preventDefault();doAction('delete');}
+ if(e.key==='t'||e.key==='T'){e.preventDefault();doAction('tie');}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timeout);else if(running)playback();});
+if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting??true;if(!visible)clearTimeout(timeout);else if(running)playback();},{threshold:.02}).observe(root);
+window.addEventListener('resize',()=>{if(mode==='auto')updateTask({reset:false});});
+setMode('auto');updateTask();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play();
+})();

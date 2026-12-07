@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>節奏分析互動實作課｜Piano Score Studio</title>
+<meta name="description" content="從辨識檢查到音符編輯、MIDI 草稿寫回、MusicXML 驗證匯出的互動式教學。可自動播放、跟著操作與自由練習。">
+<meta name="theme-color" content="#0b1826">
+<link rel="icon" type="image/webp" href="./assets/logo-square.webp">
+<link rel="stylesheet" href="./assets/site.css">
+<link rel="stylesheet" href="./assets/rhythm-tour.css">
+</head>
+<body>
+<header class="site-header" id="rt-site-header"><div class="container header-inner">
+<a class="brand" href="./"><img src="./assets/logo-transparent.webp" alt="" width="42" height="42"><span><strong>Piano Score Studio</strong><small>進階版 · 節奏分析</small></span></a>
+<nav class="nav"><a href="./">首頁</a><a href="./interactive-demo.html">入門互動示範</a><a href="./app-guide.html">操作手冊</a></nav>
+</div></header>
+<main id="content">
+<section class="rt-hero"><div class="container"><p class="eyebrow">ADVANCED EDITOR · INTERACTIVE LEARNING</p><h1>從辨識檢查，到一份真正能使用的 MusicXML。</h1><p>真實 Piano Roll 操作概念，以示範樂譜練習。可自動循環觀察滑鼠操作、跟著任務操作，或進入自由練習模式。所有音符與檔案都是<strong>瀏覽器內的模擬資料</strong>。</p></div></section>
+<div class="container rt-container">
+<section id="rhythm-tour" class="rt" aria-label="節奏分析互動練習">
+<div class="rt-modebar">
+<div class="rt-modegroup" role="group" aria-label="互動模式">
+<button type="button" data-rt-mode="auto" aria-pressed="true">↻ 自動循環示範</button>
+<button type="button" data-rt-mode="guided" aria-pressed="false">☝ 跟著操作</button>
+<button type="button" data-rt-mode="free" aria-pressed="false">✎ 自由練習</button>
+</div>
+<div class="rt-player">
+<button type="button" data-rt-play>Ⅱ 暫停</button>
+<button type="button" data-rt-reset>↺ 重設</button>
+</div></div>
+<div class="rt-chapters" role="group" aria-label="選擇教學單元">
+<button type="button" data-rt-chapter="review">① 認識與檢查</button>
+<button type="button" data-rt-chapter="edit">② 基礎音符編輯</button>
+<button type="button" data-rt-chapter="advanced">③ 進階音符操作</button>
+<button type="button" data-rt-chapter="save">④ 預覽與儲存</button>
+<button type="button" data-rt-chapter="export">⑤ 驗證與匯出</button>
+</div>
+<div class="rt-taskbar">
+<div><small data-rt-count>單元 1 / 5</small><h2 data-rt-task>認識編輯器</h2><p data-rt-instruction>先觀察這個畫面。</p></div>
+<div class="rt-tasksteps"><span data-rt-progress>1 / 12</span><button type="button" data-rt-prev>← 上個任務</button><button type="button" data-rt-next>下個任務 →</button></div>
+</div>
+<div class="rt-app" data-rt-app>
+<div class="rt-app-head">
+<div class="rt-heading"><span>ADVANCED EDITOR / NOTE EDITING</span><h3>MusicXML 音符編輯</h3><p data-rt-summary>共 4 小節 · 1 小節需確認 · 1 項提示</p></div>
+<div class="rt-heading-actions"><label>選擇聲部組 <select aria-label="示範聲部組"><option>聲部組 P1</option></select></label><button data-rt-action="refresh">重新分析</button><button data-rt-action="help">操作說明</button></div>
+</div>
+<div class="rt-stagebar" role="group" aria-label="編輯器三階段">
+<button type="button" data-rt-stage="review">1　辨識檢查</button>
+<button type="button" data-rt-stage="edit">2　音符編輯</button>
+<button type="button" data-rt-stage="export">3　驗證匯出</button>
+</div>
+<p class="rt-stage-hint" data-rt-hint>先選小節，對照右側掃描譜面與 Piano Roll。</p>
+<div class="rt-app-body">
+<aside class="rt-measure-browser">
+<div class="rt-measure-head"><strong>MEASURES</strong><small>顯示 <span data-rt-measurecount>1／4</span> 小節</small></div>
+<label class="rt-check"><input type="checkbox" data-rt-showall> 顯示全部小節</label>
+<div class="rt-measures" data-rt-measures></div>
+</aside>
+<div class="rt-detail">
+<div class="rt-measure-title"><div><small>SCORE WORKSPACE · EDITOR</small><h3 data-rt-measuretitle>第 2 小節 · 4/4</h3><p data-rt-beats>預期 4 拍 · 實際時間位置最遠 4 拍</p></div><label>顯示譜表 <select data-rt-staff aria-label="顯示譜表"><option value="all">所有譜表</option><option value="1">高音／譜表 1</option><option value="2">低音／譜表 2</option></select></label></div>
+<div class="rt-compare">
+<div class="rt-reference">
+<div class="rt-panel-head"><strong>原始譜面</strong><span>REFERENCE</span></div>
+<div class="rt-reference-tools"><span>頁面 1</span><label>縮放 <input type="range" min="100" max="200" step="25" value="100" data-rt-zoom><output data-rt-zoomout>100%</output></label></div>
+<div class="rt-score-view"><svg data-rt-score viewBox="0 0 400 132" role="img" aria-label="教學用鋼琴五線譜原始參考"></svg></div>
+<p>模擬原圖：第 2 小節有一個音符應上移至 E5，並有音符時值需要確認。</p>
+</div>
+<div class="rt-roll-panel">
+<div class="rt-panel-head"><strong>MIDI EVENT TIMELINE · Piano Roll</strong><div><button type="button" data-rt-action="marquee">框選</button><button type="button" data-rt-action="tie">Tie (T)</button></div></div>
+<div class="rt-piano-wrap"><svg data-rt-roll viewBox="0 0 520 230" role="img" aria-label="可拖曳、雙擊和框選的 Piano Roll 練習區" tabindex="0"></svg></div>
+<div class="rt-roll-info"><span><i class="rt-blue"></i>譜表 1</span><span><i class="rt-green"></i>譜表 2</span><span data-rt-selected>尚未選取</span></div>
+</div></div>
+<div class="rt-inspector" data-rt-inspector>
+<div class="rt-inspector-head"><small>NOTE INSPECTOR</small><strong>音符屬性 · MIDI 草稿</strong></div>
+<div class="rt-field-grid">
+<label>選擇 MIDI 音符<select data-rt-note-list></select></label>
+<label>譜表<select data-rt-note-staff><option value="1">上譜表／右手</option><option value="2">下譜表／左手</option></select></label>
+<label>音高 <input data-rt-pitch value="D5" aria-label="音高示範欄位"></label>
+<label>起始拍 <input data-rt-start value="1" inputmode="decimal" aria-label="起始拍"></label>
+<label>長度 <input data-rt-duration value="1" inputmode="decimal" aria-label="長度"></label>
+</div>
+<div class="rt-field-actions"><button data-rt-action="apply" type="button">套用音符修改</button><button data-rt-action="add" type="button">新增音符</button><button data-rt-action="delete" type="button">刪除音符 (D)</button></div>
+<div class="rt-small-section"><strong>批次調整</strong><span data-rt-marquee-status>尚未選取</span><label>起始拍變化 <input data-rt-bulk-start value="+0.5"></label><button type="button" data-rt-action="bulk">套用至所選音符</button></div>
+<div class="rt-small-section"><strong>小節設定與寫回</strong><div class="rt-meter"><label>拍號 <input type="number" value="4" min="1" data-rt-meter-num></label><span>/</span><select data-rt-meter-den><option>4</option><option>8</option></select><button type="button" data-rt-action="meter">儲存拍號</button></div>
+<div class="rt-save-buttons"><button type="button" data-rt-action="preview">產生 MusicXML 預覽</button><button type="button" data-rt-action="commit">確定儲存小節</button></div>
+<small data-rt-draft>MIDI 草稿：尚未寫回 MusicXML</small></div>
+</div>
+<div class="rt-export-panel" data-rt-export-panel>
+<h3>MusicXML 匯出前診斷</h3>
+<div data-rt-diagnostics>尚未重新檢查。</div>
+<div class="rt-field-actions"><button type="button" data-rt-action="diagnostics">重新檢查</button><button type="button" data-rt-action="generate">產生 MuseScore 驗證檔</button><button type="button" data-rt-action="download">下載驗證檔</button></div>
+<p data-rt-export-status>此處不會真的建立或下載檔案。</p>
+</div>
+<div class="rt-warning" data-rt-warning>提醒：掃描辨識的結果需要人工判斷。</div>
+</div></div>
+<div class="rt-pointer" aria-hidden="true" data-rt-pointer><svg viewBox="0 0 24 29" width="24" height="29"><path d="M2 1 L2 23 L8 17 L13 27 L17 25 L12 15 L20 15Z" fill="white" stroke="#12293d" stroke-width="1.6"/></svg></div>
+<div class="rt-pointer-label" aria-hidden="true" data-rt-pointer-label>點選這裡</div>
+</div>
+<div class="rt-feedback" role="status" aria-live="polite" data-rt-feedback>按下操作按鈕或等待自動示範。</div>
+<p class="rt-disclaimer">這是根據 <code>templates/index.html</code>、<code>static/rhythm.js</code>、<code>static/rhythm-editorial.css</code> 重建的教學介面。它使用固定的示範樂譜與本機瀏覽器狀態，不會開啟使用者檔案、呼叫辨識 API 或真正輸出 MusicXML。正式軟體的操作與版面可能因螢幕大小或版本而不同。</p>
+</section>
+<div class="rt-links"><a href="./interactive-demo.html">← 回到前半段互動教學</a><a href="./app-guide.html">閱讀完整操作手冊</a><a href="./musescore-guide.html">下一步：免費 MuseScore 教學 →</a></div>
+</div>
+</main>
+<footer class="site-footer" id="rt-footer"><div class="container footer-inner"><div class="footer-brand"><img src="./assets/logo-square.webp" alt="" width="32" height="32"><div><strong>Piano Score Studio</strong><span>Free sheet music education tools</span></div></div></div></footer>
+<script>if(new URLSearchParams(location.search).has('embed'))document.documentElement.classList.add('rt-embed')</script>
+<script defer src="./assets/rhythm-tour.js"></script>
+</body></html>
