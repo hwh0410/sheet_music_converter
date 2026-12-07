@@ -28,6 +28,29 @@ $env:PIANO_SCORE_EDITOR_ENABLED = "1"
 
 Windows 打包版工作區為 `%LOCALAPPDATA%\Piano Score Studio\workspace`。專案資料夾及匯出檔仍依照建立專案時選擇的位置保存。
 
+## 下載 ZIP 後無法啟動（Python.Runtime.dll）
+
+如果看到 `Failed to resolve Python.Runtime.Loader.Initialize`，可能是 Windows 的下載安全標記（Mark-of-the-Web / `Zone.Identifier`）在解壓縮時被傳遞給 .NET DLL。PyInstaller 上游已記錄相同現象。
+
+**優先處理 ZIP，而不是單獨刪除 DLL：**
+
+1. 先關閉 Piano Score Studio。
+2. 找到 GitHub 下載的原始 ZIP，右鍵 → 內容 → 勾選「解除封鎖」（若有）。
+3. 刪除舊的解壓縮資料夾，重新解壓縮此 ZIP。
+4. 重新執行 `Piano Score Studio.exe`。
+
+亦可透過 PowerShell 處理**你已確認來自本專案的 ZIP**（請替換實際路徑）：
+
+```powershell
+Unblock-File -LiteralPath "D:\Downloads\Piano-Score-Studio-Windows-x64.zip"
+```
+
+如果已經刪掉 ZIP，請重新下載官方版本後再解除封鎖並解壓縮。不建議關閉 Windows Defender、停用 SmartScreen 或批次解除其他未知檔案的封鎖。
+
+新版程式在 pywebview 的 .NET 初始化失敗時會開啟預設瀏覽器，以本機 `127.0.0.1:8765` 進入相同編輯介面；會保留一個小型控制視窗，按「關閉程式」即可停止本機服務。桌面視窗與瀏覽器模式共用相同專案資料。診斷資訊寫入使用者目錄下 `piano-score-studio-windows-startup.log`。
+
+若此方式無效，請在 Issue 提供 Windows 版本、ZIP 下載來源、是否解除封鎖，以及錯誤畫面（隱去個人路徑資訊）。
+
 ## 發布驗收
 
 1. Windows 10/11 x64 執行 EXE，WebView2 正常顯示，且不彈出命令列視窗。

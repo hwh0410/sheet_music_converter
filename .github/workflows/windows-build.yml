@@ -52,6 +52,12 @@ jobs:
           $app = 'dist/Piano Score Studio/Piano Score Studio.exe'
           $process = Start-Process -FilePath $app -ArgumentList '--smoke-test' -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Packaged EXE smoke test failed ($($process.ExitCode))" }
+      - name: Test bundled pythonnet CLR loading
+        shell: pwsh
+        run: |
+          $app = 'dist/Piano Score Studio/Piano Score Studio.exe'
+          $process = Start-Process -FilePath $app -ArgumentList '--clr-smoke-test' -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw "Bundled .NET runtime failed ($($process.ExitCode))" }
       - name: Validate bundle and package
         shell: pwsh
         run: |

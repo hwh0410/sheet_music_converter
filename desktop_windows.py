@@ -2,6 +2,9 @@
 """Windows desktop launcher. Flask is bound to loopback."""
 from __future__ import annotations
 import sys
+import traceback
+import webbrowser
+from pathlib import Path
 from threading import Thread
 from werkzeug.serving import make_server
 
@@ -18,6 +21,11 @@ def main():
     except ImportError as exc:
         print(f"缺少桌面元件：{exc}", file=sys.stderr)
         return 2
+    if "--clr-smoke-test" in sys.argv:
+        # Import CLR from the frozen application, not the build virtualenv.
+        # This detects missing Python.Runtime.dll packaging problems in CI.
+        import clr
+        return 0
     try:
         server = make_server(HOST, PORT, app, threaded=True)
     except OSError as exc:
@@ -40,7 +48,37 @@ def main():
         webview.create_window("Piano Score Studio", f"http://{HOST}:{PORT}",
                               width=1440, height=900, min_size=(940, 600),
                               background_color="#f5f5f5", text_select=True)
-        webview.start(gui="edgechromium", debug=False)
+        try:
+            webview.start(gui="edgechromium", debug=False)
+        except Exception:
+            # pywebview on Windows depends on pythonnet/.NET. Downloaded ZIPs may
+            # propagate Windows Mark-of-the-Web to Python.Runtime.dll, preventing
+            # the assembly from loading. Keep the user working in the browser.
+            reason = traceback.format_exc()
+            log = Path.home() / "piano-score-studio-windows-startup.log"
+            try:
+                log.write_text(reason, encoding="utf-8")
+            except OSError:
+                pass
+            import tkinter as tk
+            from tkinter import ttk
+            url = f"http://{HOST}:{PORT}"
+            root = tk.Tk()
+            root.title("Piano Score Studio — 瀏覽器模式")
+            root.geometry("560x230")
+            root.minsize(460, 220)
+            frame = ttk.Frame(root, padding=24)
+            frame.pack(fill="both", expand=True)
+            ttk.Label(frame, text="桌面視窗元件無法啟動", font=("Segoe UI", 14, "bold")).pack(anchor="w", pady=(0, 12))
+            ttk.Label(frame, text="已改用預設瀏覽器開啟完整程式。請保留此視窗，結束時按「關閉程式」。", wraplength=490).pack(anchor="w", pady=(0, 12))
+            if "Python.Runtime.Loader.Initialize" in reason:
+                ttk.Label(frame, text="可能是 Windows 封鎖了解壓縮後的 .NET 元件；請參閱 GitHub 的 Windows 使用說明。", wraplength=490).pack(anchor="w", pady=(0, 12))
+            buttons = ttk.Frame(frame)
+            buttons.pack(anchor="w", pady=(2, 0))
+            ttk.Button(buttons, text="重新開啟瀏覽器", command=lambda: webbrowser.open(url)).pack(side="left", padx=(0, 12))
+            ttk.Button(buttons, text="關閉程式", command=root.destroy).pack(side="left")
+            webbrowser.open(url)
+            root.mainloop()
     finally:
         server.shutdown()
         server.server_close()
