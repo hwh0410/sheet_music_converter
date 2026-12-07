@@ -367,6 +367,11 @@ def download(pid,kind):
     return send_file(f,as_attachment=True,download_name=f.name)
 
 def get_uvx():
+    """Prefer the bundled Windows uvx over a user's PATH environment."""
+    if sys.platform == 'win32' and getattr(sys, 'frozen', False):
+        bundled = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))/'uvx.exe'
+        if bundled.is_file():
+            return str(bundled)
     candidates = [Path.home()/'.local/bin/uvx', Path('/opt/homebrew/bin/uvx'), Path('/usr/local/bin/uvx')]
     if sys.platform == 'win32':
         candidates += [Path.home()/'.local/bin/uvx.exe', Path(os.environ.get('LOCALAPPDATA',''))/'Programs'/'uv'/'uvx.exe', Path(os.environ.get('USERPROFILE',''))/'.cargo'/'bin'/'uvx.exe']
@@ -380,7 +385,7 @@ def worker(pid):
         with log.open('a',encoding='utf8') as f:f.write(msg+'\n')
     try:
         log.write_text('',encoding='utf8')
-        if not uvx:raise RuntimeError('找不到 uvx，請先安裝 uv（Windows: winget install --id=astral-sh.uv -e；macOS: brew install uv）')
+        if not uvx:raise RuntimeError('找不到 uvx；Windows 便攜版應內建 uvx，請重新下載官方 Windows 執行檔。macOS 請安裝 uv（brew install uv）')
         for old in run.iterdir():
             if old.is_file():old.unlink()
         xml=[]
