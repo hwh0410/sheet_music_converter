@@ -11,7 +11,21 @@ uv pip install --python $Python -r requirements-desktop.txt 'pyinstaller>=6.0,<7
 if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
 $Icon = Join-Path $Root 'build\PianoScoreStudio.ico'
 New-Item -ItemType Directory -Force -Path (Split-Path $Icon) | Out-Null
-& $Python -c "from PIL import Image; im=Image.open('packaging/assets/icon_dock.png').convert('RGBA'); im.save(r'$Icon', sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])"
+$iconCode = @'
+from PIL import Image, ImageDraw
+try:
+    with Image.open('packaging/assets/icon_dock.png') as src:
+        src.load()
+        im = src.convert('RGBA')
+except (OSError, ValueError):
+    # Damaged original asset should not block the Windows build.
+    im = Image.new('RGBA', (512, 512), '#14283c')
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((65,65,447,447), radius=64, fill='#2f91c0')
+    d.text((160,225), 'PSS', fill='white')
+im.save('build/PianoScoreStudio.ico', sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
+'@
+& $Python -c $iconCode
 if ($LASTEXITCODE -ne 0) { throw 'Icon conversion failed' }
 $Args = @(
     '-m', 'PyInstaller', '--noconfirm', '--clean', '--windowed', '--onedir',
