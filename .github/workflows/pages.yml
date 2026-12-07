@@ -45,6 +45,7 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
+      # Run each deployment from a fresh workflow run to avoid duplicate Pages artifact names.
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
