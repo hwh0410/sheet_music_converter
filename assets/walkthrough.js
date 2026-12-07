@@ -74,7 +74,7 @@
   const targets = {
     create: 'create', confirm: 'confirm', import: 'import',
     detect: 'detect', save: 'save', prepare: 'prepare',
-    homr: 'homr', progress: 'openeditor', openeditor: 'openeditor',
+    homr: 'homr', progress: 'progress', openeditor: 'openeditor',
     note: 'note', commit: 'commit', validate: 'validate',
     generate: 'generate', download: 'download', score:'detect'
   };
@@ -114,8 +114,8 @@
       overlayBtn.textContent = '辨識完成，查看結果 →';
     }
     progress.style.width = key === 'progress' ? '100%' : stage >= 4 ? '100%' : '0%';
-    shiftedNote.classList.toggle('shift', stage > 4 || (stage === 4 && beat >= 2));
-    root.querySelector('[data-commit-status]').textContent = (stage > 4 || (stage === 4 && beat >= 2))
+    shiftedNote.classList.toggle('shift', stage > 4);
+    root.querySelector('[data-commit-status]').textContent = (stage > 4)
       ? '✓ 已產生預覽並確定儲存小節' : 'MIDI 草稿：尚未正式寫入 MusicXML';
     root.querySelector('[data-export-status]').textContent = stage === 5 && beat >= 2
       ? '✓ choir-practice.musicxml 準備完成' : 'MusicXML 匯出前診斷：示範檢查通過';
