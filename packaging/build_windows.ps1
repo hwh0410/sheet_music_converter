@@ -7,7 +7,7 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { throw 'Install uv fir
 uv venv --python 3.12 .venv-packaging
 if ($LASTEXITCODE -ne 0) { throw 'Failed to create venv' }
 $Python = Join-Path $Root '.venv-packaging\Scripts\python.exe'
-uv pip install --python $Python -r requirements-desktop.txt 'pyinstaller>=6.0,<7'
+uv pip install --python $Python -r requirements-desktop.txt 'pyinstaller>=6.0,<7' 'uv>=0.9,<1'
 if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
 $Icon = Join-Path $Root 'build\PianoScoreStudio.ico'
 New-Item -ItemType Directory -Force -Path (Split-Path $Icon) | Out-Null
@@ -27,17 +27,23 @@ im.save('build/PianoScoreStudio.ico', sizes=[(16,16),(24,24),(32,32),(48,48),(64
 '@
 & $Python -c $iconCode
 if ($LASTEXITCODE -ne 0) { throw 'Icon conversion failed' }
+# uv's Windows package supplies standalone uvx.exe. Embed it so end users
+# don't need to install uv/Python separately. HOMR downloads its own model
+# and inference environment on the first recognition attempt.
+$BundledUvx = Join-Path $Root '.venv-packaging\Scripts\uvx.exe'
+if (-not (Test-Path $BundledUvx)) { throw 'Missing bundled uvx.exe' }
 $Args = @(
-    '-m', 'PyInstaller', '--noconfirm', '--clean', '--windowed', '--onedir',
+    '-m', 'PyInstaller', '--noconfirm', '--clean', '--windowed', '--onefile',
     '--name', 'Piano Score Studio', '--icon', $Icon,
     '--add-data', 'templates;templates', '--add-data', 'static;static',
     '--add-data', 'packaging/assets/logo_transparent.png;assets',
+    '--add-binary', "$BundledUvx;.",
     '--collect-all', 'webview', '--hidden-import', 'tkinter', '--hidden-import', 'editor_plugin',
     '--hidden-import', 'midi_first', '--hidden-import', 'midi_first_export',
     '--hidden-import', 'midi_first_commit', 'desktop_windows.py'
 )
 & $Python @Args
 if ($LASTEXITCODE -ne 0) { throw 'PyInstaller build failed' }
-$Exe = Join-Path $Root 'dist\Piano Score Studio\Piano Score Studio.exe'
+$Exe = Join-Path $Root 'dist\Piano Score Studio.exe'
 if (-not (Test-Path $Exe)) { throw 'EXE missing' }
 Write-Host "Windows app: $Exe"
