@@ -43,7 +43,6 @@ jobs:
           test -s _site/app-guide.html
           test -s _site/musescore-guide.html
           cp assets/site.css assets/site.js assets/walkthrough.css assets/walkthrough.js assets/rhythm-tour.css assets/rhythm-tour.js _site/assets/
-          node --test tests/site-journey.test.mjs
           node --check _site/assets/site.js
           node --check _site/assets/rhythm-tour.js
           test -s _site/assets/rhythm-tour.css
@@ -61,6 +60,8 @@ jobs:
           test -s _site/assets/logo-square.webp
           test -s _site/assets/logo-transparent.webp
           if grep -q 'assets/logo.png' _site/index.html; then echo 'Old logo path remains' >&2; exit 1; fi
+          # Verify references only after every generated asset has been copied into _site.
+          node --test tests/site-journey.test.mjs
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
         with:
