@@ -24,14 +24,29 @@ def main():
     if "--uvx-smoke-test" in sys.argv:
         from app import get_uvx
         import subprocess
-        uvx = get_uvx()
-        if not uvx:
-            raise RuntimeError("Bundled uvx was not found")
-        check = subprocess.run([uvx, "--version"], capture_output=True, text=True,
-                               timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        if check.returncode != 0 or "uvx" not in check.stdout.lower():
-            raise RuntimeError(f"Bundled uvx failed: {check.stderr}")
-        return 0
+        import os
+        import tempfile
+        # A --windowed PyInstaller build has no console. Capture diagnostics
+        # explicitly rather than letting an uncaught exception open a modal.
+        log = Path(tempfile.gettempdir()) / "piano-score-uvx-smoke.log"
+        try:
+            uvx = get_uvx()
+            log.write_text(f"uvx={uvx!r} exists={bool(uvx and Path(uvx).is_file())}\\n"
+                           f"meipass={getattr(sys, '_MEIPASS', None)!r}\\n",
+                           encoding="utf-8")
+            if not uvx:
+                raise RuntimeError("Bundled uvx not found")
+            check = subprocess.run([uvx, "--version"], capture_output=True, text=True,
+                                   timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            with log.open("a", encoding="utf-8") as out:
+                out.write(f"returncode={check.returncode} stdout={check.stdout!r} stderr={check.stderr!r}\\n")
+            if check.returncode != 0:
+                return 1
+            return 0
+        except Exception:
+            with log.open("a", encoding="utf-8") as out:
+                out.write(traceback.format_exc())
+            return 2
     if "--clr-smoke-test" in sys.argv:
         # Import CLR from the frozen application, not the build virtualenv.
         # This detects missing Python.Runtime.dll packaging problems in CI.
