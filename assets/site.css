@@ -41,3 +41,5 @@
 .journey-path strong{font-size:14px;line-height:1.5}.journey-path span{font-size:12px;color:#5c7584;line-height:1.6}
 @media(max-width:1000px){.journey-path{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:580px){.journey-path{grid-template-columns:1fr}.journey-path>a{padding:14px 16px;gap:4px}}
+
+@media(min-width:1001px){.workflow-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
