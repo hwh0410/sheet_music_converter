@@ -154,9 +154,9 @@ function notePointerDown(e,n,el){
   if(changed){
    draft=true;previewed=false;committed=false;renderDraft();
    const task=lessons[lesson];
-   const correct=task.action==='pitch'&&n.id==='n1'&&n.pitch>orig.pitch
-     ||task.action==='start'&&n.id==='n3'&&n.start>orig.start
-     ||task.action==='duration'&&n.id==='n4'&&n.dur>orig.dur;
+   const correct=task.action==='pitch'&&n.id==='n1'&&n.pitch===76
+     ||task.action==='start'&&n.id==='n3'&&n.start>=2.5
+     ||task.action==='duration'&&n.id==='n4'&&n.dur>=1.5;
    if(mode==='guided'&&correct)complete('拖曳成功！目前修改已進入 MIDI 草稿。');
    else feedback('音符已修改：'+pitchName(n.pitch)+'，起始 '+n.start+' 拍，長度 '+n.dur+' 拍。');
   }
@@ -297,18 +297,23 @@ function play(){
 }
 function setLesson(i){
  stop();lesson=clamp(i,0,lessons.length-1);taskCompleted=false;
- applyTaskVisual(lesson);
- // Every new task starts with a demonstration. Free mode is never reset
- // by background timers or instruction callbacks.
- if(mode==='free'){updateTask({reset:false});feedback('自由練習：切換單元不會啟動任何動畫。');}
- else play();
+ if(mode==='free'){
+  // Do not throw away exploratory edits when changing the lesson tab.
+  updateTask({reset:false});
+  feedback('自由練習：切換單元不會清空你目前的音符資料。');
+ } else play();
 }
 function doAction(action){
  if(mode==='auto'){feedback('示範播放時無法編輯；可按「② 換你試試看」立即開始操作。');return;}
  if(action==='marquee'){marquee=!marquee;feedback(marquee?'已開啟框選模式：在空白區拖曳畫出選取框。':'已關閉框選模式。');makeRoll();return;}
  if(action==='delete'){if(selected){notes=notes.filter(n=>n.id!==selected);selected=notes[0]?.id||'';draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='delete')complete('多餘音符已從草稿中刪除。');else feedback('已刪除選取音符。');}return;}
  if(action==='add'){addNote(3,69,1);if(mode==='guided'&&lessons[lesson].action==='add')complete('音符已新增至 MIDI 草稿。');return;}
- if(action==='apply'){const n=notes.find(n=>n.id===selected);if(!n)return;const p=parsePitch(get('pitch').value);if(p===null)return feedback('請輸入 C4、E5、F♯4 等音名。',true);const start=Number(get('start').value),dur=Number(get('duration').value);if(!Number.isFinite(start)||!Number.isFinite(dur)||dur<=0)return feedback('起始拍與長度必須是有效數值。',true);Object.assign(n,{pitch:p,start:clamp(start,0,4),dur:clamp(dur,.25,4),staff:Number(get('note-staff').value)});draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();feedback('已套用音符修改（MIDI 草稿）。');return;}
+ if(action==='apply'){const n=notes.find(n=>n.id===selected);if(!n)return;const p=parsePitch(get('pitch').value);if(p===null)return feedback('請輸入 C4、E5、F♯4 等音名。',true);const start=Number(get('start').value),dur=Number(get('duration').value);if(!Number.isFinite(start)||!Number.isFinite(dur)||dur<=0)return feedback('起始拍與長度必須是有效數值。',true);Object.assign(n,{pitch:p,start:clamp(start,0,4),dur:clamp(dur,.25,4),staff:Number(get('note-staff').value)});draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();
+ if(mode==='guided'&&lessons[lesson].action==='pitch'&&n.id==='n1'&&n.pitch===76)complete('正確！D5 已調整成 E5。');
+ else if(mode==='guided'&&lessons[lesson].action==='start'&&n.id==='n3'&&n.start>=2.5)complete('正確！音符起點已往後移半拍。');
+ else if(mode==='guided'&&lessons[lesson].action==='duration'&&n.id==='n4'&&n.dur>=1.5)complete('正確！音符長度已增加半拍。');
+ else feedback('已套用音符修改（MIDI 草稿）。');
+ return;}
  if(action==='bulk'){if(chosen.size<2)return feedback('請先開啟「框選」，在 Piano Roll 拖曳框住兩個以上音符。',true);const delta=Number(get('bulk-start').value);if(!Number.isFinite(delta))return feedback('請輸入有效的起始拍變化值。',true);notes.filter(n=>chosen.has(n.id)).forEach(n=>n.start=clamp(n.start+delta,0,3.75));draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='bulk')complete('已將框選的音符批次往後移動。');else feedback('批次修改完成。');return;}
  if(action==='tie'){
    const first=notes.find(n=>n.id===selected);
@@ -336,12 +341,20 @@ all('stage').forEach(b=>b.addEventListener('click',()=>{
 }));
 all('chapter').forEach(b=>b.addEventListener('click',()=>setLesson(first[b.dataset.rtChapter])));
 all('mode').forEach(b=>b.addEventListener('click',()=>{
- stop();setMode(b.dataset.rtMode);resetData();
- if(mode==='free'){setWorkflow('edit');lesson=2;updateTask();feedback('自由練習：用滑鼠拖曳音符，雙擊空白新增音符，框選、批次編輯，或使用數值編輯。');}
- else {lesson=0;updateTask();if(mode==='auto')play();}
+ const nextMode=b.dataset.rtMode;
+ stop();
+ if(nextMode==='auto'){play();return;}
+ if(nextMode==='guided'){enterPractice();return;}
+ // Free exploration preserves edits when switching from guided practice.
+ setMode('free');setWorkflow('edit');updateTask({reset:false});
+ feedback('自由練習模式：動畫完全停止，音符可以任意編輯。除非你主動重設，不會改動現有資料。');
 }));
-get('play').addEventListener('click',()=>running?stop():play());
-get('reset').addEventListener('click',()=>{stop();resetData();lesson=0;updateTask();if(mode==='auto')play();});
+get('play').addEventListener('click',()=>{if(running){stop();feedback('示範已暫停。你可繼續播放或切換「換你試試看」。');}else play();});
+get('reset').addEventListener('click',()=>{
+ stop();applyTaskVisual(lesson);taskCompleted=false;
+ if(mode==='auto')play();
+ else {updateTask({reset:false});feedback('已重設目前示範樂譜，現在可以重新操作。');}
+});
 get('prev').addEventListener('click',()=>setLesson((lesson-1+lessons.length)%lessons.length));
 get('next').addEventListener('click',()=>setLesson((lesson+1)%lessons.length));
 get('showall').addEventListener('change',e=>{showAll=e.target.checked;drawMeasures();});
@@ -358,5 +371,5 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timeout);else if(running)playback();});
 if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting??true;if(!visible)clearTimeout(timeout);else if(running)playback();},{threshold:.02}).observe(root);
 window.addEventListener('resize',()=>{if(mode==='auto')updateTask({reset:false});});
-setMode('auto');updateTask();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play();
+setMode('auto');updateTask();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play();else{enterPractice();feedback('偵測到偏好減少動態效果，已直接進入手動練習。');}
 })();
