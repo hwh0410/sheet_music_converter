@@ -1,0 +1,79 @@
+name: Release macOS App
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/mac-release.yml'
+      - 'app.py'
+      - 'desktop.py'
+      - 'desktop_mac.py'
+      - 'editor_*.py'
+      - 'midi_*.py'
+      - 'musicxml_*.py'
+      - 'notation_rhythm.py'
+      - 'static/**'
+      - 'templates/**'
+      - 'packaging/**'
+      - 'requirements*.txt'
+      - 'tests/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos-release:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: latest
+      - name: Verify Apple Silicon runner
+        run: |
+          uname -sm
+          test "$(uname -m)" = arm64
+      - name: Build the macOS desktop app
+        run: zsh packaging/build_mac.sh
+      - name: Check app and editor bundle
+        run: |
+          test -d "dist/Piano Score Studio.app"
+          test -f "dist/Piano Score Studio.app/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "dist/Piano Score Studio.app/Contents/Info.plist" | grep -Fx 'com.hwh0410.pianoscorestudio'
+          test "$(find 'dist/Piano Score Studio.app/Contents' -name 'rhythm.js' | wc -l | tr -d ' ')" -ge 1
+          .venv-packaging/bin/python -m unittest discover -s tests -q
+          node --check static/rhythm.js
+      - name: Archive the distributable
+        run: |
+          cd dist
+          ditto -c -k --sequesterRsrc --keepParent "Piano Score Studio.app" "Piano-Score-Studio-macOS-arm64.zip"
+          shasum -a 256 "Piano-Score-Studio-macOS-arm64.zip" > "Piano-Score-Studio-macOS-arm64.zip.sha256"
+      - name: Upload public release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Piano Score Studio v1.0.0 — macOS
+          make_latest: true
+          prerelease: false
+          generate_release_notes: false
+          body: |
+            ## Piano Score Studio — macOS Apple Silicon
+
+            掃描 PDF／圖片轉換 MusicXML，支援 Piano Roll 音符編輯、框選、雙擊新增、D 刪除、T Tie、單小節驗證與 MusicXML 匯出。
+
+            **安裝方式**：下載 ZIP → 解壓縮 → 將 Piano Score Studio.app 放入「應用程式」。
+
+            **系統**：Apple Silicon（M 系列）macOS。
+
+            **辨識需求**：需要另外安裝 uv／uvx，HOMR 首次辨識可能下載模型。
+
+            **注意**：此版本尚未經 Apple Developer ID 簽署／公證；請自行確認來源，依 macOS 安全提示處理。
+
+            [網站](https://hwh0410.github.io/sheet_music_converter/) · [操作說明](https://github.com/hwh0410/sheet_music_converter/blob/main/docs/USER_GUIDE.md)
+          files: |
+            dist/Piano-Score-Studio-macOS-arm64.zip
+            dist/Piano-Score-Studio-macOS-arm64.zip.sha256
+          overwrite_files: true
+          fail_on_unmatched_files: true
