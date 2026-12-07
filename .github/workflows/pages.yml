@@ -56,6 +56,7 @@ jobs:
           cp assets/logo-square.webp assets/logo-transparent.webp _site/assets/
           cp packaging/assets/logo_transparent.png _site/assets/logo-transparent-hd.png
           test -s _site/assets/logo-transparent-hd.png
+          test "$(wc -c < _site/assets/logo-transparent-hd.png)" -gt 100000
           grep -q 'assets/logo-transparent-hd.png' _site/index.html
           test -s _site/assets/logo-square.webp
           test -s _site/assets/logo-transparent.webp
