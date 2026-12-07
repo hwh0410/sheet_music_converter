@@ -258,6 +258,13 @@ function demonstrationChange(){
  else if(action==='generate')generated=true;
  else if(action==='download')completed=true;
  renderHeader();drawMeasures();makeRoll();updateInspector();renderDraft();
+ // Move the demo pointer along with the edited SVG note, not just its button.
+ if(mode==='auto'&&['pitch','start','duration'].includes(action)){
+  requestAnimationFrame(()=>{
+   const moved=root.querySelector('[data-rt-target="'+lessons[lesson].target+'"]');
+   if(moved)pointAt(moved,'完成：'+lessons[lesson].title);
+  });
+ }
  get('diagnostics').textContent=diagnosed?'✓ 匯出前檢查通過（教學示範）':'尚未重新檢查。';
  get('export-status').textContent=generated?'✓ 已產生驗證檔（模擬）':'不會實際下載檔案。';
 }
@@ -301,7 +308,8 @@ function setLesson(i){
   // Do not throw away exploratory edits when changing the lesson tab.
   updateTask({reset:false});
   feedback('自由練習：切換單元不會清空你目前的音符資料。');
- } else play();
+ } else if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)enterPractice();
+ else play();
 }
 function doAction(action){
  if(mode==='auto'){feedback('示範播放時無法編輯；可按「② 換你試試看」立即開始操作。');return;}
