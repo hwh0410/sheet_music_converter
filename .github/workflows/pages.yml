@@ -42,6 +42,8 @@ jobs:
           test -s _site/app-guide.html
           test -s _site/musescore-guide.html
           cp assets/site.css assets/site.js assets/walkthrough.css assets/walkthrough.js assets/rhythm-tour.css assets/rhythm-tour.js _site/assets/
+          node --test tests/site-journey.test.mjs
+          node --check _site/assets/site.js
           node --check _site/assets/rhythm-tour.js
           test -s _site/assets/rhythm-tour.css
           grep -q 'data-rt-mode="free"' _site/rhythm-tour.html
