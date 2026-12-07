@@ -19,7 +19,7 @@
 
 ## Download & requirements
 
-目前正式發行包為 **Apple Silicon Mac（arm64）**；Windows x64 桌面版已進入建置與實機驗證階段，僅在完成驗證並發布後才開放正式下載。Windows 開發與建置說明見 [Windows 指南](docs/WINDOWS.md)。從 [GitHub Releases](https://github.com/hwh0410/sheet_music_converter/releases/latest) 下載 `Piano-Score-Studio-macOS-arm64.zip`，解壓縮後將 `.app` 拖入「應用程式」。
+目前正式發行包為 **Apple Silicon Mac（arm64）**；Windows x64 正在測試單一 `.exe` 發行：內含 Python、應用程式資源與 uvx，**不需要解壓縮，也不必另外安裝 Python/uv**；首次執行 HOMR 辨識仍需透過網路下載推論環境與模型。測試版請見 [Releases](https://github.com/hwh0410/sheet_music_converter/releases)。Windows 開發與建置說明見 [Windows 指南](docs/WINDOWS.md)。從 [GitHub Releases](https://github.com/hwh0410/sheet_music_converter/releases/latest) 下載 `Piano-Score-Studio-macOS-arm64.zip`，解壓縮後將 `.app` 拖入「應用程式」。
 
 HOMR 推論使用本機 `uvx`，須另外安裝 `uv`；首次辨識可能下載模型。此 App 暫未經 Apple Developer ID 簽署或公證，請自行確認下載來源。詳見 [使用手冊](docs/USER_GUIDE.md)。
 

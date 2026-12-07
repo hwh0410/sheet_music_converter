@@ -2,7 +2,15 @@
 
 Windows 版沿用 macOS 的 Piano Roll、HOMR、MusicXML 核心，使用 Microsoft Edge WebView2 顯示本機桌面介面。
 
-## 本機執行
+## 單一 EXE（beta）
+
+從 [GitHub Releases](https://github.com/hwh0410/sheet_music_converter/releases) 下載 `Piano-Score-Studio-Windows-x64.exe`，可直接放在桌面或任意資料夾雙擊執行。
+
+單檔包含 Python、編輯器資源及 uvx；每次啟動時會自動解壓縮執行元件至 Windows 暫存資料夾，工作資料則持久保留在 `%LOCALAPPDATA%`。不需要自己處理 `_internal` 資料夾。
+
+**注意**：首次執行 HOMR 辨識會由內建 uvx 自動下載 Python 推論環境、HOMR 與模型，可能佔用較多磁碟空間且需要網路；這不是完全離線封裝。Windows 仍需 WebView2 Runtime（多數 Windows 11 已具備）。未簽章版本可能顯示 SmartScreen 安全提示，請先核對官方 GitHub 發布來源。
+
+## 原始碼開發環境
 
 需 Windows 10/11 x64、Python 3.12、uv、WebView2 Runtime（多數 Windows 11 已安裝）。
 
@@ -20,11 +28,11 @@ $env:PIANO_SCORE_EDITOR_ENABLED = "1"
 ./packaging/build_windows.ps1
 ```
 
-輸出為 `dist/Piano Score Studio/Piano Score Studio.exe`。此為 PyInstaller **onedir** 版本；務必保留整個資料夾，不能只複製 EXE。
+輸出為 `dist/Piano Score Studio.exe`，使用 PyInstaller **onefile** 打包，包含內建的 `uvx.exe`。
 
 ## HOMR 與工作資料
 
-需另外安裝 uv／uvx，初次辨識會下載 HOMR 及模型，請連接網路。安裝 uv 後若找不到 uvx，請重開終端機或重新登入。
+使用公開單檔 EXE 時，**不需要手動安裝 uv／uvx**，但首次辨識仍會自動下載 HOMR 及模型，請連接網路。從原始碼執行 `desktop_windows.py` 時才需要另外安裝 uv／uvx。
 
 Windows 打包版工作區為 `%LOCALAPPDATA%\Piano Score Studio\workspace`。專案資料夾及匯出檔仍依照建立專案時選擇的位置保存。
 
@@ -35,17 +43,17 @@ Windows 打包版工作區為 `%LOCALAPPDATA%\Piano Score Studio\workspace`。�
 **優先處理 ZIP，而不是單獨刪除 DLL：**
 
 1. 先關閉 Piano Score Studio。
-2. 找到 GitHub 下載的原始 ZIP，右鍵 → 內容 → 勾選「解除封鎖」（若有）。
-3. 刪除舊的解壓縮資料夾，重新解壓縮此 ZIP。
+2. 舊版 ZIP：找到 GitHub 下載的原始 ZIP，右鍵 → 內容 → 勾選「解除封鎖」（若有）。**新版單檔 EXE 不需要解壓縮**；可對從官方下載的 EXE 於內容頁確認安全標記。
+3. 舊版 ZIP：刪除舊的解壓縮資料夾，重新解壓縮。新版 EXE 直接雙擊即可。
 4. 重新執行 `Piano Score Studio.exe`。
 
 亦可透過 PowerShell 處理**你已確認來自本專案的 ZIP**（請替換實際路徑）：
 
 ```powershell
-Unblock-File -LiteralPath "D:\Downloads\Piano-Score-Studio-Windows-x64.zip"
+Unblock-File -LiteralPath "D:\Downloads\Piano-Score-Studio-Windows-x64.exe"
 ```
 
-如果已經刪掉 ZIP，請重新下載官方版本後再解除封鎖並解壓縮。不建議關閉 Windows Defender、停用 SmartScreen 或批次解除其他未知檔案的封鎖。
+如果仍使用舊版 ZIP，請下載新版 EXE 再測試。不建議關閉 Windows Defender、停用 SmartScreen 或批次解除其他未知檔案的封鎖。
 
 新版程式在 pywebview 的 .NET 初始化失敗時會開啟預設瀏覽器，以本機 `127.0.0.1:8765` 進入相同編輯介面；會保留一個小型控制視窗，按「關閉程式」即可停止本機服務。桌面視窗與瀏覽器模式共用相同專案資料。診斷資訊寫入使用者目錄下 `piano-score-studio-windows-startup.log`。
 
