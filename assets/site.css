@@ -28,3 +28,8 @@
 .app-guide-steps b{color:#158578;font-size:20px}
 @media(max-width:850px){.app-guide-panel{grid-template-columns:1fr}}
 @media(max-width:540px){.app-guide-steps{grid-template-columns:1fr 1fr}.app-guide-steps span{font-size:11px;gap:8px;padding:11px}.app-guide-steps b{font-size:17px}}
+
+/* Interactive guided walkthrough teaser */
+.tour-preview-chip{display:flex;min-height:66px;align-items:center;justify-content:center;text-align:center;padding:12px;background:white;border:1px solid #cfe4dd;border-radius:12px;font-size:13px;font-weight:800;color:#1f6156}
+@media(max-width:850px){.tour-home-layout{grid-template-columns:1fr!important}}
+@media(max-width:540px){.tour-preview-chip{font-size:11px;min-height:55px}}

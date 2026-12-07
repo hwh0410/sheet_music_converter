@@ -1,0 +1,223 @@
+(() => {
+  'use strict';
+  const root = document.getElementById('pss-interactive');
+  if (!root) return;
+  const shell = root.querySelector('[data-shell]');
+  const side = root.querySelector('[data-side]');
+  const cursor = root.querySelector('[data-cursor]');
+  const tooltip = root.querySelector('[data-tooltip]');
+  const stepLabel = root.querySelector('[data-step-label]');
+  const status = root.querySelector('[data-status]');
+  const feedback = root.querySelector('[data-feedback]');
+  const progress = root.querySelector('[data-progress]');
+  const empty = root.querySelector('[data-empty]');
+  const score = root.querySelector('[data-score]');
+  const crop = root.querySelector('[data-crop]');
+  const editor = root.querySelector('[data-editor]');
+  const exportPanel = root.querySelector('[data-export-panel]');
+  const overlay = root.querySelector('[data-overlay]');
+  const overlayTitle = root.querySelector('[data-overlay-title]');
+  const overlayText = root.querySelector('[data-overlay-text]');
+  const overlayField = root.querySelector('[data-overlay-field]');
+  const overlayBtn = root.querySelector('[data-overlay-button]');
+  const shiftedNote = root.querySelector('[data-note-primary]');
+  const modeButtons = [...root.querySelectorAll('[data-mode]')];
+  const tabs = [...root.querySelectorAll('[data-stage]')];
+  const actionButtons = [...root.querySelectorAll('[data-action]')];
+  const title = root.querySelector('[data-title]');
+  const current = root.querySelector('[data-current]');
+  const help = root.querySelector('[data-help]');
+  const autoButton = root.querySelector('[data-play]');
+  let stage = 0, beat = 0, mode = 'auto', playing = false, task = null, visible = true;
+  const stages = [
+    {
+      title: '建立專案', desc: '先建立有名稱、有儲存位置的樂譜工作區。',
+      beats: [
+        ['create', '點選「以樂譜建立專案」', '先按左側的「＋ 以樂譜建立專案」'],
+        ['confirm', '輸入名稱並選擇儲存位置', '輸入「詩班練習曲」後確認建立']
+      ]
+    }, {
+      title: '匯入 PDF', desc: '從電腦選取掃描樂譜，不需要重新打譜。',
+      beats: [
+        ['import', '點選「＋ 上傳 PDF」', '使用「＋ 上傳 PDF」匯入示範樂譜']
+      ]
+    }, {
+      title: '偵測與調整譜表', desc: '自動找到鋼琴譜表，確認綠框包住要辨識的範圍。',
+      beats: [
+        ['detect', '偵測本頁鋼琴譜表', '按下「偵測本頁鋼琴譜表」'],
+        ['save', '確認綠框並儲存', '綠框範圍沒問題就按「儲存裁切設定」']
+      ]
+    }, {
+      title: '執行 HOMR 辨識', desc: '先整理裁切結果，再啟動光學樂譜辨識。',
+      beats: [
+        ['prepare', '整理譜表並輸出', '將框選後的譜表整理成辨識輸入'],
+        ['homr', '開始 HOMR 辨識', '啟動 HOMR 並觀察下方進度'],
+        ['progress', '等待辨識完成', '完成後即可進入小節檢查']
+      ]
+    }, {
+      title: 'Piano Roll 校正', desc: '對照原始譜面，直接修正辨識錯誤的音符。',
+      beats: [
+        ['openeditor', '開啟 Piano Roll 預覽', '進入小節檢查與音符編輯'],
+        ['note', '點選音符調整音高', '試著點選藍色音符，模擬修改音高'],
+        ['commit', '預覽並正式儲存小節', 'MIDI 草稿需確認儲存後才會寫回 MusicXML']
+      ]
+    }, {
+      title: '驗證並匯出 MusicXML', desc: '先檢查整份樂譜，再取得可由 MuseScore 開啟的檔案。',
+      beats: [
+        ['validate', '重新檢查整份樂譜', '按「重新檢查」找出可能有問題的小節'],
+        ['generate', '產生 MuseScore 驗證檔', '建立整合修改後的 MusicXML'],
+        ['download', '下載 MusicXML', '完成！可用 MuseScore Studio 開啟']
+      ]
+    }
+  ];
+  const labels = ['建立專案','匯入 PDF','偵測譜表','HOMR 辨識','Piano Roll','驗證匯出'];
+  const targets = {
+    create: 'create', confirm: 'confirm', import: 'import',
+    detect: 'detect', save: 'save', prepare: 'prepare',
+    homr: 'homr', progress: 'progress', openeditor: 'openeditor',
+    note: 'note', commit: 'commit', validate: 'validate',
+    generate: 'generate', download: 'download', score:'detect'
+  };
+  const q = id => root.querySelector('[data-action="' + id + '"]');
+  function setVisible(el, isVisible, className = 'show') {
+    if (!el) return;
+    el.classList.toggle(className, !!isVisible);
+  }
+  function isAtLeast(s, b) { return stage > s || (stage === s && beat >= b); }
+  function showState() {
+    const key = stages[stage].beats[beat][0];
+    const hasProject = isAtLeast(1,0);
+    const hasPdf = isAtLeast(2,0);
+    const hasCrop = isAtLeast(2,1);
+    const hasEditor = stage === 4;
+    const isExport = stage === 5;
+    empty.hidden = hasPdf;
+    score.hidden = !hasPdf || hasEditor;
+    setVisible(crop,hasCrop && !hasEditor,'visible');
+    setVisible(editor,hasEditor,'show');
+    setVisible(exportPanel,isExport,'show');
+    setVisible(overlay,key === 'confirm' || key === 'progress');
+    overlayBtn.dataset.action = key === 'progress' ? 'progress' : 'confirm';
+    if (key === 'confirm') {
+      overlayTitle.textContent = '建立新專案';
+      overlayText.textContent = '專案名稱 → 選擇儲存位置';
+      overlayField.textContent = '詩班練習曲';
+      overlayField.hidden = false;
+      overlayBtn.hidden = false;
+      overlayBtn.textContent = '下一步：選擇儲存位置';
+    } else if (key === 'progress') {
+      overlayTitle.textContent = 'HOMR 樂譜辨識';
+      overlayText.textContent = '正在辨識示範圖片（此處不會真的執行模型）';
+      overlayField.textContent = '辨識完成：100%';
+      overlayField.hidden = false;
+      overlayBtn.hidden = false;
+      overlayBtn.textContent = '辨識完成，查看結果 →';
+    }
+    progress.style.width = key === 'progress' ? '100%' : stage >= 4 ? '100%' : '0%';
+    shiftedNote.classList.toggle('shift', stage > 4);
+    root.querySelector('[data-commit-status]').textContent = (stage > 4)
+      ? '✓ 已產生預覽並確定儲存小節' : 'MIDI 草稿：尚未正式寫入 MusicXML';
+    root.querySelector('[data-export-status]').textContent = stage === 5 && beat >= 2
+      ? '✓ choir-practice.musicxml 準備完成' : 'MusicXML 匯出前診斷：示範檢查通過';
+    root.querySelector('[data-filecount]').textContent = hasPdf ? '已匯入 1 份 PDF' : '尚未匯入';
+    root.querySelector('[data-projectname]').textContent = hasProject ? '詩班練習曲' : '尚未開啟專案';
+    title.textContent = hasProject ? '詩班練習曲' : '開始一份新樂譜';
+    root.querySelector('[data-work-title]').textContent = hasEditor ? 'MusicXML 音符編輯' : hasPdf ? '掃描鋼琴樂譜 · 第 1 頁' : '將 PDF 或掃描圖片匯入這裡';
+    const descr = stages[stage].beats[beat];
+    stepLabel.textContent = String(stage+1).padStart(2,'0') + ' / 06 · ' + stages[stage].title;
+    status.textContent = descr[1];
+    help.textContent = stages[stage].desc;
+    feedback.textContent = mode === 'practice'
+      ? '請點擊畫面中綠色高亮的控制項：' + descr[2]
+      : '自動示範：' + descr[2];
+    tabs.forEach((tab,i) => {
+      if (i===stage) tab.setAttribute('aria-current','step');
+      else tab.removeAttribute('aria-current');
+    });
+    actionButtons.forEach(b => b.classList.remove('target'));
+    let target = q(targets[key]);
+     if (key === 'progress') target = overlayBtn;
+    if (target) target.classList.add('target');
+    if (target) {
+      if (side.contains(target)) {
+        // Scroll only inside the simulated sidebar. Never scroll the actual page.
+        const y = target.offsetTop - side.offsetTop - side.clientHeight / 2 + target.offsetHeight / 2;
+        side.scrollTo({top:Math.max(0,y),behavior:'auto'});
+      }
+      requestAnimationFrame(()=>movePointer(target,descr[1]));
+    }
+    root.querySelector('[data-counter]').textContent = (stage+1) + '／6';
+    root.querySelector('[data-previous]').disabled = stage === 0 && beat === 0;
+    root.querySelector('[data-next]').textContent = stage === 5 && beat === 2 ? '重新開始 ↺' : '下一步 →';
+  }
+  function movePointer(el, message) {
+    const a=el.getBoundingClientRect(), b=shell.getBoundingClientRect();
+    if (!a.width || !a.height) return;
+    const x=Math.max(4,Math.min(b.width-28,a.left-b.left+a.width*.54));
+    const y=Math.max(4,Math.min(b.height-30,a.top-b.top+a.height*.45));
+    cursor.style.transform='translate('+x+'px,'+y+'px)';
+    let tx=Math.max(8,Math.min(b.width-198,x+24));
+    let ty=Math.max(8,Math.min(b.height-79,y+35));
+    tooltip.style.left=tx+'px';tooltip.style.top=ty+'px';tooltip.textContent=message;
+  }
+  function stop() { playing=false;clearTimeout(task);task=null;autoButton.textContent='▶ 播放循環';autoButton.setAttribute('aria-pressed','false');}
+  function next(){
+    if (beat < stages[stage].beats.length - 1) beat++;
+    else {stage=(stage+1)%stages.length;beat=0;}
+    showState();
+  }
+  function previous(){
+    if(beat>0)beat--;
+    else if(stage>0){stage--;beat=stages[stage].beats.length-1;}
+    showState();
+  }
+  function schedule(){
+    clearTimeout(task);
+    if (!playing || !visible || document.hidden) return;
+    task=setTimeout(()=>{
+      cursor.classList.remove('clicking');
+      void cursor.offsetWidth;
+      cursor.classList.add('clicking');
+      next();
+      schedule();
+    },2400);
+  }
+  function play(){
+    mode='auto';setModeButtons();
+    playing=true;autoButton.textContent='Ⅱ 暫停示範';autoButton.setAttribute('aria-pressed','true');
+    showState();schedule();
+  }
+  function setModeButtons(){
+    modeButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+  }
+  modeButtons.forEach(b=>b.addEventListener('click',()=>{
+    stop();mode=b.dataset.mode;setModeButtons();stage=0;beat=0;showState();
+    if(mode==='auto') play();
+  }));
+  autoButton.addEventListener('click',()=>{if(playing)stop();else play();});
+  root.querySelector('[data-next]').addEventListener('click',()=>{stop();next();});
+  root.querySelector('[data-previous]').addEventListener('click',()=>{stop();previous();});
+  root.querySelector('[data-restart]').addEventListener('click',()=>{stop();stage=0;beat=0;showState();if(mode==='auto')play();});
+  tabs.forEach((t,i)=>t.addEventListener('click',()=>{stop();stage=i;beat=0;showState();if(mode==='auto')play();}));
+  actionButtons.forEach(b=>b.addEventListener('click',()=>{
+    if(mode !== 'practice') {stop();mode='practice';setModeButtons();showState();return;}
+    const key=stages[stage].beats[beat][0];
+    if (b.dataset.action===targets[key]) {
+      cursor.classList.remove('clicking');void cursor.offsetWidth;cursor.classList.add('clicking');
+      next();
+    } else {
+      feedback.textContent='這不是目前的目標按鈕。請尋找綠色高亮的位置。';
+    }
+  }));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&playing)schedule();else clearTimeout(task);});
+  if('IntersectionObserver' in window){
+    new IntersectionObserver(entries=>{
+      visible=entries[0]?.isIntersecting??true;
+      if(playing)schedule();
+    },{threshold:0.04}).observe(root);
+  }
+  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  setModeButtons();showState();
+  if(!reduced)play();
+  window.addEventListener('resize',()=>showState());
+})();

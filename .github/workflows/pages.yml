@@ -7,6 +7,7 @@ on:
       - 'index.html'
       - 'musescore-guide.html'
       - 'app-guide.html'
+      - 'interactive-demo.html'
       - 'assets/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -34,9 +35,15 @@ jobs:
           cp index.html _site/index.html
           cp musescore-guide.html _site/musescore-guide.html
           cp app-guide.html _site/app-guide.html
+          cp interactive-demo.html _site/interactive-demo.html
           test -s _site/app-guide.html
           test -s _site/musescore-guide.html
-          cp assets/site.css assets/site.js _site/assets/
+          cp assets/site.css assets/site.js assets/walkthrough.css assets/walkthrough.js _site/assets/
+          node --check _site/assets/walkthrough.js
+          test -s _site/interactive-demo.html
+          test -s _site/assets/walkthrough.css
+          test -s _site/assets/walkthrough.js
+          grep -q 'data-mode="practice"' _site/interactive-demo.html
           cp assets/logo-square.webp assets/logo-transparent.webp _site/assets/
           test -s _site/assets/logo-square.webp
           test -s _site/assets/logo-transparent.webp
