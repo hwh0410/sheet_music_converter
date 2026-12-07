@@ -67,10 +67,17 @@ jobs:
           if ($process.ExitCode -ne 0) { throw "Bundled .NET runtime failed ($($process.ExitCode))" }
       - name: Test built-in uvx launcher
         shell: pwsh
+        timeout-minutes: 4
         run: |
           $app = 'dist/Piano Score Studio.exe'
-          $process = Start-Process -FilePath $app -ArgumentList '--uvx-smoke-test' -PassThru -Wait
+          Write-Host 'Starting bundled uvx smoke test'
+          $process = Start-Process -FilePath $app -ArgumentList '--uvx-smoke-test' -PassThru
+          if (-not $process.WaitForExit(90000)) {
+            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+            throw 'Bundled uvx smoke test timed out after 90 seconds'
+          }
           if ($process.ExitCode -ne 0) { throw "Bundled uvx failed ($($process.ExitCode))" }
+          Write-Host 'Bundled uvx smoke test passed'
       - name: Validate bundle and package
         shell: pwsh
         run: |
