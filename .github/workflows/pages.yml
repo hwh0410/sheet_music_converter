@@ -8,6 +8,7 @@ on:
       - 'musescore-guide.html'
       - 'app-guide.html'
       - 'interactive-demo.html'
+      - 'rhythm-tour.html'
       - 'assets/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -36,9 +37,14 @@ jobs:
           cp musescore-guide.html _site/musescore-guide.html
           cp app-guide.html _site/app-guide.html
           cp interactive-demo.html _site/interactive-demo.html
+          cp rhythm-tour.html _site/rhythm-tour.html
+          test -s _site/rhythm-tour.html
           test -s _site/app-guide.html
           test -s _site/musescore-guide.html
-          cp assets/site.css assets/site.js assets/walkthrough.css assets/walkthrough.js _site/assets/
+          cp assets/site.css assets/site.js assets/walkthrough.css assets/walkthrough.js assets/rhythm-tour.css assets/rhythm-tour.js _site/assets/
+          node --check _site/assets/rhythm-tour.js
+          test -s _site/assets/rhythm-tour.css
+          grep -q 'data-rt-mode="free"' _site/rhythm-tour.html
           node --check _site/assets/walkthrough.js
           test -s _site/interactive-demo.html
           test -s _site/assets/walkthrough.css
