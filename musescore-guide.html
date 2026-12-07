@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1826">
+<meta name="description" content="免費的 MuseScore Studio 新手教學：將 Piano Score Studio 匯出的 MusicXML 匯入、檢查樂譜、調整伴奏及聲部，最後輸出 MP3 或 WAV 練習音檔。">
+<meta property="og:title" content="MuseScore 免費製作練習音檔｜Piano Score Studio">
+<meta property="og:image" content="https://hwh0410.github.io/sheet_music_converter/assets/logo-square.webp">
+<title>MuseScore 入門：匯入樂譜、匯出練習音檔｜Piano Score Studio</title>
+<link rel="icon" href="./assets/logo-square.webp" type="image/webp">
+<link rel="stylesheet" href="./assets/site.css">
+<style>
+.guide-hero{background:radial-gradient(ellipse at 88% 18%,#225b5f66,transparent 46%),linear-gradient(140deg,#0b1826,#172c40);color:white;padding:78px 0 82px}
+.guide-hero .container{display:grid;grid-template-columns:1.3fr .7fr;align-items:center;gap:42px}
+.guide-kicker{color:#a9efd3;font-size:12px;font-weight:800;letter-spacing:.15em}
+.guide-hero h1{font-size:clamp(35px,4.8vw,59px);line-height:1.26;letter-spacing:-.045em;margin:14px 0 18px}
+.guide-hero p{color:#ccdae2;max-width:660px;font-size:16px}
+.guide-hero img{width:min(250px,75%);display:block;margin:auto;filter:drop-shadow(0 25px 45px #0006)}
+.guide-actions{display:flex;flex-wrap:wrap;gap:13px;margin-top:26px}
+.guide-actions a,.guide-cta{display:inline-flex;align-items:center;padding:12px 19px;border-radius:10px;background:#a9efd3;color:#0b2728;font-weight:800}
+.guide-actions a.secondary{background:#ffffff10;color:white;border:1px solid #ffffff50}
+.guide-main{padding:64px 0 95px}
+.guide-intro{font-size:17px;max-width:850px;line-height:1.9;color:#40556a}
+.workflow-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:30px 0 60px}
+.workflow-strip div{background:#fff;border:1px solid #dce5e9;border-radius:14px;padding:18px;font-size:14px}
+.workflow-strip b{display:block;font-size:24px;color:#167b77}
+.guide-section{scroll-margin-top:102px;margin:70px 0}
+.guide-section h2{font-size:clamp(26px,3vw,35px);margin:0 0 9px;line-height:1.4}
+.guide-section>.section-lede{color:#65798b;margin:0 0 24px}
+.lesson-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lesson-card{background:white;border:1px solid #dae6e9;border-radius:18px;padding:24px;box-shadow:0 8px 22px #10233309}
+.lesson-card .step-number{display:block;color:#168d80;font-size:13px;font-weight:800;letter-spacing:.1em;margin-bottom:10px}
+.lesson-card h3{font-size:19px;line-height:1.45;margin:0 0 13px}
+.lesson-card p{font-size:14px;color:#596c7a;line-height:1.8;margin:0}
+.lesson-card kbd,.guide-note kbd{font:inherit;font-weight:700;background:#eef5f6;border:1px solid #d5e2e7;border-radius:5px;padding:1px 5px;color:#284b5e}
+.pill-illustration{background:#101f32;color:#e7f2fa;padding:14px 16px;margin-top:17px;border-radius:10px;font-size:13px;line-height:1.85;min-height:63px}
+.pill-illustration strong{color:#a9efd3}
+.export-table{width:100%;border-collapse:collapse;background:white;border:1px solid #dce5e9;border-radius:14px;overflow:hidden}
+.export-table th,.export-table td{text-align:left;padding:17px 20px;border-bottom:1px solid #e0e9ed}
+.export-table th{background:#eaf3f3;font-size:13px}
+.export-table td{font-size:14px;color:#43576a}
+.guide-note{background:#edf5f7;border-left:4px solid #168d80;padding:19px 22px;border-radius:0 12px 12px 0;color:#344e5d;line-height:1.85;margin-top:24px;font-size:14px}
+.practice-card{border:1px solid #dae6e9;border-radius:18px;background:#fff;padding:27px;margin-top:22px}
+.practice-tracks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.practice-tracks div{background:#f1f7f8;padding:15px;border-radius:10px;line-height:1.6}
+.practice-tracks b{color:#167b77;display:block}
+.practice-tracks span{font-size:12px;color:#65798b}
+.source-links{display:flex;gap:14px;flex-wrap:wrap;margin-top:22px}
+.source-links a{font-weight:700;color:#087b79;text-decoration:underline;text-underline-offset:3px}
+.guide-end{padding:31px;background:#10283a;color:#fff;border-radius:20px}
+.guide-end p{color:#c6d7e1}
+.guide-end .guide-cta{margin-top:12px}
+@media(max-width:850px){.guide-hero .container{grid-template-columns:1fr}.guide-hero img{width:135px;margin:0}.lesson-grid{grid-template-columns:1fr}.workflow-strip{grid-template-columns:repeat(2,1fr)}.practice-tracks{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:540px){.guide-hero{padding:48px 0}.guide-main{padding:38px 0 70px}.workflow-strip{grid-template-columns:1fr 1fr}.practice-tracks{grid-template-columns:1fr 1fr}.export-table th,.export-table td{padding:12px}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">跳到主要內容</a>
+<header class="site-header"><div class="container header-inner">
+<a class="brand" href="./"><img src="./assets/logo-transparent.webp" alt="Piano Score Studio" width="42" height="42"><span><strong>Piano Score Studio</strong><small>免費音樂練習工具指南</small></span></a>
+<nav class="nav" aria-label="主要導覽"><a href="./">首頁</a><a href="#import">匯入教學</a><a href="#export">匯出音檔</a><a href="./#download" class="nav-download">下載 App ↗</a></nav>
+<a class="mobile-menu" href="./" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" aria-label="返回首頁">⌂</a>
+</div></header>
+<main id="content">
+<section class="guide-hero"><div class="container"><div>
+<div class="guide-kicker">FREE TOOLS · CHOIR PRACTICE</div>
+<h1>不需要昂貴的編曲軟體，<br>也能製作好用的練習音檔。</h1>
+<p>用 Piano Score Studio 將掃描樂譜轉為 MusicXML，再交給免費的 MuseScore Studio。只需學會「開啟樂譜、檢查播放、匯出 MP3」幾個步驟，就能為詩班製作練習教材。</p>
+<div class="guide-actions"><a href="#import">開始看三步驟教學 ↓</a><a class="secondary" href="https://musescore.org/zh-hant/download" target="_blank" rel="noopener noreferrer">前往 MuseScore 官方免費下載 ↗</a></div>
+</div><img src="./assets/logo-transparent.webp" alt="Piano Score Studio 樂譜與琴鍵標誌"></div></section>
+<div class="container guide-main">
+<p class="guide-intro">這份指南以 <strong>MuseScore Studio 4 桌面軟體</strong> 為例。MuseScore Studio 本身是免費的製譜工具，不必先購買 Sibelius 等付費軟體；請注意它和 musescore.com 線上曲庫的訂閱服務是不同的東西。這裡要使用的是電腦版 MuseScore Studio。</p>
+<div class="workflow-strip" aria-label="從掃描樂譜到練習音檔的工作流程">
+<div><b>01</b>掃描 PDF／圖片</div><div><b>02</b>Piano Score Studio 輸出 MusicXML</div><div><b>03</b>MuseScore Studio 開啟並確認</div><div><b>04</b>匯出 MP3／WAV</div>
+</div>
+<section class="guide-section" id="import">
+<h2>第一步：把 MusicXML 匯入 MuseScore</h2>
+<p class="section-lede">不用重新輸入所有音符，先把 Piano Score Studio 的成果開啟。</p>
+<div class="lesson-grid">
+<article class="lesson-card"><span class="step-number">STEP 01</span><h3>取得 .musicxml 檔案</h3><p>在 Piano Score Studio 完成樂譜辨識、逐小節檢查與正式儲存，再匯出 <strong>.musicxml</strong>。請記住檔案存放位置。</p><div class="pill-illustration">Piano Score Studio → <strong>匯出 MusicXML</strong><br>例如：choir-practice.musicxml</div></article>
+<article class="lesson-card"><span class="step-number">STEP 02</span><h3>開啟 MuseScore Studio</h3><p>於桌面版程式選 <strong>檔案（File）→ 開啟（Open）</strong>。Windows 按 <kbd>Ctrl</kbd> + <kbd>O</kbd>；Mac 按 <kbd>⌘</kbd> + <kbd>O</kbd>。</p><div class="pill-illustration">File → <strong>Open</strong><br>選擇 .musicxml ／ .xml 檔案</div></article>
+<article class="lesson-card"><span class="step-number">STEP 03</span><h3>確認音符與節奏</h3><p>按播放鍵，逐段對照原始樂譜檢查音高、節奏、休止符、反覆記號與聲部分配。必要時在 MuseScore 進一步校正，然後保存為 <strong>.mscz</strong> 專案。</p><div class="pill-illustration">播放檢查 → <strong>儲存專案</strong><br>保留可再次編輯的版本</div></article>
+</div>
+<div class="guide-note"><strong>提醒：</strong>MusicXML 是可編輯的樂譜格式，不是 MP3。它能保留音符和大量記譜資訊，但不同軟體的字體、排版與特殊符號可能會有差異；匯入後仍應對照原譜。</div>
+</section>
+<section class="guide-section" id="export">
+<h2>第二步：直接匯出 MP3 或 WAV</h2>
+<p class="section-lede">只要目標是提供團員在家聆聽伴奏，就不需要再手動用 MIDI 鍵盤錄一遍。</p>
+<div class="lesson-grid">
+<article class="lesson-card"><span class="step-number">STEP 01</span><h3>先確認播放聲音</h3><p>開啟樂譜並播放，確認鋼琴伴奏與聲部都能正常發聲、速度適合練唱。</p><div class="pill-illustration">播放 ▶ → <strong>聆聽檢查</strong></div></article>
+<article class="lesson-card"><span class="step-number">STEP 02</span><h3>選擇匯出格式</h3><p>點選 <strong>檔案（File）→ 匯出（Export）</strong>，在 Format 選擇 <strong>MP3</strong> 或 <strong>WAV</strong>。</p><div class="pill-illustration">File → <strong>Export</strong><br>Format → MP3 ／ WAV</div></article>
+<article class="lesson-card"><span class="step-number">STEP 03</span><h3>選擇總譜並輸出</h3><p>若要一份完整伴奏，選擇 <strong>Main score／總譜</strong>。視需要選「All parts combined in one file」，按 Export 並指定儲存位置。</p><div class="pill-illustration">選擇總譜 → <strong>Export…</strong><br>完成後播放檔案確認</div></article>
+</div>
+<table class="export-table" style="margin-top:24px"><thead><tr><th>格式</th><th>適合用途</th><th>建議</th></tr></thead><tbody><tr><td><strong>MP3</strong></td><td>傳到團員手機、雲端分享、一般練唱</td><td>優先選擇：方便傳送、檔案較小</td></tr><tr><td><strong>WAV</strong></td><td>後續用其他音訊或影片軟體剪輯、混音</td><td>無損但檔案較大</td></tr><tr><td><strong>MIDI</strong></td><td>交給編曲軟體重新配器或改音符</td><td>不是已經錄好的音檔，音色依播放環境而定</td></tr></tbody></table>
+<div class="guide-note"><strong>常見問題：</strong>匯出視窗如果選取了多個分譜，可能會輸出多個檔案。只想要一份整體伴奏時，請確認選取總譜，並查看「合併為單一檔案」的選項。不同版本介面可能略有差異。</div>
+</section>
+<section class="guide-section" id="choir">
+<h2>進階一點：做出各聲部練習音檔</h2><p class="section-lede">當樂譜已有獨立的 Soprano／Alto／Tenor／Bass 聲部或樂器軌道，可利用混音器製作不同的練習版本。</p>
+<div class="practice-card">
+<div class="practice-tracks"><div><b>Soprano</b><span>突出女高音，保留較小聲的伴奏</span></div><div><b>Alto</b><span>突出女低音，保留較小聲的伴奏</span></div><div><b>Tenor</b><span>突出男高音，保留較小聲的伴奏</span></div><div><b>Bass</b><span>突出男低音，保留較小聲的伴奏</span></div></div>
+<p style="margin-top:22px;color:#455d70">在 MuseScore Studio 開啟 <strong>檢視（View）→ 混音器（Mixer）</strong>，或按 <strong>F10</strong>。透過各樂器／聲部軌道的音量、Mute、Solo 調整播放，再依序匯出不同聲部的 MP3。每次匯出前先播放確認音量配置。</p>
+<p style="color:#65798b;font-size:13px">注意：若你的 SATB 音符都寫在同一個樂器或共用譜表內，混音器不一定能直接將四個聲部獨立調音量，可能需要先拆分聲部或調整樂器配置。Piano Score Studio 目前不保證能自動產生完整 SATB 練習音檔。</p>
+</div>
+</section>
+<section class="guide-section" id="faq">
+<h2>新手常見問題</h2>
+<div class="faq-list">
+<details><summary>MuseScore 是免費的嗎？ <span>＋</span></summary><p>這份教學使用的 MuseScore Studio 桌面製譜軟體可免費下載與使用，不必訂閱線上曲庫才可開啟自己的 MusicXML 或匯出自己的樂譜音檔。請從官方 MuseScore Studio 下載頁安裝。</p></details>
+<details><summary>為什麼我直接用 MuseScore 打開掃描 PDF 不會有可編輯音符？ <span>＋</span></summary><p>掃描 PDF 主要是圖片，需要先進行光學樂譜辨識。請先在 Piano Score Studio 辨識、校正並匯出 MusicXML，再用 MuseScore 開啟。一般 PDF 閱讀與可編輯 MusicXML 是不同工作。</p></details>
+<details><summary>匯入 MusicXML 後排版和原本不同？ <span>＋</span></summary><p>MusicXML 以保留音符等樂譜結構為主，原始分行、字體與特殊記譜有時需調整。先檢查演奏是否正確，再整理排版。</p></details>
+<details><summary>做練習影片一定需要付費編曲軟體嗎？ <span>＋</span></summary><p>不一定。你可以先用 MuseScore 匯出 MP3／WAV，再搭配具備合法使用權的樂譜或自製畫面，用影片剪輯工具製作練習影片。公開上傳 YouTube 前仍要確認作品、歌詞、錄音與畫面使用的授權。</p></details>
+</div>
+</section>
+<section class="guide-end"><h2>從紙本樂譜，到團員可以在家練習的音檔。</h2><p>我們希望把門檻降到最低：不必先學會昂貴編曲軟體，也能一步一步把樂譜轉換成實用的練習教材。</p><a class="guide-cta" href="./#download">返回 Piano Score Studio 下載頁 ↗</a></section>
+<p style="margin-top:35px;color:#627789;font-size:13px">參考資料：<a href="https://handbook.musescore.org/file-management/opening-and-saving-scores" target="_blank" rel="noopener noreferrer">MuseScore 官方：開啟與儲存</a> · <a href="https://handbook.musescore.org/file-management/file-export" target="_blank" rel="noopener noreferrer">匯出格式</a> · <a href="https://handbook.musescore.org/sound-and-playback/mixer" target="_blank" rel="noopener noreferrer">混音器</a>。本文為 Piano Score Studio 的獨立入門教學，非 MuseScore 官方網站；介面名稱可能因軟體版本或語系略有不同。</p>
+</div></main>
+<footer class="site-footer"><div class="container footer-inner"><div class="footer-brand"><img src="./assets/logo-square.webp" width="32" height="32" alt=""><div><strong>Piano Score Studio</strong><span>From sheet music to editable notes.</span></div></div><div class="footer-links"><a href="./">首頁</a><a href="https://github.com/hwh0410/sheet_music_converter">GitHub</a><a href="https://github.com/hwh0410/sheet_music_converter/issues">問題回報</a></div><p>© Piano Score Studio · 免費製譜與練習教材入門指南</p></div></footer>
+</body>
+</html>
