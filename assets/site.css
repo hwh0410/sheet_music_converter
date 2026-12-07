@@ -17,3 +17,6 @@
 .hero-brand-mark img{width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 8px 18px rgba(0,0,0,.14))}
 .hero-brand-mark .eyebrow{margin:0}
 @media(max-width:540px){.hero-brand-mark img{width:54px;height:54px}.hero-brand-mark{gap:12px}}
+
+/* Free MuseScore tutorial landing section */
+@media(max-width:850px){.musescore-home-panel{grid-template-columns:1fr!important}}
