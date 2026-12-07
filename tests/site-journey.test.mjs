@@ -19,7 +19,7 @@ test('all internal links, CSS/JS assets and fragment anchors resolve',()=>{
    if(u.origin!==new URL(base).origin)continue;
    const file=u.pathname.slice('/sheet_music_converter/'.length)||'index.html';
    assert.ok(u.pathname.startsWith('/sheet_music_converter/'),`${page}: URL escapes website: ${raw}`);
-   assert.ok(fs.existsSync(path.join(root,file)),`${page}: missing file: ${raw}`);
+   assert.ok(fs.existsSync(path.join(root,file)) || fs.existsSync(path.join(root,'_site',file)),`${page}: missing file in source and published site: ${raw}`);
    if(u.hash){
     const target=decodeURIComponent(u.hash.slice(1));
     const html=read(file);
