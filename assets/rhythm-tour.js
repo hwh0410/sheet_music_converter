@@ -183,7 +183,7 @@ function applyTaskVisual(i){
  if(i>=5){notes[3].dur=1.5;draft=true;}
  if(i>=6){notes.push({id:'n7',m:2,pitch:71,start:3.5,dur:.5,staff:1});idSeq=8;selected='n7';draft=true;}
  if(i>=7){notes=notes.filter(n=>n.id!=='n7');selected='n1';draft=true;}
- if(i>=8){notes[0].start=.5;notes[1].start=1.5;draft=true;chosen=new Set(['n1','n2']);}
+ if(i>=8){notes[0].start=.5;notes[1].start=1.5;notes[1].pitch=notes[0].pitch;draft=true;chosen=new Set(['n1','n2']);selected='n1';}
  if(i>=10)previewed=true;
  if(i>=11){committed=true;previewed=true;draft=false;}
  if(i>=12)diagnosed=true;
@@ -242,7 +242,15 @@ function doAction(action){
  if(action==='add'){addNote(3,69,1);if(mode==='guided'&&lessons[lesson].action==='add')complete('音符已新增至 MIDI 草稿。');return;}
  if(action==='apply'){const n=notes.find(n=>n.id===selected);if(!n)return;const p=parsePitch(get('pitch').value);if(p===null)return feedback('請輸入 C4、E5、F♯4 等音名。',true);const start=Number(get('start').value),dur=Number(get('duration').value);if(!Number.isFinite(start)||!Number.isFinite(dur)||dur<=0)return feedback('起始拍與長度必須是有效數值。',true);Object.assign(n,{pitch:p,start:clamp(start,0,4),dur:clamp(dur,.25,4),staff:Number(get('note-staff').value)});draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();feedback('已套用音符修改（MIDI 草稿）。');return;}
  if(action==='bulk'){if(chosen.size<2)return feedback('請先開啟「框選」，在 Piano Roll 拖曳框住兩個以上音符。',true);const delta=Number(get('bulk-start').value);if(!Number.isFinite(delta))return feedback('請輸入有效的起始拍變化值。',true);notes.filter(n=>chosen.has(n.id)).forEach(n=>n.start=clamp(n.start+delta,0,3.75));draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='bulk')complete('已將框選的音符批次往後移動。');else feedback('批次修改完成。');return;}
- if(action==='tie'){feedback('Tie 合併條件：同音且相鄰。此示範只說明原則，不會改動真實 MusicXML。');if(mode==='guided'&&lessons[lesson].action==='tie')complete('已認識 Tie 合併條件。');return;}
+ if(action==='tie'){
+   const first=notes.find(n=>n.id===selected);
+   const following=first&&notes.find(n=>n.id!==first.id && n.m===first.m&&n.staff===first.staff&&n.pitch===first.pitch&&Math.abs(n.start-(first.start+first.dur))<.001);
+   if(!following)return feedback('Tie 合併需要先選取前音，且後方有同音、同譜表、時間相鄰的音符。',true);
+   first.dur+=following.dur;notes=notes.filter(n=>n.id!==following.id);draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();
+   if(mode==='guided'&&lessons[lesson].action==='tie')complete('相鄰的相同音高已合併到 MIDI 草稿（示範）。');
+   else feedback('已合併相鄰同音至 MIDI 草稿；記得預覽並正式儲存。');
+   return;
+ }
  if(action==='meter'){feedback('已調整示範拍號；真實程式會存入小節 MIDI 草稿。');draft=true;renderDraft();return;}
  if(action==='preview'){if(!draft&&!committed)return feedback('請先修改一個音符，形成 MIDI 草稿，再產生預覽。',true);previewed=true;renderDraft();if(mode==='guided'&&lessons[lesson].action==='preview')complete('已完成 MusicXML 小節預覽（示範）。');else feedback('MusicXML 預覽完成，記得正式儲存小節。');return;}
  if(action==='commit'){if(!previewed)return feedback('尚未產生 MusicXML 預覽，請先完成預覽。',true);committed=true;draft=false;renderDraft();renderHeader();if(mode==='guided'&&lessons[lesson].action==='commit')complete('此小節已寫入修正版 MusicXML（示範）。');else feedback('已正式儲存小節，原始 HOMR 檔保留不變。');return;}
