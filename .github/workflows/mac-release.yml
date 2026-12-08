@@ -56,6 +56,15 @@ jobs:
           test "$(find 'dist/Piano Score Studio.app/Contents' -name 'rhythm.js' | wc -l | tr -d ' ')" -ge 1
           .venv-packaging/bin/python -m unittest discover -s tests -q
           node --check static/rhythm.js
+      - name: Verify uvx is runnable from inside the packaged app
+        shell: bash
+        run: |
+          APP="dist/Piano Score Studio.app"
+          UVX="$(find "$APP/Contents" -type f -name uvx -print -quit)"
+          test -n "$UVX" && test -x "$UVX"
+          "$UVX" --version
+          # Ensure normal users do not need uvx installed in their shell:
+          .venv-packaging/bin/python -c "import app,sys; sys.frozen=True; sys._MEIPASS='$(dirname "$UVX")'; p=app.get_uvx(); assert p=='$UVX', p"
       - name: Archive the distributable
         run: |
           cd dist
@@ -87,7 +96,7 @@ jobs:
 
             **系統**：Apple Silicon（M 系列）macOS。
 
-            **辨識需求**：需要另外安裝 uv／uvx，HOMR 首次辨識可能下載模型。
+            **辨識需求**：App 內建 uv／uvx，不需要使用者安裝 Homebrew 或 Python。首次使用 HOMR 辨識時需連接網路，由程式自動下載辨識環境與模型。
 
             **注意**：此版本尚未經 Apple Developer ID 簽署／公證；請自行確認來源，依 macOS 安全提示處理。
 
