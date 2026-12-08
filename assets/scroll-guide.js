@@ -104,9 +104,14 @@
    frame.setAttribute('src',src);
    groups.forEach((group,chapterNo)=>{
      const active=chapterNo===lesson.chapterIndex;
-     group.head.setAttribute('aria-expanded',String(active));
-     group.panel.hidden=!active;
      group.head.classList.toggle('is-active',active);
+     if(group.panel){
+       group.head.setAttribute('aria-expanded',String(active));
+       group.panel.hidden=!active;
+     }else{
+       if(active)group.head.setAttribute('aria-current','step');
+       else group.head.removeAttribute('aria-current');
+     }
      group.actions.forEach((button,sceneNo)=>{
        const current=active&&sceneNo===lesson.sceneIndex;
        button.classList.toggle('is-active',current);
@@ -142,10 +147,27 @@
    const head=document.createElement('button');
    head.type='button';
    head.className='sg-nav-chapter';
-   head.setAttribute('aria-controls','sg-actions-'+(chapterIndex+1));
-   head.innerHTML='<span class="sg-nav-number">'+String(chapterIndex+1).padStart(2,'0')+'</span><span class="sg-nav-text"></span><span class="sg-nav-chevron" aria-hidden="true">⌄</span>';
+   head.innerHTML='<span class="sg-nav-number">'+String(chapterIndex+1).padStart(2,'0')+'</span><span class="sg-nav-text"></span>';
    head.querySelector('.sg-nav-text').textContent=chapter.title;
    head.addEventListener('click',()=>choose(lessons.indexOf(entries[0]),{scrollToPlayer:true}));
+   // Single-scene chapters are leaves, not expandable groups. Preserve
+   // their existing lesson keys so old URLs and sequential navigation work.
+   if(entries.length===1){
+     head.classList.add('sg-nav-direct');
+     head.dataset.action=entries[0].action||'full';
+     head.dataset.lessonKey=entries[0].key;
+     group.append(head);
+     nav.append(group);
+     groups.push({head,panel:null,actions:[]});
+     return;
+   }
+   head.setAttribute('aria-controls','sg-actions-'+(chapterIndex+1));
+   head.setAttribute('aria-expanded','false');
+   const chevron=document.createElement('span');
+   chevron.className='sg-nav-chevron';
+   chevron.setAttribute('aria-hidden','true');
+   chevron.textContent='⌄';
+   head.append(chevron);
    const panel=document.createElement('div');
    panel.id='sg-actions-'+(chapterIndex+1);
    panel.className='sg-nav-actions';

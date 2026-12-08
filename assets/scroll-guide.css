@@ -274,3 +274,6 @@ body{background:#f4f8fa;color:#17394a}
 .sg-complete p:not(.sg-eyebrow){color:#607e8d}
 .sg-complete .sg-eyebrow{color:#477487}
 .sg-end-actions a:not(:first-child){color:#386878;border-color:#cbdce2}
+
+/* Direct-play chapters have no redundant child row or disclosure arrow. */
+.sg-nav-direct[aria-current="step"]{background:#dff3ee;color:#08685f}
