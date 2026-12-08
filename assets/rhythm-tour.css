@@ -42,3 +42,12 @@ html.rt-embed #rt-site-header,html.rt-embed .rt-hero,html.rt-embed #rt-footer,ht
 html.rt-embed .rt-chapters{display:none}
 html.rt-embed .rt-container{padding-top:0;padding-bottom:0}
 html.rt-embed .rt-modebar{padding-top:3px}
+
+/* Make rectangle selection visible and accessible in the unified course. */
+.rt-roll-help{margin:0;padding:8px 11px 11px;font-size:11px;line-height:1.8;color:#4f6b7b;background:#f8fbfc;border-top:1px solid #e3ebef}
+.rt-roll-help strong{color:#245b6a}
+.rt-roll-help kbd{display:inline-block;border:1px solid #b9d2da;border-radius:4px;background:white;padding:0 4px;font:inherit;font-weight:800}
+.rt [data-rt-action="marquee"][aria-pressed="true"]{background:#1c6479!important;border-color:#1c6479!important;color:#fff!important;font-weight:800}
+.rt-piano-wrap svg{cursor:crosshair;touch-action:none;user-select:none}
+.rt-note{cursor:grab;touch-action:none}
+.rt-note:active{cursor:grabbing}
