@@ -65,6 +65,7 @@ function parseBeat(value){
 function beatText(value){
  if(!Number.isFinite(value))return String(value);
  if(Math.abs(value-Math.round(value))<1e-8)return String(Math.round(value));
+ if(watchMode&&Math.abs(value*2-Math.round(value*2))<1e-8)return String(value);
  const sign=value<0?'-':'',abs=Math.abs(value);
  const whole=Math.floor(abs),remainder=abs-whole;
  for(let den=2;den<=48;den++){
@@ -409,12 +410,12 @@ function complete(msg){
 const watchParams=new URLSearchParams(location.search);
 const watchMode=watchParams.get('watch')==='1';
 const watchChapter=['review','edit','advanced','save','export'].includes(watchParams.get('chapter'))?watchParams.get('chapter'):'review';
-const requestedDemo=watchParams.get('action');
+const requestedDemo=watchMode&&watchChapter==='advanced'&&watchParams.get('action')==='bulk'?'marquee':watchParams.get('action');
 const reviewFlow=watchMode&&watchChapter==='review';
 const watchGroups={
  review:['review','showall','measure','zoom','refresh','help'],
  edit:['editstage','staff','select','drag-pitch','input-pitch','drag-start','input-start','drag-duration','input-duration','note-staff'],
- advanced:['add','delete','marquee','bulk','tie'],
+ advanced:['add','delete','marquee','tie'],
  save:['meter','preview','commit'],
  export:['diagnostics','generate','download']
 };
@@ -429,13 +430,13 @@ const tourSteps=[
  {lesson:2,action:'drag-pitch',target:'[data-rt-target="note-n1"]',label:'拖曳第一個右手音符 D5 → E5'},
  {lesson:2,action:'input-pitch',target:'[data-rt-pitch]',label:'右側輸入 E5，再套用音高'},
  {lesson:3,action:'drag-start',target:'[data-rt-target="note-n3"]',label:'水平拖曳音符改變起始拍'},
- {lesson:3,action:'input-start',target:'[data-rt-start]',label:'右側輸入起始拍 1/3'},
+ {lesson:3,action:'input-start',target:'[data-rt-start]',label:'右側輸入起始拍 1'},
  {lesson:4,action:'drag-duration',target:'[data-rt-target="note-n4"]',label:'拖曳音符右緣改變時值'},
  {lesson:4,action:'input-duration',target:'[data-rt-duration]',label:'右側輸入時值 2/3'},
  {lesson:2,action:'note-staff',target:'[data-rt-note-staff]',label:'使用右側譜表欄位'},
- {lesson:5,action:'add',target:'[data-rt-action="add"]',label:'新增漏掉的音符'},
+ {lesson:5,action:'add',target:'[data-rt-action="add"]',label:'新增漏掉的音符：複製後拖曳與直接雙擊'},
  {lesson:6,action:'delete',target:'[data-rt-action="delete"]',label:'刪除多餘的音符'},
- {lesson:7,action:'marquee',target:'[data-rt-action="marquee"]',label:'框選兩個音符'},
+ {lesson:7,action:'marquee',target:'[data-rt-action="marquee"]',label:'框選兩個音符與批次調整起始拍、長度'},
  {lesson:7,action:'bulk',target:'[data-rt-bulk-start]',label:'批次套用起始拍 +1/3'},
  {lesson:8,action:'tie',target:'[data-rt-action="tie"]',label:'合併相鄰且同音的音符'},
  {lesson:9,action:'meter',target:'[data-rt-meter-num]',label:'調整小節拍號'},
@@ -480,7 +481,7 @@ function performTourAction(action){
  }
  else if(action==='drag-start'){choose('n3');change('n3',{start:2.5});}
  else if(action==='input-start'){
-  choose('n3');get('start').value='1/3';doAction('apply',true);
+  choose('n3');get('start').value=watchMode?'1':'1/3';doAction('apply',true);
  }
  else if(action==='drag-duration'){choose('n4');change('n4',{dur:1.5});}
  else if(action==='input-duration'){
@@ -588,6 +589,7 @@ function resetMotionPath(){
  get('app').classList.remove('rt-pitch-menu-open');
  get('pitch-menu').querySelectorAll('.rt-pitch-hover').forEach(e=>e.classList.remove('rt-pitch-hover'));
  get('app').style.removeProperty('--rt-motion-duration');
+ get('pointer').classList.remove('rt-demo-click');
  if(motionLayer)motionLayer.style.opacity='0';
  root.querySelectorAll('.rt-typing,.rt-demo-selecting').forEach(e=>{e.classList.remove('rt-typing','rt-demo-selecting');if(e===document.activeElement)e.blur();});
 }
@@ -652,8 +654,95 @@ function runReviewFlow(){
   },2300);
  },1700);
 }
+function rollDemoPoint(x,y){
+ const svg=get('roll'),a=get('app').getBoundingClientRect(),r=svg.getBoundingClientRect();
+ const m=svg.getScreenCTM?.();
+ if(m)return {x:m.a*x+m.c*y+m.e-a.left,y:m.b*x+m.d*y+m.f-a.top};
+ return {x:r.left-a.left+x*r.width/520,y:r.top-a.top+y*r.height/230};
+}
+function watchClick(point,label,next){
+ moveDemoCursor(point,label);
+ scheduleTour(()=>{
+  get('pointer').classList.add('rt-demo-click');
+  scheduleTour(()=>{get('pointer').classList.remove('rt-demo-click');next();},180);
+ },1100);
+}
+function animateAddMethods(){
+ const source=notes.find(n=>n.id==='n1');
+ const target=root.querySelector('[data-rt-target="note-n1"]');
+ get('hint').textContent='方法一：先選取既有音符，再使用右側「新增音符」';
+ watchClick(demoTargetPoint(target),'選取既有音符',()=>{
+  selected=source.id;makeRoll();updateInspector();
+  watchClick(demoTargetPoint($('add')),'新增相同音符',()=>{
+   const copy={...source,id:'n'+idSeq++};notes.push(copy);selected=copy.id;draft=true;makeRoll();updateInspector();renderDraft();
+   get('hint').textContent='已新增相同音高、起始拍與長度的音符；目前重疊在原音符上';
+   const el=root.querySelector('[data-rt-target="note-'+copy.id+'"]');
+   const g=noteGeometry(copy),start=rollDemoPoint(g.x+12,g.y+8);
+   moveDemoCursor(start,'抓住重疊的新音符');
+   scheduleTour(()=>{
+    const end=rollDemoPoint(g.x+3*beatPx+12,g.y+8);
+    get('pointer').classList.add('rt-dragging');get('app').style.setProperty('--rt-motion-duration','1100ms');
+    el.style.transition='transform 1100ms cubic-bezier(.42,0,.58,1)';el.style.transform='translate('+3*beatPx+'px,0px)';
+    drawDemoPath(start,end);moveDemoCursor(end,'拖曳至第 3 拍');
+    scheduleTour(()=>{
+     copy.start=3;get('pointer').classList.remove('rt-dragging');resetMotionPath();makeRoll();updateInspector();renderDraft();
+     get('hint').textContent='方法二（推薦）：直接在想新增的位置雙擊';
+     scheduleTour(()=>{
+      const g=noteGeometry({start:2,pitch:79,staff:1,dur:1}),p=rollDemoPoint(g.x+2,g.y+8);
+      watchClick(p,'空白處第 1 下',()=>{
+       get('pointer').classList.add('rt-demo-click');
+       moveDemoCursor(p,'第 2 下 · 雙擊新增');
+       scheduleTour(()=>{
+        get('pointer').classList.remove('rt-demo-click');addNote(2,79,1);
+        get('hint').textContent='雙擊即可直接在目標位置新增四分音符，不必先複製再拖曳';
+        moveDemoCursor(p,'✓ 直接新增完成');
+        scheduleTour(finishWatchScene,1700);
+       },180);
+      });
+     },1300);
+    },1100);
+   },1150);
+  });
+ });
+}
+function animateBulkFields(){
+ const apply=$('bulk');
+ function enter(field,value,label,done){
+  const p=demoTargetPoint(field);moveDemoCursor(p,label);
+  scheduleTour(()=>{
+   field.classList.add('rt-typing','rt-demo-selecting');field.focus({preventScroll:true});field.select();
+   moveDemoCursor(p,'全選原值：'+field.value);
+   scheduleTour(()=>{
+    field.value='';field.classList.remove('rt-demo-selecting');
+    let i=0;moveDemoCursor(p,'刪除原值');
+    function type(){
+     if(i<value.length){field.value=value.slice(0,++i);moveDemoCursor(p,'輸入：'+field.value);scheduleTour(type,300);}
+     else{field.blur();done();}
+    }
+    scheduleTour(type,500);
+   },550);
+  },1100);
+ }
+ function applyChange(label,done){
+  watchClick(demoTargetPoint(apply),'套用至所選音符',()=>{
+   doAction('bulk',true);get('hint').textContent=label;resetMotionPath();scheduleTour(done,1400);
+  });
+ }
+ get('hint').textContent='已框選兩個音符 · 批次修改起始拍';
+ enter(get('bulk-start'),'+0.5','起始拍變化',()=>{
+  applyChange('兩個音符一起向右移動半拍，長度不變',()=>{
+   get('hint').textContent='接著批次調整長度：起始拍變化歸零，避免再次移動';
+   enter(get('bulk-start'),'0','起始拍變化歸零',()=>{
+    enter(get('bulk-duration'),'+0.5','長度變化',()=>{
+     applyChange('兩個音符同時延長半拍，起始位置不變',finishWatchScene);
+    });
+   });
+  });
+ });
+}
 function animateWatchScene(scene){
  const action=scene.action;
+ if(action==='add'){animateAddMethods();return;}
  const drag={
   'drag-pitch':{dx:0,dy:-6.5,id:'n1'},
   'drag-start':{dx:101*.5,dy:0,id:'n3'},
@@ -697,8 +786,8 @@ function animateWatchScene(scene){
  if(action==='marquee'){
   const svg=get('roll'),r=svg.getBoundingClientRect(),app=get('app').getBoundingClientRect();
   const scaleX=r.width/520,scaleY=r.height/230;
-  const start={x:r.left-app.left+38*scaleX,y:r.top-app.top+40*scaleY};
-  const end={x:start.x+198*scaleX,y:start.y+82*scaleY};
+  const start=rollDemoPoint(38,40);
+  const end=rollDemoPoint(245,122);
   const overlay=document.createElementNS(svgNS,'rect');
   overlay.setAttribute('x','38');overlay.setAttribute('y','40');
   overlay.setAttribute('width','0');overlay.setAttribute('height','0');
@@ -711,14 +800,14 @@ function animateWatchScene(scene){
    drawDemoPath(start,end);
    get('app').style.setProperty('--rt-motion-duration',1100+'ms');
    overlay.style.transition=['width','height'].map(prop=>prop+' '+1100+'ms cubic-bezier(.42,0,.58,1)').join(',');
-   overlay.setAttribute('width','198');overlay.setAttribute('height','82');
+   overlay.setAttribute('width','207');overlay.setAttribute('height','82');
    moveDemoCursor(end,'拖曳矩形 · 選取兩個音符');
    scheduleTour(()=>{
     overlay.remove();
     get('app').style.removeProperty('--rt-motion-duration');
     performTourAction(action);
     moveDemoCursor(end,'放開滑鼠 · 選取完成');
-    finishWatchScene();
+    scheduleTour(animateBulkFields,1000);
    },1100);
   },950);
   return;
@@ -779,7 +868,7 @@ function animateWatchScene(scene){
   return;
  }
  const fields={
-  'input-start':{name:'start',value:'1/3',id:'n3'},
+  'input-start':{name:'start',value:'1',id:'n3'},
   'input-duration':{name:'duration',value:'2/3',id:'n4'}
  };
  if(fields[action]){
@@ -981,7 +1070,7 @@ function doAction(action,demonstration=false){
  else if(mode==='guided'&&lessons[lesson].action==='duration'&&n.id==='n4'&&n.dur>=1.5)complete('正確！音符長度已增加半拍。');
  else feedback('已套用音符修改（MIDI 草稿）。');
  return;}
- if(action==='bulk'){if(chosen.size<2)return feedback('請先開啟「框選」，在 Piano Roll 拖曳框住兩個以上音符。',true);const delta=parseBeat(get('bulk-start').value);if(delta===null)return feedback('請輸入有效的拍數或分數，例如 +1/3、-1/2。',true);notes.filter(n=>chosen.has(n.id)).forEach(n=>n.start=clamp(n.start+delta,0,3.75));draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='bulk')complete('已將框選的音符批次往後移動。');else feedback('批次修改完成。');return;}
+ if(action==='bulk'){if(chosen.size<2)return feedback('請先開啟「框選」，在 Piano Roll 拖曳框住兩個以上音符。',true);const delta=parseBeat(get('bulk-start').value),durationDelta=parseBeat(get('bulk-duration').value);if(delta===null||durationDelta===null)return feedback('請輸入有效的拍數或分數，例如 +1/3、-1/2。',true);notes.filter(n=>chosen.has(n.id)).forEach(n=>{n.start=clamp(n.start+delta,0,3.75);n.dur=clamp(n.dur+durationDelta,.125,4);});draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='bulk')complete('已將框選的音符批次往後移動。');else feedback('批次修改完成。');return;}
  if(action==='tie'){
    const first=notes.find(n=>n.id===selected);
    const following=first&&notes.find(n=>n.id!==first.id && n.m===first.m&&n.staff===first.staff&&n.pitch===first.pitch&&Math.abs(n.start-(first.start+first.dur))<.001);

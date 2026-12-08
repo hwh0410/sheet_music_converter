@@ -31,11 +31,11 @@ test('original simulation workstations remain unchanged',()=>{
  assert.match(rhythmJs,/drag-pitch/);
 });
 
-test('8 chapter headings and 21 action choices control a SINGLE original App frame',()=>{
+test('8 chapter headings and 20 action choices control a SINGLE original App frame',()=>{
  const x=setup();
  try{
   assert.equal(x.d.querySelectorAll('.sg-nav-chapter').length,8);
-  assert.equal(x.d.querySelectorAll('.sg-nav-action').length,21);
+  assert.equal(x.d.querySelectorAll('.sg-nav-action').length,20);
   assert.equal(x.d.querySelectorAll('#sg-navigation .sg-nav-group').length,8);
   assert.equal(x.d.querySelectorAll('iframe').length,1);
   assert.equal(x.d.querySelectorAll('.sg-native-card,.sg-feature,.sg-demo-window').length,0);
@@ -88,7 +88,7 @@ test('direct links to single operations load immediately without watching previo
  }finally{x.close()}
 });
 
-test('previous next controls navigate all 21 demos and keep boundary actions disabled',()=>{
+test('previous next controls navigate all 20 demos and keep boundary actions disabled',()=>{
  const x=setup();
  try{
   assert.equal(x.d.getElementById('sg-previous').disabled,true);
@@ -224,7 +224,9 @@ test('review flow shows unchecked one measure, checked four, output location and
 
 test('5-4 selects the versioned dropdown demo rather than a cached iframe',()=>{
  const x=setup('#demo-6-input-pitch');try{
-  const url=new URL(x.frame.src);assert.equal(url.searchParams.get('rev'),'2.10');assert.equal(url.searchParams.get('action'),'input-pitch');
+  const url=new URL(x.frame.src);assert.equal(url.searchParams.get('rev'),'2.11');assert.equal(url.searchParams.get('action'),'input-pitch');
   assert.match(x.d.getElementById('sg-current-detail').textContent,/下拉選單/);
  }finally{x.close()}
 });
+
+test('merged advanced batch link resolves to the combined marquee animation',()=>{const x=setup('#demo-7-bulk');try{assert.match(x.frame.src,/action=marquee/);assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden]) .sg-nav-action').length,4);}finally{x.close()}});

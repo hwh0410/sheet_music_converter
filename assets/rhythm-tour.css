@@ -192,3 +192,6 @@ html.rt-watch .rt-app>.rt-pitch-menu[hidden]{display:none!important}
 .rt-pitch-menu>.rt-pitch-hover{background:#265d9a;color:white}
 html.rt-watch .rt-app.rt-pitch-menu-open .rt-pointer{z-index:42}
 html.rt-watch .rt-app.rt-pitch-menu-open .rt-pointer-label{display:none!important}
+
+/* Visual click pulses for the two note-add methods. */
+html.rt-watch .rt-pointer.rt-demo-click::after{content:'';position:absolute;left:0;top:0;width:24px;height:24px;border:2px solid #2685bc;border-radius:50%;transform:translate(-50%,-50%);background:#52a7d425;pointer-events:none}
