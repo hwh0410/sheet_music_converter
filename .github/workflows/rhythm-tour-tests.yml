@@ -2,6 +2,8 @@ name: Interactive tutorial regression tests
 on:
   pull_request:
     paths:
+      - 'assets/tutorial-motion.js'
+      - 'tests/tutorial-motion.test.mjs'
       - 'assets/rhythm-tour.js'
       - 'assets/rhythm-tour.css'
       - 'assets/walkthrough.js'
@@ -20,6 +22,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'assets/tutorial-motion.js'
+      - 'tests/tutorial-motion.test.mjs'
       - 'assets/rhythm-tour.js'
       - 'assets/rhythm-tour.css'
       - 'assets/walkthrough.js'
@@ -50,9 +54,10 @@ jobs:
         run: npm install --no-save --no-package-lock --ignore-scripts jsdom@26
       - name: Verify UI JavaScript syntax
         run: |
+          node --check assets/tutorial-motion.js
           node --check assets/rhythm-tour.js
           node --check assets/walkthrough.js
           node --check assets/course.js
           node --check assets/scroll-guide.js
       - name: Test demonstration to practice handoff
-        run: node --test tests/scroll-guide.test.mjs tests/rhythm-tour.test.mjs tests/rhythm-pointer-interactions.test.mjs tests/rhythm-tour-full-workflow.test.mjs tests/rhythm-watch-cursor.test.mjs tests/rhythm-v2-isolated-demo.test.mjs
+        run: node --test tests/tutorial-motion.test.mjs tests/scroll-guide.test.mjs tests/rhythm-tour.test.mjs tests/rhythm-pointer-interactions.test.mjs tests/rhythm-tour-full-workflow.test.mjs tests/rhythm-watch-cursor.test.mjs tests/rhythm-v2-isolated-demo.test.mjs

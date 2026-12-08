@@ -375,13 +375,14 @@ function updateTask({reset=true}={}){
  const target=root.querySelector('[data-rt-target="'+t.target+'"]')||
   (t.target==='roll'?get('roll'):t.target==='delete'?$('delete'):t.target==='marquee'?$('marquee'):t.target==='tie'?$('tie'):
    t.target.startsWith('stage-')?stageButton(t.target.slice(6)):t.target==='preview'?$('preview'):t.target==='commit'?$('commit'):t.target==='diagnostics'?$('diagnostics'):t.target==='generate'?$('generate'):t.target==='download'?$('download'):null);
- if(target){target.classList.add('rt-active-target');if(mode==='auto')requestAnimationFrame(()=>pointAt(target,t.hint));}
+ if(target){target.classList.add('rt-active-target');if(mode==='auto'&&!watchMode)requestAnimationFrame(()=>pointAt(target,t.hint));}
  feedback(mode==='guided'?'輪到你操作：'+t.hint:mode==='free'?'自由練習：所有修改會保留，除非主動按重設。':'請先觀看完整示範，結束後會自動進入你的操作回合。');
 }
 function pointAt(target,text){
  if(!target)return;const box=get('app').getBoundingClientRect(),r=target.getBoundingClientRect();
  if(!r.width||!r.height)return;
  const x=clamp(r.left-box.left+Math.min(r.width/2,70),2,box.width-20),y=clamp(r.top-box.top+Math.min(r.height/2,20),3,box.height-32);
+ if(watchMode){moveDemoCursor({x,y},text);return;}
  get('pointer').style.transform='translate('+x+'px,'+y+'px)';
  const tx=clamp(x+18,10,box.width-190),ty=clamp(y+26,6,box.height-65);
  get('pointer-label').style.left=tx+'px';get('pointer-label').style.top=ty+'px';get('pointer-label').textContent=text;
@@ -523,6 +524,7 @@ function finishTour(cancelled=false){
    Users should see WHERE a note is dragged or WHERE a numeric value is typed,
    not just a cursor teleporting to an already changed result. */
 let motionLayer=null,motionPath=null,motionAnchor=null;
+let cursorMotion=null;
 function ensureMotionLayer(){
  if(motionLayer)return;
  const app=get('app');
@@ -546,7 +548,14 @@ function demoTargetPoint(element,edge=false){
 }
 function moveDemoCursor(point,label){
  const app=get('app').getBoundingClientRect();
- get('pointer').style.transform='translate('+point.x+'px,'+point.y+'px)';
+ const straight=get('pointer').classList.contains('rt-dragging')||Boolean(get('app').style.getPropertyValue('--rt-motion-duration').trim());
+ if(window.pssCreateCursorMotion&&!straight){
+  cursorMotion??=window.pssCreateCursorMotion(get('pointer'),get('pointer-label'),get('app'));
+  cursorMotion.move(point);
+ }else{
+  cursorMotion?.move(point,{straight:true});
+  get('pointer').style.transform='translate('+point.x+'px,'+point.y+'px)';
+ }
  get('pointer-label').style.left=clamp(point.x+18,10,app.width-190)+'px';
  get('pointer-label').style.top=clamp(point.y+26,6,app.height-65)+'px';
  get('pointer-label').textContent=label;
@@ -561,6 +570,7 @@ function drawDemoPath(start,end){
  motionLayer.style.opacity='1';
 }
 function resetMotionPath(){
+ get('app').style.removeProperty('--rt-motion-duration');
  if(motionLayer)motionLayer.style.opacity='0';
  root.querySelectorAll('.rt-typing').forEach(e=>e.classList.remove('rt-typing'));
 }
@@ -591,12 +601,18 @@ function animateWatchScene(scene){
    // Preserve the same SVG note while the cursor drags it. The actual MIDI
    // edit is committed after releasing the cursor, just like in the App.
    const noteDx=drag.dx, noteDy=drag.dy;
-   el.style.transition='transform 1.1s cubic-bezier(.33,.02,.28,1)';
-   el.style.transform='translate('+noteDx+'px,'+noteDy+'px)';
+   get('app').style.setProperty('--rt-motion-duration',1100+'ms');
+   const originalWidth=Number(el.getAttribute('width'));
+   const easing='cubic-bezier(.42,0,.58,1)';
+   el.style.transition=(drag.edge?'width':'transform')+' '+1100+'ms '+easing;
+   if(drag.edge)el.style.width=(originalWidth+noteDx)+'px';
+   else el.style.transform='translate('+noteDx+'px,'+noteDy+'px)';
    moveDemoCursor(end,'拖曳軌跡 · '+scene.label);
    scheduleTour(()=>{
     el.style.transition='none';
     el.style.transform='';
+    el.style.width='';
+    get('app').style.removeProperty('--rt-motion-duration');
     performTourAction(action);
     get('pointer').classList.remove('rt-dragging');
     moveDemoCursor(end,'放開滑鼠 · 已修改音符');
@@ -621,11 +637,13 @@ function animateWatchScene(scene){
   moveDemoCursor(start,'按住空白處 · 開始框選');
   scheduleTour(()=>{
    drawDemoPath(start,end);
-   overlay.style.transition='width 1.1s ease,height 1.1s ease';
+   get('app').style.setProperty('--rt-motion-duration',1100+'ms');
+   overlay.style.transition=['width','height'].map(prop=>prop+' '+1100+'ms cubic-bezier(.42,0,.58,1)').join(',');
    overlay.setAttribute('width','198');overlay.setAttribute('height','82');
    moveDemoCursor(end,'拖曳矩形 · 選取兩個音符');
    scheduleTour(()=>{
     overlay.remove();
+    get('app').style.removeProperty('--rt-motion-duration');
     performTourAction(action);
     moveDemoCursor(end,'放開滑鼠 · 選取完成');
     finishWatchScene();
@@ -651,7 +669,7 @@ function animateWatchScene(scene){
      performTourAction(action);
      moveDemoCursor(end,'✓ 兩個音符同時修改');
      finishWatchScene();
-    },900);
+    },1000);
    }
   };
   scheduleTour(write,950);
@@ -683,7 +701,7 @@ function animateWatchScene(scene){
      performTourAction(action);
      moveDemoCursor(end,'✓ 已套用 '+info.value);
      finishWatchScene();
-    },850);
+    },1000);
    }
   };
   scheduleTour(typeNext,950);
@@ -715,7 +733,7 @@ function runTourStep(){
  let target=root.querySelector(scene.target);
  if(target){
   target.classList.add('rt-active-target');
-  requestAnimationFrame(()=>pointAt(target,'正在示範：'+scene.label));
+  if(!watchMode)requestAnimationFrame(()=>pointAt(target,'正在示範：'+scene.label));
  }
  if(watchMode){resetMotionPath();animateWatchScene(scene);return;}
  tourTimeout=setTimeout(()=>{
@@ -741,6 +759,7 @@ function startTour(){
  runTourStep();
 }
 function stop(){
+ cursorMotion?.cancel();
  resetMotionPath();
  get('pointer').classList.remove('rt-dragging');
  if(tourActive)finishTour(true);

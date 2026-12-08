@@ -238,3 +238,39 @@ body{background:#f4f8fa;color:#17394a}
  .sg-player-btn{white-space:normal;font-size:11px;padding:8px}
 }
 @media(max-width:450px){.sg-player-source{display:none}}
+
+/* V2.2: the lesson is a flat workspace, not a card inside a card. */
+.sg-hero{padding:23px 0 26px;background:#163747}
+.sg-hero h1{font-size:clamp(24px,3vw,34px);margin:7px 0 8px}
+.sg-hero p:not(.sg-eyebrow){margin:0;max-width:1050px;font-size:13px}
+.sg-hero-actions{margin-top:12px}
+.sg-layout.container{width:calc(100% - 32px);max-width:1700px;grid-template-columns:210px minmax(0,1fr);gap:20px;padding-top:20px}
+.sg-rail{align-self:stretch}
+.sg-rail-inner{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;border:0;border-right:1px solid #d6e2e8;border-radius:0;box-shadow:none;background:transparent;padding:8px 10px 8px 0}
+.sg-nav-action.is-active{box-shadow:none}
+.sg-content .sg-guide-note{border:0;border-radius:0;background:transparent;padding:0 0 12px;margin:0;color:#516b79}
+.sg-guide-note>span{display:none}
+.sg-guide-note p{margin:0}
+.sg-player{border:0;border-radius:0;box-shadow:none;background:transparent;overflow:visible}
+.sg-player-intro{padding:0 0 12px;border:0}
+.sg-player-intro h2{font-size:clamp(19px,2.1vw,26px);margin:0 0 4px}
+.sg-player-main{background:#fff;border:1px solid #c4d3dc;border-radius:5px;overflow:auto}
+.sg-player-statusbar{background:#e9eff3;padding:7px 10px;color:#496471}
+.sg-player .sg-native-frame{min-width:940px;background:white}
+.sg-player-footer{background:transparent;padding:10px 0;border-top:0;flex-wrap:wrap}
+.sg-complete{margin-top:25px}
+@media(max-width:1000px){.sg-layout.container{grid-template-columns:165px minmax(0,1fr);gap:12px}}
+@media(max-width:760px){.sg-layout.container{display:block;width:calc(100% - 20px)}.sg-rail-inner{position:relative;top:auto;border-right:0;max-height:none}.sg-hero{padding:17px 0}.sg-player-main{overscroll-behavior-x:contain}}
+
+
+/* Watch-only layout: a single stable desktop canvas, scaled as a unit. */
+.sg-player-main{position:relative;overflow:hidden;border:1px solid #c4d3dc;border-radius:4px}
+.sg-player .sg-native-frame{min-width:0;width:100%;transform-origin:top left}
+.sg-player-statusbar{border-bottom:1px solid #dce5ea}
+.sg-hero-actions{display:none}
+.sg-player-intro>p:last-child{max-width:900px}
+.sg-player-footer{justify-content:space-between}
+.sg-complete{background:transparent;border-radius:0;border-top:1px solid #d6e2e8;padding:18px 0;color:#17394a}
+.sg-complete p:not(.sg-eyebrow){color:#607e8d}
+.sg-complete .sg-eyebrow{color:#477487}
+.sg-end-actions a:not(:first-child){color:#386878;border-color:#cbdce2}

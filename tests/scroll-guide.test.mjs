@@ -118,3 +118,12 @@ test('selected iframe reacts to ready and tab visibility; old frames cannot cont
   assert.match(x.d.getElementById('sg-frame-status').textContent,/重新播放/);
  }finally{x.close()}
 });
+
+test('watch-only page retains navigation and replay without added player or practice controls',()=>{
+ const x=setup();try{
+ assert.equal(x.d.querySelectorAll('input,select,textarea').length,0);
+ assert.equal(x.d.querySelectorAll('#sg-speed,#sg-pause,[data-mode=practice]').length,0);
+ assert.ok(x.d.getElementById('sg-replay'));
+ assert.equal(x.d.querySelectorAll('iframe').length,1);
+ }finally{x.close()}
+});
