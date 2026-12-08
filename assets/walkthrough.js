@@ -63,23 +63,10 @@
         ['homr', '開始 HOMR 辨識', '啟動 HOMR 並觀察下方進度'],
         ['progress', '等待辨識完成', '完成後即可進入小節檢查']
       ]
-    }, {
-      title: 'Piano Roll 校正', desc: '對照原始譜面，直接修正辨識錯誤的音符。',
-      beats: [
-        ['openeditor', '開啟 Piano Roll 預覽', '進入小節檢查與音符編輯'],
-        ['note', '點選音符調整音高', '試著點選藍色音符，模擬修改音高'],
-        ['commit', '預覽並正式儲存小節', 'MIDI 草稿需確認儲存後才會寫回 MusicXML']
-      ]
-    }, {
-      title: '驗證並匯出 MusicXML', desc: '先檢查整份樂譜，再取得可由 MuseScore 開啟的檔案。',
-      beats: [
-        ['validate', '重新檢查整份樂譜', '按「重新檢查」找出可能有問題的小節'],
-        ['generate', '產生 MuseScore 驗證檔', '建立整合修改後的 MusicXML'],
-        ['download', '下載 MusicXML', '完成！可用 MuseScore Studio 開啟']
-      ]
     }
+
   ];
-  const labels = ['建立專案','匯入 PDF','偵測譜表','HOMR 辨識','Piano Roll','驗證匯出'];
+  const labels = ['建立專案','匯入 PDF','偵測譜表','HOMR 辨識'];
   const targets = {
     create: 'create', confirm: 'confirm', import: 'import',
     detect: 'detect', addcrop: 'addcrop', mode: 'mode', movecrop: 'movecrop', resizecrop: 'resizecrop', save: 'save', prepare: 'prepare',
@@ -104,8 +91,8 @@
     const adjustMode = stage>2 || (stage===2 && beat>=3);
     const movedCrop = stage>2 || (stage===2 && beat>=4);
     const resizedCrop = stage>2 || (stage===2 && beat>=5);
-    const hasEditor = stage === 4;
-    const isExport = stage === 5;
+    const hasEditor = false;
+    const isExport = false;
     empty.hidden = hasPdf;
     score.hidden = !hasPdf || hasEditor;
     setVisible(crop,hasCrop && !hasEditor,'visible');
@@ -155,7 +142,7 @@
     title.textContent = hasProject ? '詩班練習曲' : '開始一份新樂譜';
     root.querySelector('[data-work-title]').textContent = hasEditor ? 'MusicXML 音符編輯' : hasPdf ? '掃描鋼琴樂譜 · 第 1 頁' : '將 PDF 或掃描圖片匯入這裡';
     const descr = stages[stage].beats[beat];
-    stepLabel.textContent = String(stage+1).padStart(2,'0') + ' / 06 · ' + stages[stage].title;
+    stepLabel.textContent = String(stage+1).padStart(2,'0') + ' / 09 · ' + stages[stage].title;
     status.textContent = descr[1];
     help.textContent = stages[stage].desc;
     feedback.textContent = mode === 'practice'
@@ -190,9 +177,9 @@
         },550));
       }
     }
-    root.querySelector('[data-counter]').textContent = (stage+1) + '／6';
+    root.querySelector('[data-counter]').textContent = (stage+1) + '／9';
     root.querySelector('[data-previous]').disabled = stage === 0 && beat === 0;
-    root.querySelector('[data-next]').textContent = stage === 5 && beat === 2 ? '重新開始 ↺' : '下一步 →';
+    root.querySelector('[data-next]').textContent = stage === 3 && beat === stages[3].beats.length-1 ? '進入音符編輯教學 →' : '下一步 →';
   }
   function movePointer(el, message) {
     const a=el.getBoundingClientRect(), b=shell.getBoundingClientRect();
@@ -207,7 +194,12 @@
   function stop() { playing=false;clearTimeout(task);task=null;autoButton.textContent='▶ 播放循環';autoButton.setAttribute('aria-pressed','false');}
   function next(){
     if (beat < stages[stage].beats.length - 1) beat++;
-    else {stage=(stage+1)%stages.length;beat=0;}
+    else if(stage<3){stage++;beat=0;}
+    else{
+      stop();
+      window.dispatchEvent(new CustomEvent('pss-intro-complete'));
+      return;
+    }
     showState();
   }
   function previous(){
@@ -243,6 +235,19 @@
   root.querySelector('[data-previous]').addEventListener('click',()=>{stop();previous();});
   root.querySelector('[data-restart]').addEventListener('click',()=>{stop();stage=0;beat=0;showState();if(mode==='auto')play();});
   tabs.forEach((t,i)=>t.addEventListener('click',()=>{stop();stage=i;beat=0;showState();if(mode==='auto')play();}));
+  // Unified guide owns the chapter navigation. The early steps may be revisited
+  // from anywhere without creating a second animated editor.
+  window.addEventListener('pss-select-intro-stage',event=>{
+    const i=Number(event.detail?.stage);
+    if(!Number.isInteger(i)||i<0||i>3)return;
+    stop();stage=i;beat=0;showState();
+    if(event.detail?.autoplay)play();
+  });
+  window.addEventListener('pss-pause-intro',()=>stop());
+  root.addEventListener('click',event=>{
+    const tab=event.target.closest('[data-stage]');
+    if(tab)window.dispatchEvent(new CustomEvent('pss-intro-stage-changed',{detail:{stage:Number(tab.dataset.stage)}}));
+  });
   let lastDragFinished=0;
   actionButtons.forEach(b=>b.addEventListener('click',()=>{
     if(Date.now()-lastDragFinished<350)return;
