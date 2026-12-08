@@ -34,7 +34,7 @@
     window.dispatchEvent(new CustomEvent('pss-select-intro-stage',{
       detail:{stage:i,autoplay:!reduced}
     }));
-    if(scroll)nav.scrollIntoView({behavior:reduced?'instant':'smooth',block:'start'});
+    if(scroll)nav.scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});
   }
   function toAdvanced(i,{scroll=true}={}){
     window.dispatchEvent(new CustomEvent('pss-pause-intro'));
@@ -47,7 +47,7 @@
     }else{
       postToEditor('pss-course-select',{chapter:requestedChapter});
     }
-    if(scroll)nav.scrollIntoView({behavior:reduced?'instant':'smooth',block:'start'});
+    if(scroll)nav.scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});
   }
   function route(i,{scroll=true,remember=true}={}){
     if(!Number.isInteger(i)||i<0||i>8)return;
