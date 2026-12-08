@@ -10,7 +10,7 @@
 <title>完整動畫操作手冊｜Piano Score Studio</title>
 <link rel="icon" href="./assets/logo-square.webp" type="image/webp">
 <link rel="stylesheet" href="./assets/site.css">
-<link rel="stylesheet" href="./assets/scroll-guide.css?v=2.0">
+<link rel="stylesheet" href="./assets/scroll-guide.css?v=2.1">
 </head>
 <body>
 <a class="skip-link" href="#content">跳到主要內容</a>
@@ -22,30 +22,48 @@
 <main id="content">
 <section class="sg-hero"><div class="container">
 <p class="sg-eyebrow">PIANO SCORE STUDIO · VISUAL USER GUIDE</p>
-<h1>往下滑，一個功能、一個示範。</h1>
-<p>完整保留先前的 Piano Score Studio 操作畫面、Piano Roll 和虛擬滑鼠示範。由上往下閱讀九個章節、24 段原版工作台動畫：前四章連續示範，後五章各項功能獨立短循環，不需要自行點擊。</p>
-<div class="sg-hero-actions"><a href="#unit-1" class="sg-button-primary">從第一步開始 ↓</a><a href="./#download" class="sg-button-secondary">下載正式 App</a></div>
+<h1>選擇要學的操作，直接看動畫。</h1>
+<p>完整保留先前的 Piano Score Studio 操作畫面、Piano Roll 和虛擬滑鼠示範。九個章節、24 段原版工作台示範，改由左側選單直接選取功能，右側只顯示目前的動畫。不必重頭觀看，畫面也不會層層重疊。</p>
+<div class="sg-hero-actions"><a href="#unit-1" class="sg-button-primary">觀看第一章 ↓</a><a href="./#download" class="sg-button-secondary">下載正式 App</a></div>
 </div></section>
 <div class="sg-layout container">
 <aside class="sg-rail" aria-label="教學章節">
 <div class="sg-rail-inner">
-<p>操作流程 · 9 CHAPTERS</p>
+<p>選擇章節與操作 · 9 CHAPTERS</p>
 <nav id="sg-navigation"></nav>
-<small>所有視窗沿用原版程式介面。前四章連續示範、後五章按功能各自循環；捲離畫面自動暫停。</small>
+<small>先選章節，再點選需要的動作。只播放右側目前選取的一段動畫，切換時會從該動作重新開始。</small>
 </div>
 </aside>
 <div class="sg-content">
-<div class="sg-guide-note"><span aria-hidden="true">▶</span><div><strong>原版工作台，自動示範</strong><p>由虛擬滑鼠自動點擊、拖曳和示範右側欄位的輸入結果。全部是示範資料，不會開啟你的檔案或真的執行 HOMR。</p></div></div>
-<div id="sg-chapters"></div>
+<div class="sg-guide-note"><span aria-hidden="true">▶</span><div><strong>點選左側功能，就能直接觀看那個操作</strong><p>只保留一個原版 Piano Score Studio 工作台，虛擬滑鼠會自動示範；這是教學資料，不會開啟你的檔案或實際執行 HOMR。</p></div></div>
+<section id="sg-chapters" class="sg-player" aria-label="目前選取的教學動畫">
+  <div class="sg-player-intro">
+    <p class="sg-player-meta" id="sg-current-counter" aria-live="polite">第 1 章 · 01 / 24</p>
+    <h2 id="sg-current-title">建立專案</h2>
+    <p id="sg-current-detail">建立工作區、設定名稱與儲存位置。</p>
+  </div>
+  <div class="sg-player-main">
+    <div class="sg-player-statusbar">
+      <span><span class="sg-play-indicator" aria-hidden="true"></span><span id="sg-frame-status" role="status">正在載入示範畫面…</span></span>
+      <span class="sg-player-source">Piano Score Studio · 原版操作畫面</span>
+    </div>
+    <iframe id="sg-active-frame" class="sg-native-frame" title="Piano Score Studio 教學動畫" style="height:760px" referrerpolicy="same-origin"></iframe>
+  </div>
+  <div class="sg-player-footer">
+    <button type="button" id="sg-previous" class="sg-player-btn">← 上一個動作</button>
+    <button type="button" id="sg-replay" class="sg-player-btn">↻ 重播動畫</button>
+    <button type="button" id="sg-next" class="sg-player-btn sg-player-next">下一個動作 →</button>
+  </div>
+</section>
 <section class="sg-complete" aria-label="完成教學">
 <p class="sg-eyebrow">READY TO TRY IT YOURSELF</p><h2>已經看完所有操作了嗎？</h2>
 <p>接下來下載 Piano Score Studio，使用自己的掃描 PDF 實際辨識，再用 MuseScore 製作練習音檔。</p>
-<div class="sg-end-actions"><a href="./#download">下載 Piano Score Studio →</a><a href="./musescore-guide.html">MuseScore 音檔製作教學 →</a><a href="#unit-1">回到第一章 ↑</a></div>
+<div class="sg-end-actions"><a href="./#download">下載 Piano Score Studio →</a><a href="./musescore-guide.html">MuseScore 音檔製作教學 →</a><a href="#unit-1">觀看第一章 ↑</a></div>
 </section>
 </div>
 </div>
 </main>
 <footer class="site-footer"><div class="container footer-inner"><div class="footer-brand"><img src="./assets/logo-square.webp" alt="" width="32" height="32"><div><strong>Piano Score Studio</strong><span>Free sheet music education tools</span></div></div></div></footer>
-<script src="./assets/scroll-guide.js?v=2.0" defer></script>
+<script src="./assets/scroll-guide.js?v=2.1" defer></script>
 </body>
 </html>

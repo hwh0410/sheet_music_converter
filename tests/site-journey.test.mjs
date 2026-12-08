@@ -24,7 +24,7 @@ test('all internal links, CSS/JS assets and fragment anchors resolve',()=>{
    if(u.hash){
     const target=decodeURIComponent(u.hash.slice(1));
     const html=read(file);
-    const dynamicChapter=(file==='interactive-demo.html' && /^unit-[1-9]$/.test(target) && read('assets/scroll-guide.js').includes("section.id=id"));
+    const dynamicChapter=(file==='interactive-demo.html' && /^unit-[1-9]$/.test(target) && read('assets/scroll-guide.js').includes("group.id='unit-'+(chapterIndex+1)"));
     assert.ok(html.includes('id="'+target+'"')||html.includes("id='"+target+"'")||dynamicChapter,`${page}: missing fragment: ${raw}`);
    }
   }
@@ -49,7 +49,7 @@ test('desktop and mobile navigation lead to one complete course',()=>{
   assert.ok(mobile.includes('href="./'+page+'"'),`Missing mobile navigation: ${page}`);
  }
 });
-test('original workstation is reused in nine hands-free scrolling chapter demos',()=>{
+test('single original workstation and nested action navigation replace 24 stacked tutorial frames',()=>{
  const demo=read('interactive-demo.html');
  const engine=read('assets/scroll-guide.js');
  const manual=read('app-guide.html');
@@ -63,15 +63,20 @@ test('original workstation is reused in nine hands-free scrolling chapter demos'
  assert.ok(read('intro-demo.html').includes('class="demo-shell"'));
  assert.ok(engine.includes('intro-demo.html?embed=1&watch=1&stage=0'));
  assert.ok(engine.includes('rhythm-tour.html?embed=1&watch=1&chapter=edit'));
- assert.ok(engine.includes('IntersectionObserver'));
+ assert.ok(engine.includes('id') || engine.includes('group.id'));
+ assert.ok(demo.includes('id="sg-active-frame"'));
+ assert.ok(demo.includes('id="sg-previous"'));
+ assert.ok(demo.includes('id="sg-next"'));
+ assert.ok(engine.includes('groups.push({head,panel,actions})'));
+ assert.ok(engine.includes('frame.removeAttribute(\'src\')'));
  assert.ok(engine.includes('pss-demo-play'));
  assert.ok(engine.includes('pss-demo-pause'));
- assert.ok(engine.includes('section.id=id'));
- assert.ok(engine.includes('operations[chapterName]'));
+ assert.ok(engine.includes("group.id='unit-'+(chapterIndex+1)"));
+ assert.ok(engine.includes('operations[group]'));
  assert.ok(engine.includes("url.searchParams.set('action',scene.action)"));
- assert.ok(home.includes('九章 24 個原版工作台示範'));
- assert.ok(manual.includes('九個章節、24 個示範視窗'));
- assert.ok(home.includes('原本的畫面自動操作給你看'));
+ assert.ok(home.includes('左側直接選擇章節與操作'));
+ assert.ok(manual.includes('九章 24 項功能'));
+ assert.ok(home.includes('不用從頭重播整章'));
  assert.ok(manual.includes('動畫操作手冊'));
  assert.ok(read('musescore-guide.html').includes('自動循環動畫操作手冊'));
  assert.ok(read('rhythm-tour.html').includes('interactive-demo.html#unit-5'));
