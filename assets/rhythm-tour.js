@@ -591,7 +591,7 @@ function animateWatchScene(scene){
     moveDemoCursor(end,'放開滑鼠 · 已修改音符');
     finishWatchScene();
    },1100);
-  },480);
+  },950);
   return;
  }
  const fields={
@@ -623,7 +623,7 @@ function animateWatchScene(scene){
     },850);
    }
   };
-  scheduleTour(typeNext,650);
+  scheduleTour(typeNext,950);
   return;
  }
  const target=root.querySelector(scene.target);
