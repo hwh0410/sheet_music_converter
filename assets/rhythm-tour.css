@@ -36,3 +36,9 @@ html.rt-embed #rt-site-header,html.rt-embed .rt-hero,html.rt-embed #rt-footer,ht
 .rt[data-phase="practice"] .rt-app{box-shadow:0 0 0 2px #d5eee5}
 .rt[data-phase="practice"] .rt-taskbar{background:#ebfaf3}
 @media(prefers-reduced-motion:reduce){.rt .rt-pointer,.rt .rt-pointer-label{display:none!important}}
+
+/* The unified course owns the nine-unit navigation; keep task-specific controls
+   while hiding the second, redundant five-unit chapter navigation in embed mode. */
+html.rt-embed .rt-chapters{display:none}
+html.rt-embed .rt-container{padding-top:0;padding-bottom:0}
+html.rt-embed .rt-modebar{padding-top:3px}
