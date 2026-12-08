@@ -45,6 +45,15 @@ function clamp(n,a,b){return Math.max(a,Math.min(b,n));}
 // rational values such as 1/3 and 2/3 when displaying them.
 function parseBeat(value){
  const input=String(value).trim().replace('／','/');
+ // beatText emits mixed fractions such as 2+1/2. Accept that exact
+ // representation as well, without evaluating arbitrary expressions.
+ const mixed=/^([+-]?)(\d+)\s*\+\s*(\d+)\s*\/\s*(\d+)$/.exec(input);
+ if(mixed){
+  const whole=Number(mixed[2]),num=Number(mixed[3]),den=Number(mixed[4]);
+  if(!Number.isFinite(whole)||!Number.isFinite(num)||!Number.isFinite(den)||den===0||num>=den)return null;
+  const result=(mixed[1]==='-'?-1:1)*(whole+num/den);
+  return Number.isFinite(result)?result:null;
+ }
  const match=/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?:\s*\/\s*(\d+(?:\.\d*)?|\.\d+))?$/.exec(input);
  if(!match)return null;
  const denominator=match[2]===undefined?1:Number(match[2]);
@@ -1022,6 +1031,10 @@ if(window.parent!==window){
 }
 if(watchMode){
  lesson=first[watchChapter];setMode('guided');updateTask();
+ if(pitchWatch(requestedDemo)){
+  notes.find(n=>n.id==='n1').pitch=76;makeRoll();updateInspector();
+  get('reference-note').textContent='模擬原圖：第 2 小節第一顆右手音符需從 E5 修正為 F5。';
+ }
  // Wait for the host IntersectionObserver; offscreen workstations remain idle.
  window.addEventListener('message',event=>{
   if(event.origin!==location.origin||event.source!==window.parent)return;

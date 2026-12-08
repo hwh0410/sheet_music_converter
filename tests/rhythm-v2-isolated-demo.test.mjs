@@ -126,7 +126,12 @@ test('all three inspector demos select and clear the initial value before typing
    assert.ok(note);
    if(field==='pitch')assert.match(note.getAttribute('aria-label'),/^F5/);
    if(field==='start')assert.ok(Math.abs(Number(note.getAttribute('x'))-(45+101/3))<.001);
-   if(field==='duration')assert.ok(Math.abs(Number(note.getAttribute('width'))-(101*2/3-5))<.001);
+   if(field==='duration'){
+    assert.ok(Math.abs(Number(note.getAttribute('width'))-(101*2/3-5))<.001);
+    assert.equal(x.d.querySelector('[data-rt-start]').value,'2+1/2','untouched mixed fraction survives apply');
+    assert.ok(Math.abs(Number(note.getAttribute('x'))-(45+101*2.5))<.001);
+   }
+   assert.equal(x.d.querySelector('[data-rt-feedback]').classList.contains('is-error'),false);
    assert.ok(x.tick());assert.equal(input.value,old);
    x.pause();assert.equal(x.jobs.size,0);assert.equal(input.classList.contains('rt-demo-selecting'),false);
   }finally{x.close()}
