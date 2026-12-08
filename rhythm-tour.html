@@ -14,7 +14,7 @@ if(!new URLSearchParams(location.search).has('embed')&&!new URLSearchParams(loca
 <meta name="theme-color" content="#0b1826">
 <link rel="icon" type="image/webp" href="./assets/logo-square.webp">
 <link rel="stylesheet" href="./assets/site.css">
-<link rel="stylesheet" href="./assets/rhythm-tour.css?v=2.8">
+<link rel="stylesheet" href="./assets/rhythm-tour.css?v=2.9">
 </head>
 <body>
 <header class="site-header" id="rt-site-header"><div class="container header-inner">
@@ -82,20 +82,30 @@ if(!new URLSearchParams(location.search).has('embed')&&!new URLSearchParams(loca
 <div class="rt-roll-info"><span><i class="rt-blue"></i>譜表 1</span><span><i class="rt-green"></i>譜表 2</span><span data-rt-selected>尚未選取</span></div><p class="rt-roll-help"><strong>操作提示：</strong>拖曳音符左側調整音高／拍點，拖曳右緣調整長度；在空白處拖曳即可框選多個音符，也可按 <kbd>Shift</kbd> 點選多個音符。批次修改請使用下方「批次調整」。</p>
 </div></div>
 <div class="rt-inspector" data-rt-inspector>
-<div class="rt-inspector-head"><small>NOTE INSPECTOR</small><strong>音符屬性 · MIDI 草稿</strong></div>
-<p class="rt-inspector-help">兩種修正方式：拖曳音符，或在右側直接輸入數值並按「套用音符修改」。拍數接受 <code>1/3</code>、<code>2/3</code>、<code>1.5</code> 等格式。</p>
+<div class="rt-inspector-head"><small>NOTE INSPECTOR</small><strong>音符屬性</strong><span>選取音符，數值將同步顯示</span></div>
+<div class="rt-inspector-selection" data-rt-inspector-selection>選取 D5 / 譜表 1 / 聲部 1</div>
+<section class="rt-inspector-section"><header><strong>單音調整</strong><small>音高、起始拍與時值</small></header>
 <div class="rt-field-grid">
-<label>選擇 MIDI 音符<select data-rt-note-list></select></label>
+<label class="rt-pitch-step-label rt-watch-field">音名<select data-rt-pitch-step aria-label="音名"><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>A</option><option>B</option></select><span class="rt-pitch-menu" data-rt-pitch-menu hidden aria-hidden="true"><span>C</span><span>D</span><span>E</span><span data-rt-pitch-option="F">F</span><span>G</span><span>A</span><span>B</span></span></label>
+<label class="rt-watch-field">升降<select data-rt-pitch-alter aria-label="升降"><option value="-1">♭</option><option value="0" selected>♮</option><option value="1">♯</option></select></label>
+<label class="rt-watch-field">八度<select data-rt-pitch-octave aria-label="八度"><option>-1</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></label>
+<label class="rt-legacy-pitch">音高 <input data-rt-pitch value="D5" aria-label="音高示範欄位"></label>
+<label class="rt-field-wide">選擇 MIDI 音符<select data-rt-note-list></select></label>
 <label>譜表<select data-rt-note-staff><option value="1">上譜表／右手</option><option value="2">下譜表／左手</option></select></label>
-<label>音高 <input data-rt-pitch value="D5" aria-label="音高示範欄位"></label>
-<label>起始拍 <input data-rt-start value="1" inputmode="text" placeholder="例如 1/3" aria-label="起始拍，可輸入 1/3"></label>
-<label>長度 <input data-rt-duration value="1" inputmode="text" placeholder="例如 2/3" aria-label="音符長度，可輸入 2/3"></label>
+<label>起始拍<input data-rt-start value="1" inputmode="text" placeholder="例如 1/3" aria-label="起始拍，可輸入 1/3"></label>
+<label>長度<input data-rt-duration value="1" inputmode="text" placeholder="例如 2/3" aria-label="音符長度，可輸入 2/3"></label>
 </div>
-<div class="rt-field-actions"><button data-rt-action="apply" type="button">套用音符修改</button><button data-rt-action="add" type="button">新增音符</button><button data-rt-action="delete" type="button">刪除音符 (D)</button></div>
-<div class="rt-small-section"><strong>批次調整</strong><span data-rt-marquee-status>尚未選取</span><label>起始拍變化 <input data-rt-bulk-start value="+0.5" placeholder="+1/3 或 -1/2"></label><button type="button" data-rt-action="bulk">套用至所選音符</button></div>
-<div class="rt-small-section"><strong>小節設定與寫回</strong><div class="rt-meter"><label>拍號 <input type="number" value="4" min="1" data-rt-meter-num></label><span>/</span><select data-rt-meter-den><option>4</option><option>8</option></select><button type="button" data-rt-action="meter">儲存拍號</button></div>
+<div class="rt-field-actions" data-rt-note-actions><button data-rt-action="apply" type="button">套用音符修改</button><button data-rt-action="add" type="button">新增音符</button><button data-rt-action="delete" type="button">刪除音符</button></div>
+</section>
+<section class="rt-inspector-section"><header><strong>批次調整</strong><small>選取後統一增減時間</small></header>
+<div class="rt-field-grid"><label>起始拍變化<input data-rt-bulk-start value="0" placeholder="+1/3"></label><label>長度變化<input data-rt-bulk-duration value="0" placeholder="+1/3"></label></div>
+<div class="rt-field-actions"><button type="button" data-rt-action="bulk">套用至所選音符</button><small data-rt-marquee-status>已選 0 個音符</small></div></section>
+<section class="rt-inspector-section"><header><strong>小節設定與寫回</strong><small>預覽驗證後保存 MusicXML</small></header>
+<div class="rt-meter"><label>拍號分子<input type="number" value="4" min="1" max="256" data-rt-meter-num></label><span>/</span><label>拍號分母<select data-rt-meter-den><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option><option>32</option><option>64</option><option>128</option><option>256</option></select></label><button type="button" data-rt-action="meter">儲存拍號</button></div>
+<label class="rt-replace-check"><input type="checkbox" data-rt-replace-notations> 已依原圖確認音符：用目前 MIDI 草稿重新記譜，取代此小節原有的 Tie／Slur（必要時請先備份）</label>
 <div class="rt-save-buttons"><button type="button" data-rt-action="preview">產生 MusicXML 預覽</button><button type="button" data-rt-action="commit">確定儲存小節</button></div>
-<small data-rt-draft>MIDI 草稿：尚未寫回 MusicXML</small></div>
+<small class="rt-inspector-draft" data-rt-draft>MIDI 草稿：尚未寫回 MusicXML</small></section>
+<div class="rt-inspector-status" data-rt-inspector-status aria-live="polite">選取音符後即可進行修改。</div>
 </div>
 <div class="rt-export-panel" data-rt-export-panel>
 <h3>MusicXML 匯出前診斷</h3>
@@ -123,6 +133,6 @@ const tutorialParams=new URLSearchParams(location.search);
 if(tutorialParams.has('embed'))document.documentElement.classList.add('rt-embed');
 if(tutorialParams.get('watch')==='1')document.documentElement.classList.add('rt-watch');
 </script>
-<script defer src="./assets/tutorial-motion.js?v=2.8"></script>
-<script defer src="./assets/rhythm-tour.js?v=2.8"></script>
+<script defer src="./assets/tutorial-motion.js?v=2.9"></script>
+<script defer src="./assets/rhythm-tour.js?v=2.9"></script>
 </body></html>

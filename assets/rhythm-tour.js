@@ -77,7 +77,7 @@ function beatText(value){
  }
  return String(Number(value.toFixed(8)));
 }
-function feedback(msg,isError=false){const e=get('feedback');e.textContent=msg;e.classList.toggle('is-error',isError);}
+function feedback(msg,isError=false){const e=get('feedback');e.textContent=msg;e.classList.toggle('is-error',isError);const label=get('inspector-status');if(label)label.textContent=msg;}
 function setMode(modeName){
  mode=modeName;root.dataset.phase=mode==='auto'?'demo':mode==='guided'?'practice':'free';
  all('mode').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.rtMode===mode)));
@@ -138,7 +138,7 @@ function setNoteRectangle(rect,n){
 }
 function selectionStatus(){
  const count=chosen.size;
- get('marquee-status').textContent=count?'已選 '+count+' 個音符':'尚未框選音符';
+ get('marquee-status').textContent=watchMode?'已選 '+count+' 個音符':count?'已選 '+count+' 個音符':'尚未框選音符';
  get('selected').textContent=count>=2?'批次選取 '+count+' 個音符':get('selected').textContent;
  const button=$('marquee');
  button.setAttribute('aria-pressed',String(marquee));
@@ -333,12 +333,15 @@ function notePointerDown(e,n,el){
 }
 function updateInspector(){
  const l=get('note-list');l.replaceChildren();
- notes.forEach(n=>{const opt=document.createElement('option');opt.value=n.id;opt.textContent=pitchName(n.pitch)+' · 第 '+n.m+' 小節 · '+beatText(n.start)+'+'+beatText(n.dur)+' 拍';l.append(opt)});
+ notes.forEach(n=>{const opt=document.createElement('option');opt.value=n.id;opt.textContent=watchMode?(n.staff===2?'左手':'右手')+' · '+pitchName(n.pitch)+' · '+beatText(n.start)+' + '+beatText(n.dur)+' 拍':pitchName(n.pitch)+' · 第 '+n.m+' 小節 · '+beatText(n.start)+'+'+beatText(n.dur)+' 拍';l.append(opt)});
  if(!notes.some(n=>n.id===selected))selected=notes[0]?.id||'';
  l.value=selected;
  const n=notes.find(n=>n.id===selected);if(!n)return;
  get('note-staff').value=String(n.staff);get('pitch').value=pitchName(n.pitch);get('start').value=beatText(n.start);get('duration').value=beatText(n.dur);
- get('selected').textContent='已選：'+pitchName(n.pitch);
+ const name=pitchName(n.pitch),parts=/^([A-G])(♯?)(-?\d+)$/.exec(name);
+ if(parts){get('pitch-step').value=parts[1];get('pitch-alter').value=parts[2]?'1':'0';get('pitch-octave').value=parts[3];}
+ get('inspector-selection').textContent='選取 '+name+' / 譜表 '+n.staff+' / 聲部 1';
+ get('selected').textContent='已選：'+name;
 }
 function parsePitch(s){
  const found=/^([A-G])([#♯b♭]?)(-?\d+)$/.exec(String(s).trim().toUpperCase());if(!found)return null;
@@ -581,6 +584,7 @@ function drawDemoPath(start,end){
  motionLayer.style.opacity='1';
 }
 function resetMotionPath(){
+ get('pitch-menu').hidden=true;get('pitch-step').classList.remove('rt-demo-selecting');
  get('app').style.removeProperty('--rt-motion-duration');
  if(motionLayer)motionLayer.style.opacity='0';
  root.querySelectorAll('.rt-typing,.rt-demo-selecting').forEach(e=>{e.classList.remove('rt-typing','rt-demo-selecting');if(e===document.activeElement)e.blur();});
@@ -741,8 +745,23 @@ function animateWatchScene(scene){
   scheduleTour(write,950);
   return;
  }
+ if(action==='input-pitch'){
+  selected='n1';makeRoll();updateInspector();
+  const field=get('pitch-step'),menu=get('pitch-menu'),option=root.querySelector('[data-rt-pitch-option="F"]'),apply=$('apply');
+  const start=demoTargetPoint(field);
+  moveDemoCursor(start,'點擊音名選單：E');
+  scheduleTour(()=>{
+   menu.hidden=false;field.classList.add('rt-demo-selecting');
+   const pick=demoTargetPoint(option);moveDemoCursor(pick,'選擇 F，保留 ♮ 與八度 5');
+   scheduleTour(()=>{
+    field.value='F';get('pitch').value='F5';menu.hidden=true;field.classList.remove('rt-demo-selecting');
+    const end=demoTargetPoint(apply);drawDemoPath(start,end);moveDemoCursor(end,'點擊「套用音符修改」');
+    scheduleTour(()=>{doAction('apply',true);moveDemoCursor(end,'✓ 已套用 F5');finishWatchScene();},1150);
+   },1150);
+  },1150);
+  return;
+ }
  const fields={
-  'input-pitch':{name:'pitch',value:'F5',id:'n1'},
   'input-start':{name:'start',value:'1/3',id:'n3'},
   'input-duration':{name:'duration',value:'2/3',id:'n4'}
  };
@@ -804,10 +823,11 @@ function runTourStep(){
   finishTour();return;
  }
  const originalScene=tourSequence[tourIndex];
- const scene=pitchWatch(originalScene.action)?{...originalScene,label:originalScene.action==='drag-pitch'?'拖曳第一個右手音符 E5 → F5':'右側輸入 F5，再套用音高'}:originalScene;
+ const scene=pitchWatch(originalScene.action)?{...originalScene,label:originalScene.action==='drag-pitch'?'拖曳第一個右手音符 E5 → F5':'右側選擇 F5，再套用音高'}:originalScene;
  lesson=scene.lesson;
  applyTaskVisual(lesson);
  if(pitchWatch(scene.action))notes.find(n=>n.id==='n1').pitch=76;
+ if(watchMode){get('bulk-start').value='0';get('bulk-duration').value='0';get('replace-notations').checked=false;}
  updateTask({reset:false});
  if(pitchWatch(scene.action))get('reference-note').textContent='模擬原圖：第 2 小節第一顆右手音符需從 E5 修正為 F5。';
  else get('reference-note').textContent='模擬原圖：第 2 小節有一個音符應上移至 E5，並有音符時值需要確認。';
@@ -938,7 +958,7 @@ function doAction(action,demonstration=false){
  }
  if(action==='delete'){if(selected){notes=notes.filter(n=>n.id!==selected);selected=notes[0]?.id||'';draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='delete')complete('多餘音符已從草稿中刪除。');else feedback('已刪除選取音符。');}return;}
  if(action==='add'){addNote(3,69,1);if(mode==='guided'&&lessons[lesson].action==='add')complete('音符已新增至 MIDI 草稿。');return;}
- if(action==='apply'){const n=notes.find(n=>n.id===selected);if(!n)return;const p=parsePitch(get('pitch').value);if(p===null)return feedback('請輸入 C4、E5、F♯4 等音名。',true);const start=parseBeat(get('start').value),dur=parseBeat(get('duration').value);if(start===null||dur===null||start<0||start>4||dur<=0||dur>4)return feedback('起始拍需在 0～4；長度需大於 0、至多 4。可輸入 1/3、2/3、0.5 等格式。',true);Object.assign(n,{pitch:p,start,dur,staff:Number(get('note-staff').value)});draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();
+ if(action==='apply'){const n=notes.find(n=>n.id===selected);if(!n)return;const p=parsePitch(watchMode?get('pitch-step').value+({'-1':'♭','0':'','1':'♯'}[get('pitch-alter').value]||'')+get('pitch-octave').value:get('pitch').value);if(p===null)return feedback('請輸入 C4、E5、F♯4 等音名。',true);const start=parseBeat(get('start').value),dur=parseBeat(get('duration').value);if(start===null||dur===null||start<0||start>4||dur<=0||dur>4)return feedback('起始拍需在 0～4；長度需大於 0、至多 4。可輸入 1/3、2/3、0.5 等格式。',true);Object.assign(n,{pitch:p,start,dur,staff:Number(get('note-staff').value)});draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();
  if(mode==='guided'&&lessons[lesson].action==='pitch'&&n.id==='n1'&&n.pitch===76)complete('正確！D5 已調整成 E5。');
  else if(mode==='guided'&&lessons[lesson].action==='start'&&n.id==='n3'&&n.start>=2.5)complete('正確！音符起點已往後移半拍。');
  else if(mode==='guided'&&lessons[lesson].action==='duration'&&n.id==='n4'&&n.dur>=1.5)complete('正確！音符長度已增加半拍。');
@@ -1030,6 +1050,7 @@ if(window.parent!==window){
   }
 }
 if(watchMode){
+ const tie=$('tie');tie.textContent='Tie 向後合併（T）';get('note-actions').append(tie);
  lesson=first[watchChapter];setMode('guided');updateTask();
  if(pitchWatch(requestedDemo)){
   notes.find(n=>n.id==='n1').pitch=76;makeRoll();updateInspector();

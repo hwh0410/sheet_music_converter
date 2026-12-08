@@ -110,8 +110,8 @@ test('each isolated export scene can autoplay and pause independently',()=>{
  }
 });
 
-test('all three inspector demos select and clear the initial value before typing, and reset each loop',()=>{
- for(const [action,field,old,value,id] of [['input-pitch','pitch','E5','F5','n1'],['input-start','start','2','1/3','n3'],['input-duration','duration','1','2/3','n4']]){
+test('both timing inputs select and clear the initial value before typing, and reset each loop',()=>{
+ for(const [action,field,old,value,id] of [['input-start','start','2','1/3','n3'],['input-duration','duration','1','2/3','n4']]){
   const x=setup('edit',action);try{
    x.play();
    const input=x.d.querySelector('[data-rt-'+field+']');
@@ -136,4 +136,22 @@ test('all three inspector demos select and clear the initial value before typing
    x.pause();assert.equal(x.jobs.size,0);assert.equal(input.classList.contains('rt-demo-selecting'),false);
   }finally{x.close()}
  }
+});
+
+test('App inspector matches split pitch selectors, actions and save controls',()=>{
+ const x=setup('edit','input-pitch');
+ try{
+  x.play();const q=s=>x.d.querySelector('[data-rt-'+s+']');
+  assert.equal(q('pitch-step').value,'E');assert.equal(q('pitch-alter').value,'0');assert.equal(q('pitch-octave').value,'5');
+  assert.ok(q('note-actions').querySelector('[data-rt-action="tie"]'));
+  assert.equal(q('bulk-start').value,'0');assert.equal(q('bulk-duration').value,'0');assert.equal(q('replace-notations').checked,false);
+  assert.equal(q('pitch-menu').hidden,true);
+  x.tick();assert.equal(q('pitch-menu').hidden,false);assert.equal(q('pitch-step').value,'E');
+  x.tick();assert.equal(q('pitch-menu').hidden,true);assert.equal(q('pitch-step').value,'F');
+  assert.match(x.d.querySelector('[data-rt-target="note-n1"]').getAttribute('aria-label'),/^E5/);
+  x.tick();assert.match(x.d.querySelector('[data-rt-target="note-n1"]').getAttribute('aria-label'),/^F5/);
+  assert.equal(q('pitch-alter').value,'0');assert.equal(q('pitch-octave').value,'5');
+  x.tick();assert.equal(q('pitch-step').value,'E');assert.equal(q('pitch-menu').hidden,true);
+  x.pause();assert.equal(x.jobs.size,0);
+ }finally{x.close()}
 });
