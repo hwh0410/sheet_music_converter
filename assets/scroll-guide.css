@@ -173,3 +173,16 @@ body{background:#f4f8fa;color:#17394a}
 .sg-native-frame{display:block;box-sizing:border-box;border:0;width:100%;background:#f8fbfd;pointer-events:none}
 .sg-native-caption{background:#f7fafc;border-top:1px solid #dbe8ed;padding:13px 19px;color:#6d8390;font-size:11px;line-height:1.7;margin:0}
 @media(max-width:760px){.sg-native-head{padding:13px;align-items:flex-start}.sg-native-loop{font-size:9px;padding:5px 8px}.sg-native-caption{padding:10px}}
+
+/* V2 hybrid: an independent original-workbench demo for each complex action. */
+.sg-chapter .sg-native-card{margin:0 0 24px}
+.sg-operation-title{display:flex;align-items:flex-start;gap:13px;padding:19px 18px 15px;background:#fff}
+.sg-operation-title>span{display:grid;place-items:center;flex:none;background:#e6f6ef;border:1px solid #cae9df;border-radius:9px;color:#197767;font-size:12px;font-weight:850;width:50px;height:41px}
+.sg-operation-title h3{margin:0 0 5px;color:#1c4555;font-size:18px;line-height:1.45}
+.sg-operation-title p{margin:0;color:#62808d;font-size:12px;line-height:1.75}
+.sg-operation-title+.sg-native-head{border-top:1px solid #e3ebee}
+@media(max-width:760px){
+ .sg-operation-title{padding:14px}
+ .sg-operation-title h3{font-size:16px}
+ .sg-operation-title>span{font-size:11px;width:46px}
+}
