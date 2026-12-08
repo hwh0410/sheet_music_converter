@@ -67,6 +67,10 @@ test('original workstation is reused in nine hands-free scrolling chapter demos'
  assert.ok(engine.includes('pss-demo-play'));
  assert.ok(engine.includes('pss-demo-pause'));
  assert.ok(engine.includes('section.id=id'));
+ assert.ok(engine.includes('operations[chapterName]'));
+ assert.ok(engine.includes("url.searchParams.set('action',scene.action)"));
+ assert.ok(home.includes('九章 24 個原版工作台示範'));
+ assert.ok(manual.includes('九個章節、24 個示範視窗'));
  assert.ok(home.includes('原本的畫面自動操作給你看'));
  assert.ok(manual.includes('動畫操作手冊'));
  assert.ok(read('musescore-guide.html').includes('自動循環動畫操作手冊'));
