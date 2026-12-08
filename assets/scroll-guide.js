@@ -79,10 +79,9 @@
  const groups=[];
  let selected=-1;
  let ready=false,playing=false,pendingSrc='';
- function choose(index,{updateHash=true}={}){
+ function choose(index,{updateHash=true,scrollToPlayer=false}={}){
    if(!Number.isInteger(index)||index<0||index>=lessons.length)return;
    const lesson=lessons[index];
-   const old=selected;
    selected=index;
    ready=false;playing=false;
    frameStatus.textContent='正在載入示範畫面…';
@@ -94,14 +93,10 @@
    // Force iframe recreation on switch: reset notes, cursor and timers cleanly.
    const src=lesson.url;
    pendingSrc=src;
-   if(frame.getAttribute('src')!==src){
-     frame.setAttribute('src',src);
-   } else {
-     // Switching back to the current lesson is a deliberate replay.
-     frame.contentWindow?.postMessage({type:'pss-demo-pause'},location.origin);
-     ready=true;playing=false;
-     startIfReady();
-   }
+   // Recreate the loaded page for a deterministic start, including if
+   // the user selects the same operation again.
+   frame.removeAttribute('src');
+   frame.setAttribute('src',src);
    groups.forEach((group,chapterNo)=>{
      const active=chapterNo===lesson.chapterIndex;
      group.head.setAttribute('aria-expanded',String(active));
@@ -115,6 +110,9 @@
    });
    previous.disabled=index===0;
    next.disabled=index===lessons.length-1;
+   if(scrollToPlayer&&window.matchMedia?.('(max-width: 760px)').matches){
+     host.scrollIntoView({block:'start',behavior:'smooth'});
+   }
    if(updateHash){
      const hash='#'+lesson.key;
      if(location.hash!==hash)history.replaceState(null,'',hash);
@@ -142,7 +140,7 @@
    head.setAttribute('aria-controls','sg-actions-'+(chapterIndex+1));
    head.innerHTML='<span class="sg-nav-number">'+String(chapterIndex+1).padStart(2,'0')+'</span><span class="sg-nav-text"></span><span class="sg-nav-chevron" aria-hidden="true">⌄</span>';
    head.querySelector('.sg-nav-text').textContent=chapter.title;
-   head.addEventListener('click',()=>choose(lessons.indexOf(entries[0])));
+   head.addEventListener('click',()=>choose(lessons.indexOf(entries[0]),{scrollToPlayer:true}));
    const panel=document.createElement('div');
    panel.id='sg-actions-'+(chapterIndex+1);
    panel.className='sg-nav-actions';
@@ -158,7 +156,7 @@
      const text=document.createElement('span');
      text.textContent=entry.title;
      button.append(dot,text);
-     button.addEventListener('click',()=>choose(lessons.indexOf(entry)));
+     button.addEventListener('click',()=>choose(lessons.indexOf(entry),{scrollToPlayer:true}));
      panel.append(button);
      return button;
    });
@@ -166,8 +164,8 @@
    nav.append(group);
    groups.push({head,panel,actions});
  });
- previous.addEventListener('click',()=>choose(selected-1));
- next.addEventListener('click',()=>choose(selected+1));
+ previous.addEventListener('click',()=>choose(selected-1,{scrollToPlayer:true}));
+ next.addEventListener('click',()=>choose(selected+1,{scrollToPlayer:true}));
  const replay=document.getElementById('sg-replay');
  replay?.addEventListener('click',()=>{
    if(selected<0)return;
