@@ -14,7 +14,7 @@ if(!new URLSearchParams(location.search).has('embed')&&!new URLSearchParams(loca
 <meta name="theme-color" content="#0b1826">
 <link rel="icon" type="image/webp" href="./assets/logo-square.webp">
 <link rel="stylesheet" href="./assets/site.css">
-<link rel="stylesheet" href="./assets/rhythm-tour.css?v=2.4">
+<link rel="stylesheet" href="./assets/rhythm-tour.css?v=2.7">
 </head>
 <body>
 <header class="site-header" id="rt-site-header"><div class="container header-inner">
@@ -50,9 +50,10 @@ if(!new URLSearchParams(location.search).has('embed')&&!new URLSearchParams(loca
 <div class="rt-tasksteps"><span class="rt-phase-label" data-rt-phase-label>① 自動示範</span><span data-rt-progress>1 / 14</span><button type="button" data-rt-prev>← 上個任務</button><button type="button" data-rt-next>下個任務 →</button></div>
 </div>
 <div class="rt-app" data-rt-app>
+<div class="rt-review-caption" data-rt-review-caption hidden><strong data-rt-review-label></strong><span data-rt-review-text></span></div>
 <div class="rt-app-head">
 <div class="rt-heading"><span>ADVANCED EDITOR / NOTE EDITING</span><h3>MusicXML 音符編輯</h3><p data-rt-summary>共 4 小節 · 1 小節需確認 · 1 項提示</p></div>
-<div class="rt-heading-actions"><label>選擇聲部組 <select aria-label="示範聲部組"><option>聲部組 P1</option></select></label><button data-rt-action="refresh">重新分析</button><button data-rt-action="help">操作說明</button></div>
+<div class="rt-heading-actions"><label>選擇聲部組 <select aria-label="示範聲部組"><option>聲部組 P1</option></select></label><button data-rt-action="refresh">重新分析</button><button data-rt-action="help">操作說明</button><button type="button" data-rt-review-back hidden>← 返回譜表裁切</button></div>
 </div>
 <div class="rt-stagebar" role="group" aria-label="編輯器三階段">
 <button type="button" data-rt-stage="review">1　辨識檢查</button>
@@ -104,6 +105,9 @@ if(!new URLSearchParams(location.search).has('embed')&&!new URLSearchParams(loca
 </div>
 <div class="rt-warning" data-rt-warning>提醒：掃描辨識的結果需要人工判斷。</div>
 </div></div>
+<div class="rt-review-output" data-rt-review-output hidden>
+<aside><small>PIANO SCORE / STUDIO</small><h3>樂譜工作台</h3><hr><small>02 / 目前專案</small><strong>詩班練習曲</strong><small>輸出資料夾</small><code>詩班練習曲/piano_score_output</code><button type="button" data-rt-review-folder>開啟輸出資料夾</button><hr><small>05 / 輸出與辨識</small><button type="button" data-rt-review-xml>↓ 下載 MusicXML</button><hr><small>06 / 進階版 · 節奏分析</small><button type="button" data-rt-review-open>▤ 開啟 Piano Roll 預覽</button></aside>
+<div class="rt-review-files"><h3>詩班練習曲</h3><p>HOMR 辨識與 MusicXML 合併完成</p><div data-rt-review-filelist hidden><small>輸出資料夾 · piano_score_output</small><div><strong>piano_only_merged.musicxml</strong><span>MusicXML 樂譜檔</span></div><p>可直接使用 MuseScore 開啟。此處僅為動畫示範，不會真的開啟資料夾或下載。</p></div></div></div>
 <div class="rt-pointer" aria-hidden="true" data-rt-pointer><svg viewBox="0 0 24 29" width="24" height="29"><path d="M2 1 L2 23 L8 17 L13 27 L17 25 L12 15 L20 15Z" fill="white" stroke="#12293d" stroke-width="1.6"/></svg></div>
 <div class="rt-pointer-label" aria-hidden="true" data-rt-pointer-label>點選這裡</div>
 </div>
@@ -119,6 +123,6 @@ const tutorialParams=new URLSearchParams(location.search);
 if(tutorialParams.has('embed'))document.documentElement.classList.add('rt-embed');
 if(tutorialParams.get('watch')==='1')document.documentElement.classList.add('rt-watch');
 </script>
-<script defer src="./assets/tutorial-motion.js?v=2.4"></script>
-<script defer src="./assets/rhythm-tour.js?v=2.4"></script>
+<script defer src="./assets/tutorial-motion.js?v=2.7"></script>
+<script defer src="./assets/rhythm-tour.js?v=2.7"></script>
 </body></html>

@@ -75,7 +75,7 @@ test('single original workstation and nested action navigation replace 24 stacke
  assert.ok(engine.includes('operations[group]'));
  assert.ok(engine.includes("url.searchParams.set('action',scene.action)"));
  assert.ok(home.includes('左側直接選擇章節與操作'));
- assert.ok(manual.includes('八章 23 項功能'));
+ assert.ok(manual.includes('八章 21 項功能'));
  assert.ok(home.includes('不用從頭重播整章'));
  assert.ok(manual.includes('動畫操作手冊'));
  assert.ok(read('musescore-guide.html').includes('自動循環動畫操作手冊'));

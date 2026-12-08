@@ -31,11 +31,11 @@ test('original simulation workstations remain unchanged',()=>{
  assert.match(rhythmJs,/drag-pitch/);
 });
 
-test('8 chapter headings and 23 action choices control a SINGLE original App frame',()=>{
+test('8 chapter headings and 21 action choices control a SINGLE original App frame',()=>{
  const x=setup();
  try{
   assert.equal(x.d.querySelectorAll('.sg-nav-chapter').length,8);
-  assert.equal(x.d.querySelectorAll('.sg-nav-action').length,23);
+  assert.equal(x.d.querySelectorAll('.sg-nav-action').length,21);
   assert.equal(x.d.querySelectorAll('#sg-navigation .sg-nav-group').length,8);
   assert.equal(x.d.querySelectorAll('iframe').length,1);
   assert.equal(x.d.querySelectorAll('.sg-native-card,.sg-feature,.sg-demo-window').length,0);
@@ -88,7 +88,7 @@ test('direct links to single operations load immediately without watching previo
  }finally{x.close()}
 });
 
-test('previous next controls navigate all 23 demos and keep boundary actions disabled',()=>{
+test('previous next controls navigate all 21 demos and keep boundary actions disabled',()=>{
  const x=setup();
  try{
   assert.equal(x.d.getElementById('sg-previous').disabled,true);
@@ -185,4 +185,39 @@ test('crop watch demo grows a box with the crosshair hotspot then uses grab and 
  frame(3000);frame(3450);assert.equal(crop.style.top,'83.5px');assert.equal(cursor.style.transform,'translate(583px,166.5px)');
  frame(3900);assert.equal(cursor.dataset.cursorType,'grab');assert.equal(crop.style.top,'78px');
  }finally{jobs.clear();frames.clear();w.close()}
+});
+
+test('review chapter is a single continuous demo and old review URLs open it',()=>{
+ for(const hash of ['#unit-5','#demo-5-showall','#demo-5-measure','#demo-5-zoom']){
+  const x=setup(hash);try{
+   assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden]) .sg-nav-action').length,1);
+   assert.match(x.frame.src,/chapter=review$/);
+   assert.equal(x.d.getElementById('sg-current-title').textContent,'辨識結果檢查');
+  }finally{x.close()}
+ }
+});
+test('review flow shows unchecked one measure, checked four, output location and alternative edit path',()=>{
+ const dom=new JSDOM(rhythm,{url:'https://example.test/rhythm-tour.html?embed=1&watch=1&chapter=review',runScripts:'outside-only',pretendToBeVisual:true});
+ const w=dom.window,d=w.document,jobs=new Map();let n=0;
+ w.setTimeout=fn=>{jobs.set(++n,fn);return n;};w.clearTimeout=id=>jobs.delete(id);
+ w.requestAnimationFrame=fn=>{fn();return 1;};w.matchMedia=()=>({matches:false});w.IntersectionObserver=class{observe(){}disconnect(){}};
+ const bound=()=>({left:0,top:0,width:580,height:430,right:580,bottom:430});
+ w.HTMLElement.prototype.getBoundingClientRect=bound;w.SVGElement.prototype.getBoundingClientRect=bound;
+ const tick=()=>{const [id,fn]=jobs.entries().next().value;jobs.delete(id);fn();};
+ const q=s=>d.querySelector('[data-rt-'+s+']');
+ try{
+ w.eval(rhythmJs);w.dispatchEvent(new w.MessageEvent('message',{origin:w.location.origin,source:w.parent,data:{type:'pss-demo-play'}}));
+ assert.equal(q('showall').checked,false);assert.equal(q('measures').children.length,1);
+ assert.match(q('review-label').textContent,/待確認/);
+ tick();assert.equal(q('showall').checked,true);assert.equal(q('measures').children.length,4);
+ tick();assert.match(q('review-label').textContent,/情境 A/);
+ tick();assert.equal(q('review-output').hidden,false);
+ tick();assert.equal(q('review-filelist').hidden,false);assert.match(q('review-filelist').textContent,/piano_only_merged.musicxml/);
+ tick();assert.match(q('review-label').textContent,/情境 B/);
+ tick();assert.equal(q('review-output').hidden,true);
+ tick();assert.equal(d.getElementById('rhythm-tour').dataset.workflow,'edit');
+ tick();assert.equal(q('showall').checked,false);assert.equal(q('measures').children.length,1);
+ w.dispatchEvent(new w.MessageEvent('message',{origin:w.location.origin,source:w.parent,data:{type:'pss-demo-pause'}}));
+ assert.equal(jobs.size,0);assert.equal(q('review-caption').hidden,true);
+ }finally{jobs.clear();w.close()}
 });
