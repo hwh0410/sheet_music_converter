@@ -177,7 +177,7 @@
         },550));
       }
     }
-    root.querySelector('[data-counter]').textContent = (stage+1) + '／9';
+    current.textContent = (stage+1) + '／9';
     root.querySelector('[data-previous]').disabled = stage === 0 && beat === 0;
     root.querySelector('[data-next]').textContent = stage === 3 && beat === stages[3].beats.length-1 ? '進入音符編輯教學 →' : '下一步 →';
     window.dispatchEvent(new CustomEvent('pss-intro-stage-changed',{detail:{stage}}));
