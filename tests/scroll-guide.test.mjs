@@ -87,7 +87,7 @@ test('scroll guide retains all original auto-demo features and fraction teaching
  assert.match(rhythmJs,/input-duration/);
  assert.match(rhythmJs,/bulk/);
  assert.match(rhythmJs,/1\/3/);
- assert.match(js,/window\.addEventListener\('visibilitychange'/);
+ assert.match(js,/document\.addEventListener\('visibilitychange'/);
  assert.match(js,/postMessage/);
  assert.match(js,/IntersectionObserver/);
 });
