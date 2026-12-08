@@ -68,6 +68,9 @@
     if(!intro.hidden)route(4);
   });
   frame.addEventListener('load',()=>{
+    // The embedded editor sends a ready message after its script initializes.
+    // Handle load only as a fallback, never start the same demonstration twice.
+    if(frameReady)return;
     frameReady=true;
     if(!advanced.hidden)postToEditor('pss-course-select',{chapter:requestedChapter});
     else postToEditor('pss-course-pause');
