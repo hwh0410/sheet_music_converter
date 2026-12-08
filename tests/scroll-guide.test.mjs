@@ -252,3 +252,31 @@ test('only chapter 5 and 6 expand; the six direct chapter buttons have no disclo
   heads[7].click();x.d.getElementById('sg-previous').click();assert.ok(heads[6].classList.contains('is-active'));x.d.getElementById('sg-previous').click();assert.equal(heads[5].getAttribute('aria-expanded'),'true');assert.equal(x.d.querySelector('.sg-nav-action.is-active').dataset.action,'tie');
  }finally{x.close()}
 });
+
+test('macOS chrome frames the only iframe; web player controls remain outside',()=>{
+ const x=setup();try{
+  const shell=x.d.querySelector('.sg-macos-window');
+  assert.equal(x.frame.parentElement,shell);
+  assert.equal(shell.querySelectorAll('iframe').length,1);
+  assert.equal(shell.querySelectorAll('.sg-macos-traffic-lights i').length,3);
+  assert.equal(shell.querySelector('.sg-macos-traffic-lights').getAttribute('aria-hidden'),'true');
+  assert.equal(shell.querySelectorAll('button,a,input,select').length,0);
+  assert.match(shell.querySelector('.sg-macos-title').textContent,/Piano Score Studio/);
+  assert.equal(shell.querySelector('.sg-macos-mode').textContent,'唯讀示範');
+  assert.equal(shell.contains(x.d.getElementById('sg-frame-status')),false);
+  for(const id of ['sg-previous','sg-next','sg-replay'])assert.equal(shell.contains(x.d.getElementById(id)),false);
+  // Chrome must not change the coordinate space of the original desktop canvas.
+  Object.defineProperty(shell,'clientWidth',{configurable:true,value:752});
+  x.w.dispatchEvent(new x.w.Event('resize'));
+  assert.equal(x.frame.style.width,'940px');
+  assert.equal(x.frame.style.height,'760px');
+  assert.equal(x.frame.style.transform,'scale(0.8)');
+  assert.ok(Math.abs(parseFloat(x.frame.style.marginBottom)+152)<1e-6);
+  x.d.querySelector('[data-lesson-key="demo-6-drag-pitch"]').click();
+  assert.equal(x.frame.parentElement,shell);
+  assert.equal(x.frame.style.width,'940px');
+  assert.equal(x.frame.style.height,'1220px');
+  assert.equal(x.frame.style.transform,'scale(0.8)');
+  assert.ok(Math.abs(parseFloat(x.frame.style.marginBottom)+244)<1e-6);
+ }finally{x.close()}
+});
