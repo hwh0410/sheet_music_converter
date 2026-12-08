@@ -2,6 +2,13 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+// Preserve existing bookmarks. The advanced editor is now embedded in the
+// complete nine-unit course; ?embed=1 remains the dedicated iframe entry.
+if(!new URLSearchParams(location.search).has('embed')&&!new URLSearchParams(location.search).has('standalone')){
+  location.replace('./interactive-demo.html#unit-5');
+}
+</script>
 <title>節奏分析互動實作課｜Piano Score Studio</title>
 <meta name="description" content="從辨識檢查到音符編輯、MIDI 草稿寫回、MusicXML 驗證匯出的互動式教學。先看示範、再親自操作與自由練習。">
 <meta name="theme-color" content="#0b1826">
