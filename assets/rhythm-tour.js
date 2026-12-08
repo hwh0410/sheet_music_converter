@@ -515,6 +515,126 @@ function finishTour(cancelled=false){
  get('tour-status').textContent=cancelled?'已停止巡覽，原本的音符修改已保留。':'巡覽完成！所有工具都已示範，可以自己操作，也可以重新播放。';
  feedback(cancelled?'巡覽已停止；原本的編輯資料已恢復。':'完整功能示範結束。現在可以用滑鼠拖曳，或在右側填入 1/3、2/3 等拍數自由練習。');
 }
+
+/* Animated cursor gestures are separate from the note data mutations.
+   Users should see WHERE a note is dragged or WHERE a numeric value is typed,
+   not just a cursor teleporting to an already changed result. */
+let motionLayer=null,motionPath=null,motionAnchor=null;
+function ensureMotionLayer(){
+ if(motionLayer)return;
+ const app=get('app');
+ motionLayer=document.createElementNS(svgNS,'svg');
+ motionLayer.setAttribute('class','rt-motion-layer');
+ motionLayer.setAttribute('aria-hidden','true');
+ motionPath=document.createElementNS(svgNS,'path');
+ motionPath.setAttribute('class','rt-motion-path');
+ motionAnchor=document.createElementNS(svgNS,'circle');
+ motionAnchor.setAttribute('class','rt-motion-anchor');
+ motionAnchor.setAttribute('r','5');
+ motionLayer.append(motionPath,motionAnchor);
+ app.insertBefore(motionLayer,get('pointer'));
+}
+function demoTargetPoint(element,edge=false){
+ const app=get('app').getBoundingClientRect(),r=element.getBoundingClientRect();
+ return {
+  x:clamp(r.left-app.left+(edge?Math.max(3,r.width-5):Math.min(r.width*.5,70)),2,app.width-20),
+  y:clamp(r.top-app.top+Math.min(r.height*.5,20),3,app.height-32)
+ };
+}
+function moveDemoCursor(point,label){
+ const app=get('app').getBoundingClientRect();
+ get('pointer').style.transform='translate('+point.x+'px,'+point.y+'px)';
+ get('pointer-label').style.left=clamp(point.x+18,10,app.width-190)+'px';
+ get('pointer-label').style.top=clamp(point.y+26,6,app.height-65)+'px';
+ get('pointer-label').textContent=label;
+}
+function drawDemoPath(start,end){
+ ensureMotionLayer();
+ const app=get('app').getBoundingClientRect();
+ motionLayer.setAttribute('viewBox','0 0 '+Math.max(1,app.width)+' '+Math.max(1,app.height));
+ motionPath.setAttribute('d','M'+start.x+' '+start.y+' L'+end.x+' '+end.y);
+ motionAnchor.setAttribute('cx',start.x);
+ motionAnchor.setAttribute('cy',start.y);
+ motionLayer.style.opacity='1';
+}
+function resetMotionPath(){
+ if(motionLayer)motionLayer.style.opacity='0';
+ root.querySelectorAll('.rt-typing').forEach(e=>e.classList.remove('rt-typing'));
+}
+function scheduleTour(fn,delay){clearTimeout(tourTimeout);tourTimeout=setTimeout(()=>{if(tourActive)fn();},delay);}
+function finishWatchScene(){
+ resetMotionPath();
+ scheduleTour(()=>{tourIndex++;runTourStep();},950);
+}
+function animateWatchScene(scene){
+ const action=scene.action;
+ const drag={
+  'drag-pitch':{dx:0,dy:-2*6.5,id:'n1'},
+  'drag-start':{dx:101*.5,dy:0,id:'n3'},
+  'drag-duration':{dx:101*.5,dy:0,id:'n4',edge:true}
+ }[action];
+ if(drag){
+  const el=root.querySelector('[data-rt-target="note-'+drag.id+'"]');
+  if(!el){performTourAction(action);finishWatchScene();return;}
+  const start=demoTargetPoint(el,drag.edge);
+  // Transform the desired MIDI-grid movement to the current displayed SVG scale.
+  const svg=get('roll').getBoundingClientRect();
+  const end={x:start.x+drag.dx*(svg.width/520),y:start.y+drag.dy*(svg.height/230)};
+  moveDemoCursor(start,'按住音符 · 開始拖曳');
+  scheduleTour(()=>{
+   drawDemoPath(start,end);
+   get('pointer').classList.add('rt-dragging');
+   moveDemoCursor(end,'拖曳軌跡 · '+scene.label);
+   scheduleTour(()=>{
+    performTourAction(action);
+    get('pointer').classList.remove('rt-dragging');
+    moveDemoCursor(end,'放開滑鼠 · 已修改音符');
+    finishWatchScene();
+   },1100);
+  },950);
+  return;
+ }
+ const fields={
+  'input-pitch':{name:'pitch',value:'E5',id:'n1'},
+  'input-start':{name:'start',value:'1/3',id:'n3'},
+  'input-duration':{name:'duration',value:'2/3',id:'n4'}
+ };
+ if(fields[action]){
+  const info=fields[action];
+  selected=info.id;makeRoll();updateInspector();
+  const field=get(info.name),apply=$('apply');
+  const start=demoTargetPoint(field),end=demoTargetPoint(apply);
+  moveDemoCursor(start,'點擊右側欄位 · '+scene.label);
+  field.classList.add('rt-typing');
+  field.value='';
+  let letter=0;
+  const typeNext=()=>{
+   if(letter<info.value.length){
+    field.value+=info.value[letter++];
+    moveDemoCursor(start,'輸入數值：'+field.value);
+    scheduleTour(typeNext,340);
+   }else{
+    drawDemoPath(start,end);
+    moveDemoCursor(end,'點擊「套用音符修改」');
+    scheduleTour(()=>{
+     performTourAction(action);
+     moveDemoCursor(end,'✓ 已套用 '+info.value);
+     finishWatchScene();
+    },850);
+   }
+  };
+  scheduleTour(typeNext,950);
+  return;
+ }
+ const target=root.querySelector(scene.target);
+ if(target)pointAt(target,'滑鼠移向：'+scene.label);
+ scheduleTour(()=>{
+  performTourAction(action);
+  const changed=root.querySelector(scene.target)||target;
+  if(changed)pointAt(changed,'✓ 已完成：'+scene.label);
+  finishWatchScene();
+ },1250);
+}
 function runTourStep(){
  if(!tourActive)return;
  if(tourIndex>=tourSequence.length){
@@ -534,6 +654,7 @@ function runTourStep(){
   target.classList.add('rt-active-target');
   requestAnimationFrame(()=>pointAt(target,'正在示範：'+scene.label));
  }
+ if(watchMode){resetMotionPath();animateWatchScene(scene);return;}
  tourTimeout=setTimeout(()=>{
   if(!tourActive)return;
   performTourAction(scene.action);
@@ -557,6 +678,8 @@ function startTour(){
  runTourStep();
 }
 function stop(){
+ resetMotionPath();
+ get('pointer').classList.remove('rt-dragging');
  if(tourActive)finishTour(true);
  running=false;clearTimeout(timeout);timeout=null;
  lessonRevision++;
