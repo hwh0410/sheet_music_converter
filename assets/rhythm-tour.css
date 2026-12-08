@@ -62,3 +62,14 @@ html.rt-embed .rt-modebar{padding-top:3px}
 .rt[data-phase="practice"] .rt-piano-wrap svg,.rt[data-phase="free"] .rt-piano-wrap svg{cursor:crosshair}
 .rt[data-phase="practice"] .rt-note,.rt[data-phase="free"] .rt-note{cursor:grab}
 .rt [data-rt-pitch],.rt [data-rt-start],.rt [data-rt-duration]{font-variant-numeric:tabular-nums}
+
+/* Read-only chapter loops: preserve the entire established workstation visually.
+   Remove only the obsolete practice/player controls, not the editor visuals. */
+html.rt-watch .rt-modebar,html.rt-watch .rt-links,html.rt-watch .rt-disclaimer,
+html.rt-watch #rt-site-header,html.rt-watch #rt-footer,
+html.rt-watch .rt-hero,html.rt-watch .rt-chapters,
+html.rt-watch .rt-tasksteps button,html.rt-watch .rt-warning{display:none!important}
+html.rt-watch .rt-app{pointer-events:none}
+html.rt-watch .rt-taskbar{pointer-events:none}
+html.rt-watch .rt-container{padding:0 6px 12px}
+html.rt-watch .rt-tour-status{display:block}
