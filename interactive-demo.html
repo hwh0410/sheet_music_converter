@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1826">
-<meta name="description" content="Piano Score Studio 六步驟互動式操作模擬器，自動循環示範與點擊練習模式。從建立專案、PDF 匯入、譜表框選、HOMR 辨識、Piano Roll 編輯到 MusicXML 匯出。">
+<meta name="description" content="Piano Score Studio 完整互動教學：一個頁面依序練習建立專案、匯入 PDF、譜表框選、HOMR 辨識、Piano Roll 編輯、MIDI 草稿儲存與 MusicXML 匯出。">
 <meta property="og:title" content="互動式操作體驗｜Piano Score Studio">
 <meta property="og:image" content="https://hwh0410.github.io/sheet_music_converter/assets/logo-square.webp">
-<title>互動操作示範｜Piano Score Studio</title>
+<title>完整互動操作教學｜Piano Score Studio</title>
 <link rel="icon" href="./assets/logo-square.webp" type="image/webp">
 <link rel="stylesheet" href="./assets/site.css">
 <link rel="stylesheet" href="./assets/walkthrough.css">
+<link rel="stylesheet" href="./assets/course.css">
 <style>
 html.embed .site-header,html.embed .demo-hero,html.embed .site-footer{display:none}
 html.embed body{background:transparent}
@@ -28,13 +29,29 @@ html.embed .demo-guide-note{display:none}
 <body>
 <a class="skip-link" href="#content">跳到主要內容</a>
 <header class="site-header"><div class="container header-inner">
-<a class="brand" href="./"><img src="./assets/logo-transparent.webp" width="42" height="42" alt=""><span><strong>Piano Score Studio</strong><small>互動操作體驗</small></span></a>
+<a class="brand" href="./"><img src="./assets/logo-transparent.webp" width="42" height="42" alt=""><span><strong>Piano Score Studio</strong><small>完整互動操作教學</small></span></a>
 <nav class="nav"><a href="./">官方首頁</a><a href="./app-guide.html">完整教學</a><a href="./musescore-guide.html">MuseScore 教學</a><a href="./#download" class="nav-download">下載 App ↗</a></nav>
 <a href="./" style="color:white;font-size:22px" aria-label="返回首頁">⌂</a>
 </div></header>
 <main id="content">
-<section class="demo-hero"><div class="container"><p class="eyebrow">INTERACTIVE WALKTHROUGH · TRY BEFORE DOWNLOAD</p><h1>不必先安裝，<br>就能學會怎麼操作。</h1><p>這不是影片，也不是真正的檔案轉換器。畫面由 HTML／CSS／JavaScript 組成，透過虛擬滑鼠循環示範完整步驟；切換到互動練習模式，就能自己點選介面按鈕走完流程。</p></div></section>
+<section class="demo-hero"><div class="container"><p class="eyebrow">INTERACTIVE WALKTHROUGH · TRY BEFORE DOWNLOAD</p><h1>從掃描 PDF，<br>一路學到 MusicXML 匯出。</h1><p>現在只需要這一份完整互動教學：先學匯入與框選，再接著練習真正的 Piano Roll 操作、MIDI 草稿儲存與驗證匯出。每個單元可以自己選擇，無須在兩套教學之間切換。</p></div></section>
 <section class="demo-section"><div class="container">
+<nav class="unified-course-nav" aria-label="完整教學九個單元">
+  <span class="unified-course-eyebrow">完整互動課程 · ONE CONTINUOUS COURSE</span>
+  <div class="unified-course-grid" role="group" aria-label="選擇教學單元">
+    <button type="button" data-course-step="0" aria-current="step"><b>01</b>建立專案</button>
+    <button type="button" data-course-step="1"><b>02</b>匯入 PDF</button>
+    <button type="button" data-course-step="2"><b>03</b>框選譜表</button>
+    <button type="button" data-course-step="3"><b>04</b>HOMR 辨識</button>
+    <button type="button" data-course-step="4"><b>05</b>辨識檢查</button>
+    <button type="button" data-course-step="5"><b>06</b>音符編輯</button>
+    <button type="button" data-course-step="6"><b>07</b>進階操作</button>
+    <button type="button" data-course-step="7"><b>08</b>預覽儲存</button>
+    <button type="button" data-course-step="8"><b>09</b>驗證匯出</button>
+  </div>
+  <p class="unified-course-current" role="status" aria-live="polite" data-course-status>目前單元 01／09：建立專案</p>
+</nav>
+<div id="course-intro">
 <div id="pss-interactive" class="walkthrough">
 <div class="demo-control">
 <div class="demo-controls-left" role="group" aria-label="示範模式">
@@ -45,15 +62,7 @@ html.embed .demo-guide-note{display:none}
 <button class="demo-play" type="button" data-play aria-pressed="false">▶ 播放循環</button>
 </div>
 </div>
-<div class="demo-step-tabs" role="group" aria-label="選擇教學階段">
-<button type="button" data-stage="0" aria-current="step">01<br>建立專案</button>
-<button type="button" data-stage="1">02<br>匯入 PDF</button>
-<button type="button" data-stage="2">03<br>偵測譜表</button>
-<button type="button" data-stage="3">04<br>HOMR 辨識</button>
-<button type="button" data-stage="4">05<br>Piano Roll</button>
-<button type="button" data-stage="5">06<br>驗證匯出</button>
-</div>
-<div class="demo-headline"><strong data-step-label aria-live="polite">01 / 06 · 建立專案</strong><small data-current>1／6</small></div>
+<div class="demo-headline"><strong data-step-label aria-live="polite">01 / 09 · 建立專案</strong><small data-current>1／6</small></div>
 <div class="demo-shell" data-shell aria-label="Piano Score Studio 操作介面模擬，不會存取本機檔案">
 <aside class="demo-side" data-side>
 <div class="demo-brand">PIANO SCORE / STUDIO<b>樂譜工作台</b></div>
@@ -150,11 +159,21 @@ html.embed .demo-guide-note{display:none}
 <div class="demo-mode-status">教學模擬 · 不需要上傳檔案</div>
 </div>
 </div>
-<p class="demo-guide-note">本教學介面以目前 repo 中的 <code>templates/index.html</code> 與操作手冊為基礎重新繪製，屬於可互動的示範場景，不是即時遠端執行的真實程式。示範中不會真的讀取 PDF、執行 HOMR、寫入 MusicXML 或下載檔案。要實際轉換，請<a href="./#download">下載應用程式</a>；想看更完整的文字細節，請參考<a href="./app-guide.html">六步驟使用手冊</a>。</p>
+</div><!-- course-intro -->
+<div id="course-advanced" hidden>
+  <div class="unified-advanced-head">
+    <div><small>接續上一單元 · 進階操作區</small><h2>辨識完成，接著在 Piano Roll 校正與匯出。</h2><p>這裡延續同一份互動課程；先看示範，再自己編輯。練習模式不會被動畫干擾。</p></div>
+    <button type="button" data-course-back>← 返回 HOMR 辨識</button>
+  </div>
+  <iframe data-course-frame title="Piano Score Studio Piano Roll、音符編輯與 MusicXML 匯出互動練習" data-src="./rhythm-tour.html?embed=1" loading="lazy" style="width:100%;min-height:1050px;border:0;background:white" ></iframe>
+  <p class="unified-next-step"><strong>完成！</strong>在正式 App 下載修正版 MusicXML 後，可以用免費的 <a href="./musescore-guide.html">MuseScore 將它製作成 MP3／WAV 練習音檔 →</a></p>
+</div>
+<p class="demo-guide-note">本教學介面以目前 repo 中的 <code>templates/index.html</code> 與操作手冊為基礎重新繪製，屬於可互動的示範場景，不是即時遠端執行的真實程式。示範中不會真的讀取 PDF、執行 HOMR、寫入 MusicXML 或下載檔案。要實際轉換，請<a href="./#download">下載應用程式</a>；想看更完整的文字細節，請參考<a href="./app-guide.html">正式軟體使用手冊</a>。</p>
 </div></section>
 </main>
 <footer class="site-footer"><div class="container footer-inner"><div class="footer-brand"><img src="./assets/logo-square.webp" width="32" height="32" alt=""><div><strong>Piano Score Studio</strong><span>From sheet music to editable notes.</span></div></div><div class="footer-links"><a href="./">官網</a><a href="./app-guide.html">操作手冊</a><a href="./musescore-guide.html">MuseScore 教學</a></div><p>© Piano Score Studio · Interactive Walkthrough</p></div></footer>
 <script>if(new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');</script>
 <script src="./assets/walkthrough.js" defer></script>
+<script src="./assets/course.js" defer></script>
 </body>
 </html>
