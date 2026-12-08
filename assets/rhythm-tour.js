@@ -111,7 +111,15 @@ function activateMarquee(enabled){
  makeRoll();
 }
 function makeRoll(){
- const s=get('roll');s.replaceChildren();
+ const s=get('roll');
+ if(!s.dataset.interactionsReady){
+  // Keep listeners attached to the persistent root SVG across redraws;
+  // assignment via onpointerdown is not consistently recognized in engines.
+  s.addEventListener('pointerdown',handleGridDown);
+  s.addEventListener('dblclick',handleDouble);
+  s.dataset.interactionsReady='1';
+ }
+ s.replaceChildren();
  node('rect',{x:0,y:0,width:520,height:230,fill:'#f7fafc'},s);
  for(let i=0;i<5;i++){
   const x=originX+i*beatPx;
@@ -149,8 +157,6 @@ function makeRoll(){
   });
  });
  if(marquee)node('text',{x:330,y:221,'font-size':10,fill:'#24788c','pointer-events':'none'},s,'框選模式：拖曳圈選音符');
- s.ondblclick=handleDouble;
- s.onpointerdown=handleGridDown;
  selectionStatus();
 }
 function handleDouble(e){
