@@ -264,7 +264,7 @@
     schedule(entry,()=>{phase(entry,1);schedule(entry,()=>{phase(entry,2);schedule(entry,()=>begin(entry),1700);},1600);},950);
   }
   function resume(entry){
-    if(entry.paused||document.hidden)return;
+    if(entry.paused||document.hidden||entry.playing)return;
     entry.playing=true;begin(entry);
   }
   function halt(entry){
