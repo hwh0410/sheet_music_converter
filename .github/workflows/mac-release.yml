@@ -17,6 +17,14 @@ on:
       - 'packaging/**'
       - 'requirements*.txt'
       - 'tests/**'
+  pull_request:
+    paths:
+      - 'app.py'
+      - 'desktop.py'
+      - 'packaging/build_mac.sh'
+      - '.github/workflows/mac-release.yml'
+      - 'requirements*.txt'
+      - 'docs/USER_GUIDE.md'
   workflow_dispatch:
     inputs:
       version:
@@ -63,8 +71,8 @@ jobs:
           UVX="$(find "$APP/Contents" -type f -name uvx -print -quit)"
           test -n "$UVX" && test -x "$UVX"
           "$UVX" --version
-          # Ensure normal users do not need uvx installed in their shell:
-          .venv-packaging/bin/python -c "import app,sys; sys.frozen=True; sys._MEIPASS='$(dirname "$UVX")'; p=app.get_uvx(); assert p=='$UVX', p"
+          # Run the actual packaged program without starting the GUI.
+          "$APP/Contents/MacOS/Piano Score Studio" --uvx-smoke-test
       - name: Archive the distributable
         run: |
           cd dist
