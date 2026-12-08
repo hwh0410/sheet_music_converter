@@ -44,7 +44,7 @@ function clamp(n,a,b){return Math.max(a,Math.min(b,n));}
 // rational values such as 1/3 and 2/3 when displaying them.
 function parseBeat(value){
  const input=String(value).trim().replace('／','/');
- const match=/^([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))(?:\\s*\\/\\s*(\\d+(?:\\.\\d*)?|\\.\\d+))?$/.exec(input);
+ const match=/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?:\s*\/\s*(\d+(?:\.\d*)?|\.\d+))?$/.exec(input);
  if(!match)return null;
  const denominator=match[2]===undefined?1:Number(match[2]);
  const number=Number(match[1]);
