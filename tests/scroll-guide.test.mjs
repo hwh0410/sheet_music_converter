@@ -31,19 +31,24 @@ test('original simulation workstations remain unchanged',()=>{
  assert.match(rhythmJs,/drag-pitch/);
 });
 
-test('8 chapter headings and 16 action choices control a SINGLE original App frame',()=>{
+test('8 chapter headings, 6 direct lessons and 10 nested lessons control a SINGLE original App frame',()=>{
  const x=setup();
  try{
   assert.equal(x.d.querySelectorAll('.sg-nav-chapter').length,8);
-  assert.equal(x.d.querySelectorAll('.sg-nav-action').length,16);
+  assert.equal(x.d.querySelectorAll('.sg-nav-action').length,10);
+  assert.equal(x.d.querySelectorAll('.sg-nav-direct').length,6);
+  assert.equal(x.d.querySelectorAll('[data-lesson-key]').length,16);
+  assert.equal(x.d.querySelectorAll('.sg-nav-chevron').length,2);
+  assert.equal(x.d.querySelectorAll('.sg-nav-actions').length,2);
   assert.equal(x.d.querySelectorAll('#sg-navigation .sg-nav-group').length,8);
   assert.equal(x.d.querySelectorAll('iframe').length,1);
   assert.equal(x.d.querySelectorAll('.sg-native-card,.sg-feature,.sg-demo-window').length,0);
   assert.equal(x.d.querySelectorAll('input,select,textarea').length,0);
   assert.match(x.frame.src,/intro-demo\.html.*stage=0.*through=1/);
   assert.match(x.d.getElementById('sg-current-title').textContent,/建立專案/);
-  assert.equal(x.d.querySelector('.sg-nav-action.is-active').dataset.action,'full');
-  assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden])').length,1);
+  assert.equal(x.d.querySelector('.sg-nav-direct.is-active').dataset.action,'full');
+  assert.equal(x.d.querySelector('.sg-nav-direct.is-active').getAttribute('aria-current'),'step');
+  assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden])').length,0);
  }finally{x.close()}
 });
 
@@ -190,7 +195,7 @@ test('crop watch demo grows a box with the crosshair hotspot then uses grab and 
 test('review chapter is a single continuous demo and old review URLs open it',()=>{
  for(const hash of ['#unit-5','#demo-5-showall','#demo-5-measure','#demo-5-zoom']){
   const x=setup(hash);try{
-   assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden]) .sg-nav-action').length,1);
+   assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden]) .sg-nav-action').length,0);assert.equal(x.d.querySelector('.sg-nav-direct.is-active').getAttribute('aria-current'),'step');
    assert.match(x.frame.src,/chapter=review$/);
    assert.equal(x.d.getElementById('sg-current-title').textContent,'辨識結果檢查');
   }finally{x.close()}
@@ -231,6 +236,19 @@ test('5-4 selects the versioned dropdown demo rather than a cached iframe',()=>{
 
 test('merged advanced batch link resolves to the combined marquee animation',()=>{const x=setup('#demo-7-bulk');try{assert.match(x.frame.src,/action=marquee/);assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden]) .sg-nav-action').length,4);}finally{x.close()}});
 
-test('chapter 7 is a single meter and direct commit animation; old links remain valid',()=>{for(const h of ['#unit-8','#demo-8-meter','#demo-8-preview','#demo-8-commit']){const x=setup(h);try{assert.match(x.frame.src,/chapter=save.*rev=2.13.*action=meter/);assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden]) .sg-nav-action').length,1);assert.equal(x.d.getElementById('sg-current-title').textContent,'修正拍號並儲存小節');}finally{x.close()}}});
+test('chapter 7 is a single meter and direct commit animation; old links remain valid',()=>{for(const h of ['#unit-8','#demo-8-meter','#demo-8-preview','#demo-8-commit']){const x=setup(h);try{assert.match(x.frame.src,/chapter=save.*rev=2.13.*action=meter/);assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden]) .sg-nav-action').length,0);assert.equal(x.d.querySelector('.sg-nav-direct.is-active').getAttribute('aria-current'),'step');assert.equal(x.d.getElementById('sg-current-title').textContent,'修正拍號並儲存小節');}finally{x.close()}}});
 
-test('chapter 8 is a single export flow and old generate/download links resolve to it',()=>{for(const h of ['#unit-9','#demo-9-diagnostics','#demo-9-generate','#demo-9-download']){const x=setup(h);try{assert.match(x.frame.src,/chapter=export.*rev=2.13.*action=diagnostics/);assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden]) .sg-nav-action').length,1);assert.equal(x.d.getElementById('sg-current-title').textContent,'驗證並下載 MusicXML');}finally{x.close()}}});
+test('chapter 8 is a single export flow and old generate/download links resolve to it',()=>{for(const h of ['#unit-9','#demo-9-diagnostics','#demo-9-generate','#demo-9-download']){const x=setup(h);try{assert.match(x.frame.src,/chapter=export.*rev=2.13.*action=diagnostics/);assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden]) .sg-nav-action').length,0);assert.equal(x.d.querySelector('.sg-nav-direct.is-active').getAttribute('aria-current'),'step');assert.equal(x.d.getElementById('sg-current-title').textContent,'驗證並下載 MusicXML');}finally{x.close()}}});
+
+test('only chapter 5 and 6 expand; the six direct chapter buttons have no disclosure or child rows',()=>{
+ const x=setup();try{
+  const heads=[...x.d.querySelectorAll('.sg-nav-chapter')];
+  for(const i of [0,1,2,3,6,7]){
+   const h=heads[i];h.click();assert.equal(h.getAttribute('aria-current'),'step');assert.ok(h.classList.contains('is-active'));assert.equal(h.hasAttribute('aria-expanded'),false);assert.equal(h.hasAttribute('aria-controls'),false);assert.equal(h.parentElement.querySelector('.sg-nav-actions'),null);assert.equal(h.querySelector('.sg-nav-chevron'),null);assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden])').length,0);assert.match(x.d.getElementById('sg-current-counter').textContent,new RegExp('第 '+(i+1)+' 章'));
+  }
+  for(const [i,n] of [[4,6],[5,4]]){
+   const h=heads[i];h.click();assert.equal(h.getAttribute('aria-expanded'),'true');assert.equal(h.parentElement.querySelectorAll('.sg-nav-action').length,n);assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden])').length,1);assert.equal(x.d.querySelectorAll('.sg-nav-direct[aria-current]').length,0);
+  }
+  heads[7].click();x.d.getElementById('sg-previous').click();assert.ok(heads[6].classList.contains('is-active'));x.d.getElementById('sg-previous').click();assert.equal(heads[5].getAttribute('aria-expanded'),'true');assert.equal(x.d.querySelector('.sg-nav-action.is-active').dataset.action,'tie');
+ }finally{x.close()}
+});
