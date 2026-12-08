@@ -129,7 +129,6 @@ function makeRoll(){
    'aria-label':pitchName(n.pitch)+'，'+n.start+' 拍，長度 '+n.dur+' 拍'},s);
   rect.classList.add('rt-note');
   rect.addEventListener('click',event=>{
-   if(pointerMoved){event.preventDefault();pointerMoved=false;return;}
    if(marquee||event.shiftKey){
     if(chosen.has(n.id))chosen.delete(n.id);else chosen.add(n.id);
     selectionStatus();makeRoll();
@@ -221,7 +220,6 @@ function handleGridDown(e){
     return r.x<right&&r.x+r.width>left&&r.y<bottom&&r.y+r.height>top;
    }).map(n=>n.id);
    chosen=e.shiftKey?new Set([...previous,...found]):new Set(found);
-   pointerMoved=true;
   }
   selectionStatus();makeRoll();
   feedback(chosen.size?
@@ -245,7 +243,7 @@ function notePointerDown(e,n,el){
   const current=svgPoint(event,s);
   const dx=current.x-start.x,dy=current.y-start.y;
   if(!moved&&Math.hypot(dx,dy)<3)return;
-  moved=true;pointerMoved=true;
+  moved=true;
   if(edge==='duration'){
    n.dur=clamp(Math.round((original.dur+dx/beatPx)*4)/4,.25,3);
   }else{
