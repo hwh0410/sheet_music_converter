@@ -67,7 +67,7 @@ test('original workstation is reused in nine hands-free scrolling chapter demos'
  assert.match(engine,/pss-demo-play/);
  assert.match(engine,/pss-demo-pause/);
  assert.match(engine,/section\\.id=id/);
- assert.match(home,/每項功能都有自己的動畫/);
+ assert.match(home,/原本的畫面自動操作給你看/);
  assert.match(manual,/動畫操作手冊/);
  assert.match(read('musescore-guide.html'),/自動循環動畫操作手冊/);
  assert.match(read('rhythm-tour.html'),/interactive-demo\\.html#unit-5/);
