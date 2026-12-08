@@ -39,6 +39,34 @@ function resetData(){notes=cloneNotes();idSeq=7;chosen.clear();selected='n1';sel
 function node(tag,attr,parent,txt){const e=document.createElementNS(svgNS,tag);Object.entries(attr||{}).forEach(([k,v])=>e.setAttribute(k,String(v)));if(txt!=null)e.textContent=txt;if(parent)parent.append(e);return e;}
 function pitchName(n){return ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][((n%12)+12)%12]+(Math.floor(n/12)-1);}
 function clamp(n,a,b){return Math.max(a,Math.min(b,n));}
+// Input is always a literal number or simple rational. Do not evaluate expressions.
+// Fractions are represented as numbers internally; the UI preserves common
+// rational values such as 1/3 and 2/3 when displaying them.
+function parseBeat(value){
+ const input=String(value).trim().replace('／','/');
+ const match=/^([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))(?:\\s*\\/\\s*(\\d+(?:\\.\\d*)?|\\.\\d+))?$/.exec(input);
+ if(!match)return null;
+ const denominator=match[2]===undefined?1:Number(match[2]);
+ const number=Number(match[1]);
+ if(!Number.isFinite(number)||!Number.isFinite(denominator)||denominator===0)return null;
+ const result=number/denominator;
+ return Number.isFinite(result)?result:null;
+}
+function beatText(value){
+ if(!Number.isFinite(value))return String(value);
+ if(Math.abs(value-Math.round(value))<1e-8)return String(Math.round(value));
+ const sign=value<0?'-':'',abs=Math.abs(value);
+ const whole=Math.floor(abs),remainder=abs-whole;
+ for(let den=2;den<=48;den++){
+  const num=Math.round(remainder*den);
+  if(num>0&&num<den&&Math.abs(remainder-num/den)<1e-8){
+   const gcd=(a,b)=>b?gcd(b,a%b):a;
+   const divisor=gcd(num,den);
+   return sign+(whole?whole+'+':'')+(num/divisor)+'/'+(den/divisor);
+  }
+ }
+ return String(Number(value.toFixed(8)));
+}
 function feedback(msg,isError=false){const e=get('feedback');e.textContent=msg;e.classList.toggle('is-error',isError);}
 function setMode(modeName){
  mode=modeName;root.dataset.phase=mode==='auto'?'demo':mode==='guided'?'practice':'free';
@@ -282,7 +310,7 @@ function notePointerDown(e,n,el){
     ||task.action==='start'&&n.id==='n3'&&n.start>=2.5
     ||task.action==='duration'&&n.id==='n4'&&n.dur>=1.5;
    if(mode==='guided'&&correct)complete('拖曳成功！目前修改已進入 MIDI 草稿。');
-   else feedback('音符已修改：'+pitchName(n.pitch)+'，起始 '+n.start+' 拍，長度 '+n.dur+' 拍。');
+   else feedback('音符已修改：'+pitchName(n.pitch)+'，起始 '+beatText(n.start)+' 拍，長度 '+beatText(n.dur)+' 拍。');
   }
   makeRoll();updateInspector();
  };
@@ -292,11 +320,11 @@ function notePointerDown(e,n,el){
 }
 function updateInspector(){
  const l=get('note-list');l.replaceChildren();
- notes.forEach(n=>{const opt=document.createElement('option');opt.value=n.id;opt.textContent=pitchName(n.pitch)+' · 第 '+n.m+' 小節 · '+n.start+'+'+n.dur+' 拍';l.append(opt)});
+ notes.forEach(n=>{const opt=document.createElement('option');opt.value=n.id;opt.textContent=pitchName(n.pitch)+' · 第 '+n.m+' 小節 · '+beatText(n.start)+'+'+beatText(n.dur)+' 拍';l.append(opt)});
  if(!notes.some(n=>n.id===selected))selected=notes[0]?.id||'';
  l.value=selected;
  const n=notes.find(n=>n.id===selected);if(!n)return;
- get('note-staff').value=String(n.staff);get('pitch').value=pitchName(n.pitch);get('start').value=n.start;get('duration').value=n.dur;
+ get('note-staff').value=String(n.staff);get('pitch').value=pitchName(n.pitch);get('start').value=beatText(n.start);get('duration').value=beatText(n.dur);
  get('selected').textContent='已選：'+pitchName(n.pitch);
 }
 function parsePitch(s){
@@ -434,8 +462,12 @@ function setLesson(i){
   // Do not throw away exploratory edits when changing the lesson tab.
   updateTask({reset:false});
   feedback('自由練習：切換單元不會清空你目前的音符資料。');
- } else if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)enterPractice();
- else play();
+ } else {
+  // Enter immediately into an editable lesson. The former 3.7s automatic
+  // animation silently swallowed the user's first drag after navigation.
+  // Demonstrations remain available using explicit playback controls.
+  enterPractice();
+ }
 }
 function doAction(action){
  if(mode==='auto'){feedback('示範播放時無法編輯；可按「② 換你試試看」立即開始操作。');return;}
@@ -446,13 +478,13 @@ function doAction(action){
  }
  if(action==='delete'){if(selected){notes=notes.filter(n=>n.id!==selected);selected=notes[0]?.id||'';draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='delete')complete('多餘音符已從草稿中刪除。');else feedback('已刪除選取音符。');}return;}
  if(action==='add'){addNote(3,69,1);if(mode==='guided'&&lessons[lesson].action==='add')complete('音符已新增至 MIDI 草稿。');return;}
- if(action==='apply'){const n=notes.find(n=>n.id===selected);if(!n)return;const p=parsePitch(get('pitch').value);if(p===null)return feedback('請輸入 C4、E5、F♯4 等音名。',true);const start=Number(get('start').value),dur=Number(get('duration').value);if(!Number.isFinite(start)||!Number.isFinite(dur)||dur<=0)return feedback('起始拍與長度必須是有效數值。',true);Object.assign(n,{pitch:p,start:clamp(start,0,4),dur:clamp(dur,.25,4),staff:Number(get('note-staff').value)});draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();
+ if(action==='apply'){const n=notes.find(n=>n.id===selected);if(!n)return;const p=parsePitch(get('pitch').value);if(p===null)return feedback('請輸入 C4、E5、F♯4 等音名。',true);const start=parseBeat(get('start').value),dur=parseBeat(get('duration').value);if(start===null||dur===null||start<0||start>4||dur<=0||dur>4)return feedback('起始拍需在 0～4；長度需大於 0、至多 4。可輸入 1/3、2/3、0.5 等格式。',true);Object.assign(n,{pitch:p,start,dur,staff:Number(get('note-staff').value)});draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();
  if(mode==='guided'&&lessons[lesson].action==='pitch'&&n.id==='n1'&&n.pitch===76)complete('正確！D5 已調整成 E5。');
  else if(mode==='guided'&&lessons[lesson].action==='start'&&n.id==='n3'&&n.start>=2.5)complete('正確！音符起點已往後移半拍。');
  else if(mode==='guided'&&lessons[lesson].action==='duration'&&n.id==='n4'&&n.dur>=1.5)complete('正確！音符長度已增加半拍。');
  else feedback('已套用音符修改（MIDI 草稿）。');
  return;}
- if(action==='bulk'){if(chosen.size<2)return feedback('請先開啟「框選」，在 Piano Roll 拖曳框住兩個以上音符。',true);const delta=Number(get('bulk-start').value);if(!Number.isFinite(delta))return feedback('請輸入有效的起始拍變化值。',true);notes.filter(n=>chosen.has(n.id)).forEach(n=>n.start=clamp(n.start+delta,0,3.75));draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='bulk')complete('已將框選的音符批次往後移動。');else feedback('批次修改完成。');return;}
+ if(action==='bulk'){if(chosen.size<2)return feedback('請先開啟「框選」，在 Piano Roll 拖曳框住兩個以上音符。',true);const delta=parseBeat(get('bulk-start').value);if(delta===null)return feedback('請輸入有效的拍數或分數，例如 +1/3、-1/2。',true);notes.filter(n=>chosen.has(n.id)).forEach(n=>n.start=clamp(n.start+delta,0,3.75));draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='bulk')complete('已將框選的音符批次往後移動。');else feedback('批次修改完成。');return;}
  if(action==='tie'){
    const first=notes.find(n=>n.id===selected);
    const following=first&&notes.find(n=>n.id!==first.id && n.m===first.m&&n.staff===first.staff&&n.pitch===first.pitch&&Math.abs(n.start-(first.start+first.dur))<.001);
