@@ -195,3 +195,7 @@ html.rt-watch .rt-app.rt-pitch-menu-open .rt-pointer-label{display:none!importan
 
 /* Visual click pulses for the two note-add methods. */
 html.rt-watch .rt-pointer.rt-demo-click::after{content:'';position:absolute;left:0;top:0;width:24px;height:24px;border:2px solid #2685bc;border-radius:50%;transform:translate(-50%,-50%);background:#52a7d425;pointer-events:none}
+
+/* Keep overflow notes fixed; only the expected bar boundary travels. */
+html.rt-watch [data-rt-meter-boundary]{transition:transform 850ms cubic-bezier(.42,0,.58,1)}
+html.rt-watch [data-rt-meter-overflow]{transition:x 850ms cubic-bezier(.42,0,.58,1),width 850ms cubic-bezier(.42,0,.58,1)}
