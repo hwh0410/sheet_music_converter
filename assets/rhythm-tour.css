@@ -115,3 +115,26 @@ html.rt-watch .rt-app-head{padding:10px 14px}
 html.rt-watch .rt-detail{padding:10px}
 html.rt-watch .rt-pointer-label{box-shadow:none;max-width:165px}
 html.rt-watch .rt-pointer.rt-dragging svg{filter:drop-shadow(0 0 4px #169b81)}
+
+/* Fourth chapter only: stable, non-interactive text labels for the two review outcomes. */
+.rt [hidden]{display:none!important}
+.rt-review-caption{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #dce5eb;background:#f7fafc;color:#405b6e;font-size:12px;line-height:1.5}
+.rt-review-caption strong{font-size:12px;white-space:nowrap;color:#31566c}
+.rt-review-caption[data-tone=ok] strong{color:#147456}
+.rt-review-caption[data-tone=warn] strong{color:#a36b19}
+.rt-review-caption span{min-width:0}
+.rt-review-show-output>.rt-app-head,.rt-review-show-output>.rt-stagebar,.rt-review-show-output>.rt-stage-hint,.rt-review-show-output>.rt-app-body{display:none}
+.rt-review-output{display:grid;grid-template-columns:235px minmax(0,1fr);min-height:460px;background:#f6f8fa}
+.rt-review-output aside{display:flex;flex-direction:column;gap:8px;padding:16px;background:white;border-right:1px solid #d9e3e8}
+.rt-review-output aside h3,.rt-review-files h3{margin:0;font-size:18px}
+.rt-review-output aside small{color:#637d8c;font-size:10px;font-weight:700}
+.rt-review-output aside code{font-size:11px;overflow-wrap:anywhere;color:#526e7c}
+.rt-review-output aside hr{border:0;border-top:1px solid #e0e6eb;width:100%;margin:8px 0}
+.rt-review-output aside button{text-align:left}
+.rt-review-files{padding:24px 20px}
+.rt-review-files p{font-size:12px;color:#597080}
+.rt-review-files [data-rt-review-filelist]{background:white;border:1px solid #dce5eb;padding:14px;margin-top:20px}
+.rt-review-files [data-rt-review-filelist] small{color:#657b8b;font-size:11px}
+.rt-review-files [data-rt-review-filelist]>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid #e4ebef;margin-top:10px;padding-top:12px;font-size:12px}
+.rt-review-files [data-rt-review-filelist]>div span{color:#697f8d}
+html.rt-watch .rt-check input{accent-color:#197c71;width:16px;height:16px;vertical-align:middle}

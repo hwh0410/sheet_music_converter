@@ -365,7 +365,7 @@ function updateTask({reset=true}={}){
  get('count').textContent='單元 '+(Object.keys(first).indexOf(t.chapter)+1)+' / 5';
  get('progress').textContent=(lesson+1)+' / '+lessons.length;
  all('chapter').forEach(b=>{if(b.dataset.rtChapter===t.chapter)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
- showAll=t.action==='measure'?true:showAll;get('showall').checked=showAll;
+ showAll=t.action==='measure'&&!reviewFlow?true:showAll;get('showall').checked=showAll;
  drawMeasures();renderHeader();drawScore();makeRoll();updateInspector();renderDraft();
  selectionStatus();
  get('diagnostics').textContent=diagnosed?'✓ 小節拍數與 MIDI 時間回讀檢查通過（示範）':'尚未重新檢查。';
@@ -398,6 +398,7 @@ const watchParams=new URLSearchParams(location.search);
 const watchMode=watchParams.get('watch')==='1';
 const watchChapter=['review','edit','advanced','save','export'].includes(watchParams.get('chapter'))?watchParams.get('chapter'):'review';
 const requestedDemo=watchParams.get('action');
+const reviewFlow=watchMode&&watchChapter==='review';
 const watchGroups={
  review:['review','showall','measure','zoom','refresh','help'],
  edit:['editstage','staff','select','drag-pitch','input-pitch','drag-start','input-start','drag-duration','input-duration','note-staff'],
@@ -580,6 +581,61 @@ function finishWatchScene(){
  resetMotionPath();
  scheduleTour(()=>{tourIndex++;runTourStep();},requestedDemo?1750:950);
 }
+function resetReviewView(){
+ get('app').classList.remove('rt-review-show-output');
+ get('review-output').hidden=true;get('review-filelist').hidden=true;
+ get('review-caption').hidden=true;get('review-back').hidden=true;
+}
+function reviewCaption(label,body,tone='neutral'){
+ const caption=get('review-caption');caption.hidden=false;caption.dataset.tone=tone;
+ get('review-label').textContent=label;get('review-text').textContent=body;
+ get('tour-status').textContent=label+'：'+body;
+}
+function reviewPoint(el,label){
+ root.querySelectorAll('.rt-active-target').forEach(e=>e.classList.remove('rt-active-target'));
+ el.classList.add('rt-active-target');pointAt(el,label);
+}
+function runReviewFlow(){
+ resetReviewView();lesson=0;applyTaskVisual(0);showAll=false;updateTask({reset:false});
+ get('review-back').hidden=false;get('task').textContent='辨識結果檢查';
+ root.querySelectorAll('.rt-active-target').forEach(e=>e.classList.remove('rt-active-target'));
+ reviewCaption('待確認 · 1／4','預設只列出有提示、需人工核對的小節。');
+ reviewPoint(get('showall'),'顯示全部小節（未勾選）');
+ scheduleTour(()=>{
+  showAll=true;get('showall').checked=true;drawMeasures();
+  reviewCaption('全部小節 · 4／4','勾選後列出全部四個小節；第 2 小節仍標示需確認。');
+  reviewPoint(get('showall'),'✓ 已勾選');
+  scheduleTour(()=>{
+   reviewCaption('情境 A｜確認無誤','不需要修改音符時，可直接取得 HOMR 已輸出的 MusicXML。','ok');
+   reviewPoint(get('review-back'),'返回譜表裁切');
+   scheduleTour(()=>{
+    get('app').classList.add('rt-review-show-output');get('review-output').hidden=false;
+    reviewCaption('情境 A｜取得輸出檔','左側「目前專案」會顯示輸出資料夾位置。','ok');
+    reviewPoint(get('review-folder'),'開啟輸出資料夾');
+    scheduleTour(()=>{
+     get('review-filelist').hidden=false;
+     reviewCaption('情境 A｜MusicXML 已完成','在 piano_score_output 找到 piano_only_merged.musicxml；也可直接下載。','ok');
+     reviewPoint(get('review-xml'),'或按「下載 MusicXML」');
+     scheduleTour(()=>{
+      reviewCaption('情境 B｜發現錯誤','若核對後仍需修正，重新開啟 Piano Roll，進入音符編輯。','warn');
+      reviewPoint(get('review-open'),'開啟 Piano Roll 預覽');
+      scheduleTour(()=>{
+       get('app').classList.remove('rt-review-show-output');get('review-output').hidden=true;
+       setWorkflow('review');get('review-back').hidden=false;
+       reviewCaption('情境 B｜進入音符編輯','選擇待確認的小節，再切換「2 音符編輯」。','warn');
+       reviewPoint(stageButton('edit'),'2 音符編輯');
+       scheduleTour(()=>{
+        setWorkflow('edit');
+        reviewCaption('下一章｜音符編輯','現在可用 Piano Roll 拖曳音符，或在右側輸入數值修正。','warn');
+        scheduleTour(runReviewFlow,2600);
+       },1350);
+      },1400);
+     },3400);
+    },1500);
+   },1500);
+  },2300);
+ },1700);
+}
 function animateWatchScene(scene){
  const action=scene.action;
  const drag={
@@ -718,6 +774,7 @@ function animateWatchScene(scene){
 }
 function runTourStep(){
  if(!tourActive)return;
+ if(reviewFlow){runReviewFlow();return;}
  if(tourIndex>=tourSequence.length){
   if(watchMode){tourIndex=0;runTourStep();return;}
   finishTour();return;
@@ -759,6 +816,7 @@ function startTour(){
  runTourStep();
 }
 function stop(){
+ if(reviewFlow)resetReviewView();
  cursorMotion?.cancel();
  resetMotionPath();
  get('pointer').classList.remove('rt-dragging');
