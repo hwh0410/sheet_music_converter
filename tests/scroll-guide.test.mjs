@@ -31,11 +31,11 @@ test('original simulation workstations remain unchanged',()=>{
  assert.match(rhythmJs,/drag-pitch/);
 });
 
-test('8 chapter headings and 18 action choices control a SINGLE original App frame',()=>{
+test('8 chapter headings and 16 action choices control a SINGLE original App frame',()=>{
  const x=setup();
  try{
   assert.equal(x.d.querySelectorAll('.sg-nav-chapter').length,8);
-  assert.equal(x.d.querySelectorAll('.sg-nav-action').length,18);
+  assert.equal(x.d.querySelectorAll('.sg-nav-action').length,16);
   assert.equal(x.d.querySelectorAll('#sg-navigation .sg-nav-group').length,8);
   assert.equal(x.d.querySelectorAll('iframe').length,1);
   assert.equal(x.d.querySelectorAll('.sg-native-card,.sg-feature,.sg-demo-window').length,0);
@@ -88,17 +88,17 @@ test('direct links to single operations load immediately without watching previo
  }finally{x.close()}
 });
 
-test('previous next controls navigate all 18 demos and keep boundary actions disabled',()=>{
+test('previous next controls navigate all 16 demos and keep boundary actions disabled',()=>{
  const x=setup();
  try{
   assert.equal(x.d.getElementById('sg-previous').disabled,true);
   x.d.getElementById('sg-next').click();
   assert.match(x.frame.src,/stage=2/);
-  x.d.querySelector('[data-lesson-key="demo-9-download"]').click();
+  x.d.querySelector('[data-lesson-key="demo-9-diagnostics"]').click();
   assert.equal(x.d.getElementById('sg-next').disabled,true);
-  assert.match(x.frame.src,/action=download/);
+  assert.match(x.frame.src,/action=diagnostics/);
   x.d.getElementById('sg-previous').click();
-  assert.match(x.frame.src,/action=generate/);
+  assert.match(x.frame.src,/action=meter/);
  }finally{x.close()}
 });
 
@@ -224,11 +224,13 @@ test('review flow shows unchecked one measure, checked four, output location and
 
 test('5-4 selects the versioned dropdown demo rather than a cached iframe',()=>{
  const x=setup('#demo-6-input-pitch');try{
-  const url=new URL(x.frame.src);assert.equal(url.searchParams.get('rev'),'2.12');assert.equal(url.searchParams.get('action'),'input-pitch');
+  const url=new URL(x.frame.src);assert.equal(url.searchParams.get('rev'),'2.13');assert.equal(url.searchParams.get('action'),'input-pitch');
   assert.match(x.d.getElementById('sg-current-detail').textContent,/下拉選單/);
  }finally{x.close()}
 });
 
 test('merged advanced batch link resolves to the combined marquee animation',()=>{const x=setup('#demo-7-bulk');try{assert.match(x.frame.src,/action=marquee/);assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden]) .sg-nav-action').length,4);}finally{x.close()}});
 
-test('chapter 7 is a single meter and direct commit animation; old links remain valid',()=>{for(const h of ['#unit-8','#demo-8-meter','#demo-8-preview','#demo-8-commit']){const x=setup(h);try{assert.match(x.frame.src,/chapter=save.*rev=2.12.*action=meter/);assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden]) .sg-nav-action').length,1);assert.equal(x.d.getElementById('sg-current-title').textContent,'修正拍號並儲存小節');}finally{x.close()}}});
+test('chapter 7 is a single meter and direct commit animation; old links remain valid',()=>{for(const h of ['#unit-8','#demo-8-meter','#demo-8-preview','#demo-8-commit']){const x=setup(h);try{assert.match(x.frame.src,/chapter=save.*rev=2.13.*action=meter/);assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden]) .sg-nav-action').length,1);assert.equal(x.d.getElementById('sg-current-title').textContent,'修正拍號並儲存小節');}finally{x.close()}}});
+
+test('chapter 8 is a single export flow and old generate/download links resolve to it',()=>{for(const h of ['#unit-9','#demo-9-diagnostics','#demo-9-generate','#demo-9-download']){const x=setup(h);try{assert.match(x.frame.src,/chapter=export.*rev=2.13.*action=diagnostics/);assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden]) .sg-nav-action').length,1);assert.equal(x.d.getElementById('sg-current-title').textContent,'驗證並下載 MusicXML');}finally{x.close()}}});

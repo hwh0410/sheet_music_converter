@@ -14,7 +14,7 @@ if(!new URLSearchParams(location.search).has('embed')&&!new URLSearchParams(loca
 <meta name="theme-color" content="#0b1826">
 <link rel="icon" type="image/webp" href="./assets/logo-square.webp">
 <link rel="stylesheet" href="./assets/site.css">
-<link rel="stylesheet" href="./assets/rhythm-tour.css?v=2.12">
+<link rel="stylesheet" href="./assets/rhythm-tour.css?v=2.13">
 </head>
 <body>
 <header class="site-header" id="rt-site-header"><div class="container header-inner">
@@ -108,9 +108,9 @@ if(!new URLSearchParams(location.search).has('embed')&&!new URLSearchParams(loca
 <div class="rt-inspector-status" data-rt-inspector-status aria-live="polite">選取音符後即可進行修改。</div>
 </div>
 <div class="rt-export-panel" data-rt-export-panel>
-<h3>MusicXML 匯出前診斷</h3>
+<div class="rt-export-heading"><h3>MusicXML 匯出前診斷</h3><button type="button" data-rt-action="diagnostics">重新檢查</button></div>
 <div data-rt-diagnostics>尚未重新檢查。</div>
-<div class="rt-field-actions"><button type="button" data-rt-action="diagnostics">重新檢查</button><button type="button" data-rt-action="generate">產生 MuseScore 驗證檔</button><button type="button" data-rt-action="download">下載驗證檔</button></div>
+<div class="rt-field-actions rt-export-actions"><button type="button" data-rt-action="generate">產生 MuseScore 驗證檔</button><button type="button" data-rt-action="download">下載驗證檔</button></div>
 <p data-rt-export-status>此處不會真的建立或下載檔案。</p>
 </div>
 <div class="rt-warning" data-rt-warning>提醒：掃描辨識的結果需要人工判斷。</div>
@@ -134,6 +134,6 @@ const tutorialParams=new URLSearchParams(location.search);
 if(tutorialParams.has('embed'))document.documentElement.classList.add('rt-embed');
 if(tutorialParams.get('watch')==='1')document.documentElement.classList.add('rt-watch');
 </script>
-<script defer src="./assets/tutorial-motion.js?v=2.12"></script>
-<script defer src="./assets/rhythm-tour.js?v=2.12"></script>
+<script defer src="./assets/tutorial-motion.js?v=2.13"></script>
+<script defer src="./assets/rhythm-tour.js?v=2.13"></script>
 </body></html>
