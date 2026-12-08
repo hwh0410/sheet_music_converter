@@ -62,7 +62,7 @@ test('watch animation draws explicit cursor path during first-right-hand-note pi
   assert.equal(x.d.querySelector('.rt-motion-layer').style.opacity,'1');
   assert.match(x.d.querySelector('[data-rt-pointer-label]').textContent,/拖曳軌跡/);
   assert.ok(x.tick(),'The drag should finish and commit the note change');
-  assert.equal(x.d.querySelector('[data-rt-pitch]').value,'E5');
+  assert.equal(x.d.querySelector('[data-rt-pitch]').value,'F5');
  }finally{x.close()}
 });
 
@@ -70,19 +70,22 @@ test('right-hand inspector demonstration visibly types then follows cursor to ap
  const x=setup();
  try{
   x.start();
-  assert.equal(x.advanceTo('右側輸入 E5'),true);
+  assert.equal(x.advanceTo('右側輸入 F5'),true);
   const field=x.d.querySelector('[data-rt-pitch]');
-  assert.equal(field.value,'');
-  assert.equal(field.classList.contains('rt-typing'),true);
-  assert.ok(x.tick(),'first character should be entered');
-  assert.equal(field.value,'E');
-  assert.ok(x.tick(),'second character should be entered');
   assert.equal(field.value,'E5');
+  assert.ok(x.tick(),'select old value');
+  assert.equal(field.classList.contains('rt-demo-selecting'),true);
+  assert.equal(field.selectionStart,0);assert.equal(field.selectionEnd,2);
+  assert.ok(x.tick(),'erase old value');assert.equal(field.value,'');
+  assert.ok(x.tick(),'first character should be entered');
+  assert.equal(field.value,'F');
+  assert.ok(x.tick(),'second character should be entered');
+  assert.equal(field.value,'F5');
   assert.ok(x.tick(),'next step should move cursor from input to apply button');
   assert.match(x.d.querySelector('[data-rt-pointer-label]').textContent,/套用音符修改/);
   assert.equal(x.d.querySelector('.rt-motion-layer').style.opacity,'1');
   assert.ok(x.tick(),'apply operation should commit the typed value');
-  assert.equal(x.d.querySelector('[data-rt-pitch]').value,'E5');
+  assert.equal(x.d.querySelector('[data-rt-pitch]').value,'F5');
  }finally{x.close()}
 });
 

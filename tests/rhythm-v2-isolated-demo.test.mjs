@@ -33,21 +33,21 @@ function setup(chapter,action){
  }
  return {win,d,jobs,tick,play,pause,close:()=>{jobs.clear();win.close()}};
 }
-test('pitch demonstration loops as only one scene, starting from D5 each cycle',()=>{
+test('pitch demonstration loops as only one scene, starting from E5 each cycle',()=>{
  const x=setup('edit','drag-pitch');
  try{
   x.play();
   const task=()=>x.d.querySelector('[data-rt-task]').textContent;
   assert.match(task(),/拖曳第一個右手音符/);
-  assert.equal(x.d.querySelector('[data-rt-pitch]').value,'D5');
+  assert.equal(x.d.querySelector('[data-rt-pitch]').value,'E5');
   assert.ok(x.tick(),'cursor travel to note');
   const note=x.d.querySelector('[data-rt-target="note-n1"]');
   assert.match(note.style.transform,/translate/);
   assert.ok(x.tick(),'release after drag');
-  assert.equal(x.d.querySelector('[data-rt-pitch]').value,'E5');
+  assert.equal(x.d.querySelector('[data-rt-pitch]').value,'F5');
   assert.ok(x.tick(),'hold on result');
   assert.match(task(),/拖曳第一個右手音符/);
-  assert.equal(x.d.querySelector('[data-rt-pitch]').value,'D5');
+  assert.equal(x.d.querySelector('[data-rt-pitch]').value,'E5');
   x.pause();assert.equal(x.jobs.size,0);
  }finally{x.close()}
 });
@@ -57,7 +57,10 @@ test('fraction input scene types 1/3 without demonstrating unrelated controls',(
   x.play();
   assert.match(x.d.querySelector('[data-rt-task]').textContent,/右側輸入起始拍 1\/3/);
   const input=x.d.querySelector('[data-rt-start]');
-  assert.equal(input.value,'');
+  assert.equal(input.value,'2');
+  assert.ok(x.tick(),'select old value');
+  assert.equal(input.selectionStart,0);assert.equal(input.selectionEnd,1);
+  assert.ok(x.tick(),'delete original value');assert.equal(input.value,'');
   for(let i=0;i<3;i++)assert.ok(x.tick());
   assert.equal(input.value,'1/3');
   assert.ok(x.tick(),'pointer should travel to apply');
@@ -103,6 +106,29 @@ test('each isolated export scene can autoplay and pause independently',()=>{
    assert.ok(x.tick(),'result remains for one beat');
    x.pause();
    assert.equal(x.jobs.size,0);
+  }finally{x.close()}
+ }
+});
+
+test('all three inspector demos select and clear the initial value before typing, and reset each loop',()=>{
+ for(const [action,field,old,value,id] of [['input-pitch','pitch','E5','F5','n1'],['input-start','start','2','1/3','n3'],['input-duration','duration','1','2/3','n4']]){
+  const x=setup('edit',action);try{
+   x.play();
+   const input=x.d.querySelector('[data-rt-'+field+']');
+   assert.equal(input.value,old);
+   assert.ok(x.tick());assert.equal(input.value,old);
+   assert.equal(input.selectionStart,0);assert.equal(input.selectionEnd,old.length);
+   assert.ok(x.tick());assert.equal(input.value,'');
+   for(let i=1;i<=value.length;i++){assert.ok(x.tick());assert.equal(input.value,value.slice(0,i));}
+   assert.ok(x.tick());assert.equal(input.value,value);
+   assert.ok(x.tick());assert.equal(input.value,value);
+   const note=x.d.querySelector('[data-rt-target="note-'+id+'"]');
+   assert.ok(note);
+   if(field==='pitch')assert.match(note.getAttribute('aria-label'),/^F5/);
+   if(field==='start')assert.ok(Math.abs(Number(note.getAttribute('x'))-(45+101/3))<.001);
+   if(field==='duration')assert.ok(Math.abs(Number(note.getAttribute('width'))-(101*2/3-5))<.001);
+   assert.ok(x.tick());assert.equal(input.value,old);
+   x.pause();assert.equal(x.jobs.size,0);assert.equal(input.classList.contains('rt-demo-selecting'),false);
   }finally{x.close()}
  }
 });

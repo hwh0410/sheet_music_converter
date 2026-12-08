@@ -438,6 +438,7 @@ const tourSteps=[
 const tourSequence=watchMode?tourSteps.filter(step=>
  watchGroups[watchChapter].includes(step.action) && (!requestedDemo || step.action===requestedDemo)
 ):tourSteps;
+const pitchWatch=action=>watchMode&&watchChapter==='edit'&&['drag-pitch','input-pitch'].includes(action);
 function performTourAction(action){
  const find=id=>notes.find(n=>n.id===id);
  function choose(id){selected=id;updateInspector();makeRoll();}
@@ -461,9 +462,9 @@ function performTourAction(action){
   get('staff').value='1';makeRoll();
  }
  else if(action==='select'){choose('n3');}
- else if(action==='drag-pitch'){choose('n1');change('n1',{pitch:76});}
+ else if(action==='drag-pitch'){choose('n1');change('n1',{pitch:pitchWatch(action)?77:76});}
  else if(action==='input-pitch'){
-  choose('n1');get('pitch').value='E5';doAction('apply',true);
+  choose('n1');get('pitch').value=pitchWatch(action)?'F5':'E5';doAction('apply',true);
  }
  else if(action==='drag-start'){choose('n3');change('n3',{start:2.5});}
  else if(action==='input-start'){
@@ -573,7 +574,7 @@ function drawDemoPath(start,end){
 function resetMotionPath(){
  get('app').style.removeProperty('--rt-motion-duration');
  if(motionLayer)motionLayer.style.opacity='0';
- root.querySelectorAll('.rt-typing').forEach(e=>e.classList.remove('rt-typing'));
+ root.querySelectorAll('.rt-typing,.rt-demo-selecting').forEach(e=>{e.classList.remove('rt-typing','rt-demo-selecting');if(e===document.activeElement)e.blur();});
 }
 function scheduleTour(fn,delay){clearTimeout(tourTimeout);tourTimeout=setTimeout(()=>{if(tourActive)fn();},delay);}
 function finishWatchScene(){
@@ -639,7 +640,7 @@ function runReviewFlow(){
 function animateWatchScene(scene){
  const action=scene.action;
  const drag={
-  'drag-pitch':{dx:0,dy:-2*6.5,id:'n1'},
+  'drag-pitch':{dx:0,dy:-6.5,id:'n1'},
   'drag-start':{dx:101*.5,dy:0,id:'n3'},
   'drag-duration':{dx:101*.5,dy:0,id:'n4',edge:true}
  }[action];
@@ -732,7 +733,7 @@ function animateWatchScene(scene){
   return;
  }
  const fields={
-  'input-pitch':{name:'pitch',value:'E5',id:'n1'},
+  'input-pitch':{name:'pitch',value:'F5',id:'n1'},
   'input-start':{name:'start',value:'1/3',id:'n3'},
   'input-duration':{name:'duration',value:'2/3',id:'n4'}
  };
@@ -742,25 +743,39 @@ function animateWatchScene(scene){
   const field=get(info.name),apply=$('apply');
   const start=demoTargetPoint(field),end=demoTargetPoint(apply);
   moveDemoCursor(start,'點擊右側欄位 · '+scene.label);
-  field.classList.add('rt-typing');
-  field.value='';
+  // Show the actual old value until the cursor has arrived. Select it,
+  // visibly erase it, then replace the whole value from an independent buffer.
+  const old=field.value;
   let letter=0;
   const typeNext=()=>{
    if(letter<info.value.length){
-    field.value+=info.value[letter++];
+    field.value=info.value.slice(0,++letter);
+    field.setSelectionRange(field.value.length,field.value.length);
     moveDemoCursor(start,'輸入數值：'+field.value);
     scheduleTour(typeNext,340);
    }else{
+    field.blur();
     drawDemoPath(start,end);
     moveDemoCursor(end,'點擊「套用音符修改」');
     scheduleTour(()=>{
-     performTourAction(action);
+     // Apply the value visibly entered, rather than silently rewriting it.
+     doAction('apply',true);
      moveDemoCursor(end,'✓ 已套用 '+info.value);
      finishWatchScene();
-    },1000);
+    },1150);
    }
   };
-  scheduleTour(typeNext,950);
+  scheduleTour(()=>{
+   field.classList.add('rt-typing','rt-demo-selecting');
+   field.focus({preventScroll:true});field.select();
+   moveDemoCursor(start,'全選原值：'+old);
+   scheduleTour(()=>{
+    field.value='';field.classList.remove('rt-demo-selecting');
+    field.setSelectionRange(0,0);
+    moveDemoCursor(start,'刪除原值');
+    scheduleTour(typeNext,550);
+   },650);
+  },1150);
   return;
  }
  const target=root.querySelector(scene.target);
@@ -779,10 +794,14 @@ function runTourStep(){
   if(watchMode){tourIndex=0;runTourStep();return;}
   finishTour();return;
  }
- const scene=tourSequence[tourIndex];
+ const originalScene=tourSequence[tourIndex];
+ const scene=pitchWatch(originalScene.action)?{...originalScene,label:originalScene.action==='drag-pitch'?'拖曳第一個右手音符 E5 → F5':'右側輸入 F5，再套用音高'}:originalScene;
  lesson=scene.lesson;
  applyTaskVisual(lesson);
+ if(pitchWatch(scene.action))notes.find(n=>n.id==='n1').pitch=76;
  updateTask({reset:false});
+ if(pitchWatch(scene.action))get('reference-note').textContent='模擬原圖：第 2 小節第一顆右手音符需從 E5 修正為 F5。';
+ else get('reference-note').textContent='模擬原圖：第 2 小節有一個音符應上移至 E5，並有音符時值需要確認。';
  get('task').textContent='完整功能巡覽 · '+scene.label;
  get('instruction').textContent='示範 '+(tourIndex+1)+' / '+tourSequence.length+'，動畫期間不會修改你原有的練習資料。';
  get('tour-status').textContent='示範 '+(tourIndex+1)+'／'+tourSequence.length+'：'+scene.label;
