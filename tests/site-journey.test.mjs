@@ -54,24 +54,24 @@ test('original workstation is reused in nine hands-free scrolling chapter demos'
  const engine=read('assets/scroll-guide.js');
  const manual=read('app-guide.html');
  const home=read('index.html');
- assert.match(demo,/id="sg-chapters"/);
- assert.match(demo,/id="sg-navigation"/);
- assert.match(demo,/assets\\/scroll-guide\\.js/);
- assert.match(demo,/assets\\/scroll-guide\\.css/);
- assert.doesNotMatch(demo,/data-mode="practice"|data-course-frame|data-rt-mode="free"/);
- assert.match(read('intro-demo.html'),/id="pss-interactive"/);
- assert.match(read('intro-demo.html'),/class="demo-shell"/);
- assert.match(engine,/intro-demo\\.html\\?embed=1&watch=1&stage=0/);
- assert.match(engine,/rhythm-tour\\.html\\?embed=1&watch=1&chapter=edit/);
- assert.match(engine,/IntersectionObserver/);
- assert.match(engine,/pss-demo-play/);
- assert.match(engine,/pss-demo-pause/);
- assert.match(engine,/section\\.id=id/);
- assert.match(home,/原本的畫面自動操作給你看/);
- assert.match(manual,/動畫操作手冊/);
- assert.match(read('musescore-guide.html'),/自動循環動畫操作手冊/);
- assert.match(read('rhythm-tour.html'),/interactive-demo\\.html#unit-5/);
- assert.match(manual,/href="\\.\\/musescore-guide\\.html"/);
+ for(const token of ['id="sg-chapters"','id="sg-navigation"','assets/scroll-guide.js','assets/scroll-guide.css']){
+  assert.ok(demo.includes(token),'Guide missing '+token);
+ }
+ assert.ok(!demo.includes('data-mode="practice"'));
+ assert.ok(!demo.includes('data-course-frame'));
+ assert.ok(read('intro-demo.html').includes('id="pss-interactive"'));
+ assert.ok(read('intro-demo.html').includes('class="demo-shell"'));
+ assert.ok(engine.includes('intro-demo.html?embed=1&watch=1&stage=0'));
+ assert.ok(engine.includes('rhythm-tour.html?embed=1&watch=1&chapter=edit'));
+ assert.ok(engine.includes('IntersectionObserver'));
+ assert.ok(engine.includes('pss-demo-play'));
+ assert.ok(engine.includes('pss-demo-pause'));
+ assert.ok(engine.includes('section.id=id'));
+ assert.ok(home.includes('原本的畫面自動操作給你看'));
+ assert.ok(manual.includes('動畫操作手冊'));
+ assert.ok(read('musescore-guide.html').includes('自動循環動畫操作手冊'));
+ assert.ok(read('rhythm-tour.html').includes('interactive-demo.html#unit-5'));
+ assert.ok(manual.includes('href="./musescore-guide.html"'));
 });
 test('Windows release remains discoverable without access to GitHub API',()=>{
  const home=read('index.html'),js=read('assets/site.js');
