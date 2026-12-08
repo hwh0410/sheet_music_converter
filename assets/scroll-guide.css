@@ -261,3 +261,5 @@ body{background:#f4f8fa;color:#17394a}
 .sg-complete{margin-top:25px}
 @media(max-width:1000px){.sg-layout.container{grid-template-columns:165px minmax(0,1fr);gap:12px}}
 @media(max-width:760px){.sg-layout.container{display:block;width:calc(100% - 20px)}.sg-rail-inner{position:relative;top:auto;border-right:0;max-height:none}.sg-hero{padding:17px 0}.sg-player-main{overscroll-behavior-x:contain}}
+
+.sg-speed{display:flex;align-items:center;gap:5px;font-size:12px;color:#386878}.sg-speed select{font:inherit;border:1px solid #cbdce2;border-radius:6px;background:white;padding:7px;color:#386878}

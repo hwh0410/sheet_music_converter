@@ -36,6 +36,7 @@
   const watchMode = new URLSearchParams(location.search).get('watch')==='1';
   const requestedStage = Number(new URLSearchParams(location.search).get('stage'));
   const initialStage = watchMode && Number.isInteger(requestedStage) && requestedStage>=0 && requestedStage<=3 ? requestedStage : 0;
+  let demoRate=1, cursorMotion=null;
   let stage = initialStage, beat = 0, mode = 'auto', playing = false, task = null, visible = true;
   const stages = [
     {
@@ -173,11 +174,12 @@
           const rect=target.getBoundingClientRect(),wr=shell.getBoundingClientRect();
           const x=Math.max(4,Math.min(wr.width-28,rect.left-wr.left+rect.width*.52));
           const y=Math.max(4,Math.min(wr.height-30,rect.top-wr.top+rect.height*.5+(key==='movecrop'?-16:22)));
+          cursorMotion?.move({x,y},{straight:true});
           cursor.style.transform='translate('+x+'px,'+y+'px)';
           if(key==='addcrop')cropDraw.classList.add('drawing');
           if(key==='movecrop')crop.style.top='78px';
           if(key==='resizecrop')crop.style.height='69px';
-        },950));
+        },950/demoRate));
       }
     }
     current.textContent = (stage+1) + '／9';
@@ -190,12 +192,13 @@
     if (!a.width || !a.height) return;
     const x=Math.max(4,Math.min(b.width-28,a.left-b.left+a.width*.54));
     const y=Math.max(4,Math.min(b.height-30,a.top-b.top+a.height*.45));
-    cursor.style.transform='translate('+x+'px,'+y+'px)';
+    if(watchMode&&window.pssCreateCursorMotion){cursorMotion??=window.pssCreateCursorMotion(cursor,tooltip,shell);cursorMotion.move({x,y},{rate:demoRate});}
+    else cursor.style.transform='translate('+x+'px,'+y+'px)';
     let tx=Math.max(8,Math.min(b.width-198,x+24));
     let ty=Math.max(8,Math.min(b.height-79,y+35));
     tooltip.style.left=tx+'px';tooltip.style.top=ty+'px';tooltip.textContent=message;
   }
-  function stop() { playing=false;clearTimeout(task);task=null;autoButton.textContent='▶ 播放循環';autoButton.setAttribute('aria-pressed','false');}
+  function stop() { cursorMotion?.cancel();guideTimers.forEach(clearTimeout);guideTimers=[];playing=false;clearTimeout(task);task=null;autoButton.textContent='▶ 播放循環';autoButton.setAttribute('aria-pressed','false');}
   function next(){
     if (beat < stages[stage].beats.length - 1) beat++;
     else if(watchMode){beat=0;}
@@ -221,7 +224,7 @@
       cursor.classList.add('clicking');
       next();
       schedule();
-    },2400);
+    },2400/demoRate);
   }
   function play(){
     mode='auto';setModeButtons();
@@ -327,7 +330,7 @@
   if(watchMode){
     window.addEventListener('message',event=>{
       if(event.origin!==location.origin || event.source!==window.parent)return;
-      if(event.data?.type==='pss-demo-play'){if(!playing)play();}
+      if(event.data?.type==='pss-demo-play'){if(!playing){demoRate=[.5,1,1.5,2].includes(event.data.rate)?event.data.rate:1;play();}}
       if(event.data?.type==='pss-demo-pause'){stop();}
     });
     if(window.parent!==window)window.parent.postMessage({type:'pss-demo-ready'},location.origin);

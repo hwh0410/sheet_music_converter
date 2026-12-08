@@ -78,7 +78,9 @@
  });
  const groups=[];
  let selected=-1;
- let ready=false,playing=false,pendingSrc='';
+ let ready=false,playing=false,pendingSrc='',manualPause=false,rate=1;
+ const pauseButton=document.getElementById('sg-pause'),speed=document.getElementById('sg-speed');
+ function syncPause(){if(pauseButton){pauseButton.textContent=manualPause?'繼續播放':'暫停';pauseButton.setAttribute('aria-pressed',String(manualPause));}}
  function choose(index,{updateHash=true,scrollToPlayer=false}={}){
    if(!Number.isInteger(index)||index<0||index>=lessons.length)return;
    const lesson=lessons[index];
@@ -119,10 +121,10 @@
    }
  }
  function startIfReady(){
-   if(!ready||document.hidden||!frame.contentWindow||playing)return;
+   if(!ready||document.hidden||manualPause||!frame.contentWindow||playing)return;
    playing=true;
    frameStatus.textContent='↻ 正在自動循環示範 · 無需點擊畫面';
-   frame.contentWindow.postMessage({type:'pss-demo-play'},location.origin);
+   frame.contentWindow.postMessage({type:'pss-demo-play',rate},location.origin);
  }
  function pause(){
    if(!playing)return;
@@ -167,9 +169,11 @@
  previous.addEventListener('click',()=>choose(selected-1,{scrollToPlayer:true}));
  next.addEventListener('click',()=>choose(selected+1,{scrollToPlayer:true}));
  const replay=document.getElementById('sg-replay');
+ pauseButton?.addEventListener('click',()=>{manualPause=!manualPause;syncPause();if(manualPause){pause();frameStatus.textContent='已暫停';}else startIfReady();});
+ speed?.addEventListener('change',()=>{rate=Number(speed.value);if(![.5,1,1.5,2].includes(rate))rate=1;pause();startIfReady();});
  replay?.addEventListener('click',()=>{
    if(selected<0)return;
-   pause();ready=false;playing=false;
+   manualPause=false;syncPause();pause();ready=false;playing=false;
    frameStatus.textContent='正在重新播放…';
    // Reset the iframe to ensure intro and Piano Roll both begin at frame 0.
    frame.removeAttribute('src');
