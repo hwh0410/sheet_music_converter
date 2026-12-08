@@ -51,22 +51,22 @@ test('pitch demonstration loops as only one scene, starting from E5 each cycle',
   x.pause();assert.equal(x.jobs.size,0);
  }finally{x.close()}
 });
-test('fraction input scene types 1/3 without demonstrating unrelated controls',()=>{
+test('start input scene types 1 without demonstrating unrelated controls',()=>{
  const x=setup('edit','input-start');
  try{
   x.play();
-  assert.match(x.d.querySelector('[data-rt-task]').textContent,/右側輸入起始拍 1\/3/);
+  assert.match(x.d.querySelector('[data-rt-task]').textContent,/右側輸入起始拍 1/);
   const input=x.d.querySelector('[data-rt-start]');
   assert.equal(input.value,'2');
   assert.ok(x.tick(),'select old value');
   assert.equal(input.selectionStart,0);assert.equal(input.selectionEnd,1);
   assert.ok(x.tick(),'delete original value');assert.equal(input.value,'');
-  for(let i=0;i<3;i++)assert.ok(x.tick());
-  assert.equal(input.value,'1/3');
+  assert.ok(x.tick());
+  assert.equal(input.value,'1');
   assert.ok(x.tick(),'pointer should travel to apply');
   assert.match(x.d.querySelector('[data-rt-pointer-label]').textContent,/套用音符修改/);
   assert.ok(x.tick(),'apply fraction');
-  assert.equal(input.value,'1/3');
+  assert.equal(input.value,'1');
   x.pause();assert.equal(x.jobs.size,0);
  }finally{x.close()}
 });
@@ -78,22 +78,47 @@ test('marquee scene shows a growing rectangle and selects two notes',()=>{
   const roll=x.d.querySelector('[data-rt-roll]');
   assert.ok(roll.querySelector('rect[width="0"][height="0"]'),'rectangle starts at mouse-down point');
   x.tick();
-  assert.ok(roll.querySelector('rect[width="198"][height="82"]'),'box expands as pointer moves');
+  assert.ok(roll.querySelector('rect[width="207"][height="82"]'),'box expands as pointer moves');
   x.tick();
   assert.match(x.d.querySelector('[data-rt-marquee-status]').textContent,/2 個音符/);
   x.pause();
  }finally{x.close()}
 });
-test('batch operation visibly enters a signed fraction and moves two notes',()=>{
- const x=setup('advanced','bulk');
- try{
-  x.play();
-  const bulk=x.d.querySelector('[data-rt-bulk-start]');
-  for(let i=0;i<5;i++)assert.ok(x.tick());
-  assert.equal(bulk.value,'+1/3');
-  assert.ok(x.tick(),'bulk apply occurs after the input-to-button animation');
-  assert.match(x.d.querySelector('[data-rt-feedback]').textContent,/批次修改完成/);
-  x.pause();
+test('combined marquee and bulk demo changes position then duration without moving again',()=>{
+ const x=setup('advanced','bulk');try{
+  x.play();const q=s=>x.d.querySelector('[data-rt-'+s+']');
+  const geom=id=>{const n=x.d.querySelector('[data-rt-target="note-'+id+'"]');return [Number(n.getAttribute('x')),Number(n.getAttribute('width'))];};
+  const original=geom('n1'),original2=geom('n2'),other=geom('n3');
+  let pos=false,dur=false;
+  for(let i=0;i<75;i++){
+   assert.ok(x.tick());
+   if(q('hint').textContent.includes('一起向右移動半拍')){
+    assert.deepEqual(geom('n1'),[original[0]+50.5,original[1]]);
+    assert.deepEqual(geom('n2'),[original2[0]+50.5,original2[1]]);pos=true;
+   }
+   if(q('hint').textContent.includes('同時延長半拍')){
+    assert.deepEqual(geom('n1'),[original[0]+50.5,original[1]+50.5]);
+    assert.deepEqual(geom('n2'),[original2[0]+50.5,original2[1]+50.5]);
+    assert.deepEqual(geom('n3'),other);dur=true;break;
+   }
+  }
+  assert.ok(pos&&dur);x.pause();assert.equal(x.jobs.size,0);
+ }finally{x.close()}
+});
+test('add scene duplicates selected note, drags it, then double clicks a target',()=>{
+ const x=setup('advanced','add');try{
+  x.play();const note=id=>x.d.querySelector('[data-rt-target="note-'+id+'"]');
+  const count=()=>x.d.querySelectorAll('[data-rt-roll] .rt-note').length;
+  assert.equal(count(),6);let duplicate=false,moved=false,added=false;
+  for(let i=0;i<45;i++){
+   assert.ok(x.tick());
+   if(note('n7')&&note('n7').getAttribute('x')===note('n1').getAttribute('x')){
+    assert.equal(note('n7').getAttribute('aria-label'),note('n1').getAttribute('aria-label'));duplicate=true;
+   }
+   if(note('n7')&&Number(note('n7').getAttribute('x'))===348)moved=true;
+   if(note('n8')){assert.equal(count(),8);assert.match(note('n8').getAttribute('aria-label'),/^G5/);added=true;break;}
+  }
+  assert.ok(duplicate&&moved&&added);x.pause();assert.equal(x.jobs.size,0);
  }finally{x.close()}
 });
 test('each isolated export scene can autoplay and pause independently',()=>{
@@ -111,7 +136,7 @@ test('each isolated export scene can autoplay and pause independently',()=>{
 });
 
 test('both timing inputs select and clear the initial value before typing, and reset each loop',()=>{
- for(const [action,field,old,value,id] of [['input-start','start','2','1/3','n3'],['input-duration','duration','1','2/3','n4']]){
+ for(const [action,field,old,value,id] of [['input-start','start','2','1','n3'],['input-duration','duration','1','2/3','n4']]){
   const x=setup('edit',action);try{
    x.play();
    const input=x.d.querySelector('[data-rt-'+field+']');
@@ -125,10 +150,10 @@ test('both timing inputs select and clear the initial value before typing, and r
    const note=x.d.querySelector('[data-rt-target="note-'+id+'"]');
    assert.ok(note);
    if(field==='pitch')assert.match(note.getAttribute('aria-label'),/^F5/);
-   if(field==='start')assert.ok(Math.abs(Number(note.getAttribute('x'))-(45+101/3))<.001);
+   if(field==='start')assert.ok(Math.abs(Number(note.getAttribute('x'))-(45+101))<.001);
    if(field==='duration'){
     assert.ok(Math.abs(Number(note.getAttribute('width'))-(101*2/3-5))<.001);
-    assert.equal(x.d.querySelector('[data-rt-start]').value,'2+1/2','untouched mixed fraction survives apply');
+    assert.equal(x.d.querySelector('[data-rt-start]').value,'2.5','untouched decimal survives apply');
     assert.ok(Math.abs(Number(note.getAttribute('x'))-(45+101*2.5))<.001);
    }
    assert.equal(x.d.querySelector('[data-rt-feedback]').classList.contains('is-error'),false);

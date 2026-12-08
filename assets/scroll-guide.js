@@ -20,14 +20,13 @@
    {action:'drag-start',title:'拖曳修改起始拍',detail:'水平拖曳音符，讓起始時間向右移動半拍。'},
    {action:'drag-duration',title:'拖曳修改音符時值',detail:'抓住右邊界，將長度從 1 拍延長至 1.5 拍。'},
    {action:'input-pitch',title:'右側欄位修改音高',detail:'從音名下拉選單將 E 改為 F，保留還原記號與八度 5，再點選「套用音符修改」。'},
-   {action:'input-start',title:'右側欄位輸入起始拍',detail:'全選並刪除原起始拍，輸入 1/3 拍，再套用到音符。'},
+   {action:'input-start',title:'右側欄位輸入起始拍',detail:'全選並刪除原起始拍，輸入 1 拍（原值 2），再套用到音符。'},
    {action:'input-duration',title:'右側欄位輸入時值',detail:'全選並刪除原時值，輸入 2/3 拍並套用，對照 Piano Roll 結果。'}
   ],
   advanced:[
-   {action:'add',title:'新增漏掉的音符',detail:'選擇空白位置建立 MIDI 音符草稿。'},
+   {action:'add',title:'新增漏掉的音符',detail:'示範選取既有音符後新增相同音符、拖曳定位，以及更方便的直接雙擊新增。'},
    {action:'delete',title:'刪除多餘的音符',detail:'選取要移除的音符，按刪除音符。'},
-   {action:'marquee',title:'滑鼠框選多個音符',detail:'滑鼠從空白處拖出藍色選取框，框住兩個音符。'},
-   {action:'bulk',title:'批次調整起始拍',detail:'選取兩個音符後，在右側輸入 +1/3 一起移動。'},
+   {action:'marquee',title:'框選與批次調整音符',detail:'從空白處框選兩個音符，批次移動起始拍，再將位置變化歸零並批次延長時值。'},
    {action:'tie',title:'Tie 合併同音音符',detail:'選取適合的相鄰同音音符，執行合併。'}
   ],
   save:[
@@ -52,7 +51,7 @@
  const previous=document.getElementById('sg-previous');
  const next=document.getElementById('sg-next');
  if(!host||!nav||!frame||!title||!detail||!previous||!next)return;
- // One live original App preview at a time. Never preload 21 whole workstations.
+ // One live original App preview at a time. Never preload 20 whole workstations.
  const lessons=chapters.flatMap((chapter,chapterIndex)=>{
    const chapterUrl=new URL(chapter.url,location.href);
    const group=chapterUrl.searchParams.get('chapter');
@@ -61,7 +60,7 @@
    }];
    return scenes.map((scene,sceneIndex)=>{
      const url=new URL(chapter.url,location.href);
-     if(scene.action==='input-pitch')url.searchParams.set('rev','2.10');
+     if(group==='edit'||group==='advanced')url.searchParams.set('rev','2.11');
      if(scene.action)url.searchParams.set('action',scene.action);
      return {
        chapterIndex,sceneIndex,chapter:chapter.title,action:scene.action,
@@ -205,7 +204,7 @@
    }else startIfReady();
  });
  window.addEventListener('hashchange',()=>{
-   const hash=decodeURIComponent(location.hash.slice(1)).replace(/^demo-5-(showall|measure|zoom)$/,'unit-5');
+   const hash=decodeURIComponent(location.hash.slice(1)).replace(/^demo-5-(showall|measure|zoom)$/,'unit-5').replace(/^demo-7-bulk$/,'demo-7-marquee');
    if(!hash)return;
    const chapterMatch=/^unit-([1-9])$/.exec(hash);
    const matching=chapterMatch
@@ -214,7 +213,7 @@
    if(matching>=0)choose(matching,{updateHash:false});
  });
  function fromLocation(){
-   const hash=decodeURIComponent(location.hash.slice(1)).replace(/^demo-5-(showall|measure|zoom)$/,'unit-5');
+   const hash=decodeURIComponent(location.hash.slice(1)).replace(/^demo-5-(showall|measure|zoom)$/,'unit-5').replace(/^demo-7-bulk$/,'demo-7-marquee');
    const match=/^unit-([1-9])$/.exec(hash);
    if(match)return lessons.findIndex(l=>unitNumber(l.chapterIndex)===(Number(match[1])===2?1:Number(match[1])));
    return lessons.findIndex(l=>l.key===hash);
