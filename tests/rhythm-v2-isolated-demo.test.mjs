@@ -121,16 +121,24 @@ test('add scene duplicates selected note, drags it, then double clicks a target'
   assert.ok(duplicate&&moved&&added);x.pause();assert.equal(x.jobs.size,0);
  }finally{x.close()}
 });
-test('each isolated export scene can autoplay and pause independently',()=>{
+test('combined export follows diagnostics, generation and download, then resets',()=>{
  for(const action of ['diagnostics','generate','download']){
-  const x=setup('export',action);
-  try{
-   x.play();
-   assert.match(x.d.querySelector('[data-rt-task]').textContent,/完整功能巡覽/);
-   assert.ok(x.tick(),'one action executes');
-   assert.ok(x.tick(),'result remains for one beat');
-   x.pause();
-   assert.equal(x.jobs.size,0);
+  const x=setup('export',action);try{
+   x.play();const q=s=>x.d.querySelector('[data-rt-'+s+']'),a=s=>x.d.querySelector('[data-rt-action="'+s+'"]');
+   assert.match(q('task').textContent,/驗證並下載 MusicXML/);
+   assert.equal(q('measures').children.length,4);assert.match(q('draft').textContent,/已正式寫入/);
+   assert.equal(a('download').hidden,true);assert.match(q('diagnostics').textContent,/尚未/);
+   let checked=false,working=false,ready=false,done=false;
+   for(let i=0;i<30;i++){
+    assert.ok(x.tick());
+    if(q('diagnostics').textContent.includes('0 項錯誤'))checked=true;
+    if(a('generate').disabled){assert.ok(checked);assert.equal(a('download').hidden,true);working=true;}
+    if(!a('download').hidden){assert.ok(checked&&working);assert.equal(a('generate').disabled,false);ready=true;}
+    if(q('hint').textContent.includes('匯出完成')){assert.ok(ready);assert.match(q('export-status').textContent,/不會真的下載/);done=true;break;}
+   }
+   assert.ok(checked&&working&&ready&&done);x.tick();x.tick();
+   assert.equal(a('download').hidden,true);assert.match(q('diagnostics').textContent,/尚未/);
+   x.pause();assert.equal(x.jobs.size,0);assert.equal(a('download').hidden,true);
   }finally{x.close()}
  }
 });

@@ -199,3 +199,9 @@ html.rt-watch .rt-pointer.rt-demo-click::after{content:'';position:absolute;left
 /* Keep overflow notes fixed; only the expected bar boundary travels. */
 html.rt-watch [data-rt-meter-boundary]{transition:transform 850ms cubic-bezier(.42,0,.58,1)}
 html.rt-watch [data-rt-meter-overflow]{transition:x 850ms cubic-bezier(.42,0,.58,1),width 850ms cubic-bezier(.42,0,.58,1)}
+
+/* Export follows the App: diagnosis, generate, then newly available download. */
+.rt-export-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.rt-export-heading h3{margin:0}
+.rt-export-actions button[data-rt-action=download]{background:transparent;color:#265d9a;border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+.rt-export-actions button[data-rt-action=download][hidden]{display:none!important}

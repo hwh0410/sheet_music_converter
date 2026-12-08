@@ -33,9 +33,7 @@
    {action:'meter',title:'修正拍號並儲存小節',detail:'將誤判的 3/4 修正為 4/4，儲存拍號、延伸小節範圍，再直接確定儲存小節。'}
   ],
   export:[
-   {action:'diagnostics',title:'匯出前診斷',detail:'重新檢查整份樂譜的節奏與草稿狀態。'},
-   {action:'generate',title:'產生驗證檔',detail:'產生供 MuseScore 開啟的 MusicXML。'},
-   {action:'download',title:'下載 MusicXML',detail:'展示驗證檔完成與下載步驟，不實際下載。'}
+   {action:'diagnostics',title:'驗證並下載 MusicXML',detail:'確認所有小節已儲存，執行匯出前診斷；通過後產生 MuseScore 驗證檔，下載並開啟確認。'}
   ]
  };
 
@@ -49,7 +47,7 @@
  const previous=document.getElementById('sg-previous');
  const next=document.getElementById('sg-next');
  if(!host||!nav||!frame||!title||!detail||!previous||!next)return;
- // One live original App preview at a time. Never preload 18 whole workstations.
+ // One live original App preview at a time. Never preload 16 whole workstations.
  const lessons=chapters.flatMap((chapter,chapterIndex)=>{
    const chapterUrl=new URL(chapter.url,location.href);
    const group=chapterUrl.searchParams.get('chapter');
@@ -58,7 +56,7 @@
    }];
    return scenes.map((scene,sceneIndex)=>{
      const url=new URL(chapter.url,location.href);
-     if(group==='edit'||group==='advanced'||group==='save')url.searchParams.set('rev','2.12');
+     if(group==='edit'||group==='advanced'||group==='save'||group==='export')url.searchParams.set('rev','2.13');
      if(scene.action)url.searchParams.set('action',scene.action);
      return {
        chapterIndex,sceneIndex,chapter:chapter.title,action:scene.action,
@@ -202,7 +200,7 @@
    }else startIfReady();
  });
  window.addEventListener('hashchange',()=>{
-   const hash=decodeURIComponent(location.hash.slice(1)).replace(/^demo-5-(showall|measure|zoom)$/,'unit-5').replace(/^demo-7-bulk$/,'demo-7-marquee').replace(/^demo-8-(preview|commit)$/,'demo-8-meter');
+   const hash=decodeURIComponent(location.hash.slice(1)).replace(/^demo-5-(showall|measure|zoom)$/,'unit-5').replace(/^demo-7-bulk$/,'demo-7-marquee').replace(/^demo-8-(preview|commit)$/,'demo-8-meter').replace(/^demo-9-(generate|download)$/,'demo-9-diagnostics');
    if(!hash)return;
    const chapterMatch=/^unit-([1-9])$/.exec(hash);
    const matching=chapterMatch
@@ -211,7 +209,7 @@
    if(matching>=0)choose(matching,{updateHash:false});
  });
  function fromLocation(){
-   const hash=decodeURIComponent(location.hash.slice(1)).replace(/^demo-5-(showall|measure|zoom)$/,'unit-5').replace(/^demo-7-bulk$/,'demo-7-marquee').replace(/^demo-8-(preview|commit)$/,'demo-8-meter');
+   const hash=decodeURIComponent(location.hash.slice(1)).replace(/^demo-5-(showall|measure|zoom)$/,'unit-5').replace(/^demo-7-bulk$/,'demo-7-marquee').replace(/^demo-8-(preview|commit)$/,'demo-8-meter').replace(/^demo-9-(generate|download)$/,'demo-9-diagnostics');
    const match=/^unit-([1-9])$/.exec(hash);
    if(match)return lessons.findIndex(l=>unitNumber(l.chapterIndex)===(Number(match[1])===2?1:Number(match[1])));
    return lessons.findIndex(l=>l.key===hash);

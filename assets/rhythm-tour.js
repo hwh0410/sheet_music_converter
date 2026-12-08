@@ -114,7 +114,7 @@ function drawMeasures(){
  const target=get('measures');target.replaceChildren();
  (showAll?[1,2,3,4]:[2]).forEach(num=>{
   const b=document.createElement('button');b.type='button';b.dataset.measure=num;b.dataset.rtTarget='measure-'+num;
-  b.className=num===2?'':'healthy';b.setAttribute('aria-current',String(num===selectedMeasure));
+  b.className=num===2&&!exportFlow?'':'healthy';b.setAttribute('aria-current',String(num===selectedMeasure));
   const strong=document.createElement('strong');strong.textContent='第 '+num+' 小節';
   const badge=document.createElement('small');badge.textContent=num===2 && !committed?'1 項需確認':'未發現異常';
   const desc=document.createElement('span');desc.textContent=(saveFlow&&num===2?savedMeter+'/4':'4/4')+' · 4 拍';desc.style.fontSize='10px';
@@ -393,6 +393,12 @@ function applyTaskVisual(i){
  if(i>=11){committed=true;previewed=true;draft=false;}
  if(i>=12)diagnosed=true;
  if(i>=13)generated=true;
+ if(exportFlow){
+  // All edits have already been saved; the final export is not yet generated.
+  notes=cloneNotes();notes[0].pitch=77;
+  notes.slice(0,4).forEach((n,k)=>{n.start=k;n.dur=1;});
+  selected='n1';chosen.clear();draft=false;previewed=false;committed=true;diagnosed=false;generated=false;completed=false;showAll=true;
+ }
  if(saveFlow){
   // A complete four-beat source measure; only the recognized meter is wrong.
   notes.slice(0,4).forEach((n,k)=>{n.start=k;n.dur=1;});
@@ -418,6 +424,7 @@ function updateTask({reset=true}={}){
  selectionStatus();
  get('diagnostics').textContent=diagnosed?'✓ 小節拍數與 MIDI 時間回讀檢查通過（示範）':'尚未重新檢查。';
  get('export-status').textContent=generated?'✓ 已產生 MuseScore 驗證檔（僅示範，不會真的下載）':'此處不會真的建立或下載檔案。';
+ if(exportFlow){$('download').hidden=!generated;$('generate').disabled=false;get('export-status').textContent=generated?'已通過音符時間回讀驗證，請下載並使用 MuseScore 開啟確認。':'所有小節修改已儲存；請執行匯出前檢查。';}
  get('play').textContent=running?'Ⅱ 暫停示範':'▶ 重看這個任務';
  root.querySelectorAll('.rt-active-target').forEach(el=>el.classList.remove('rt-active-target'));
  const target=root.querySelector('[data-rt-target="'+t.target+'"]')||
@@ -446,14 +453,15 @@ const watchParams=new URLSearchParams(location.search);
 const watchMode=watchParams.get('watch')==='1';
 const watchChapter=['review','edit','advanced','save','export'].includes(watchParams.get('chapter'))?watchParams.get('chapter'):'review';
 const saveFlow=watchMode&&watchChapter==='save';
-const requestedDemo=saveFlow?'meter':watchMode&&watchChapter==='advanced'&&watchParams.get('action')==='bulk'?'marquee':watchParams.get('action');
+const exportFlow=watchMode&&watchChapter==='export';
+const requestedDemo=exportFlow?'diagnostics':saveFlow?'meter':watchMode&&watchChapter==='advanced'&&watchParams.get('action')==='bulk'?'marquee':watchParams.get('action');
 const reviewFlow=watchMode&&watchChapter==='review';
 const watchGroups={
  review:['review','showall','measure','zoom','refresh','help'],
  edit:['editstage','staff','select','drag-pitch','input-pitch','drag-start','input-start','drag-duration','input-duration','note-staff'],
  advanced:['add','delete','marquee','tie'],
  save:['meter'],
- export:['diagnostics','generate','download']
+ export:['diagnostics']
 };
 const tourSteps=[
  {lesson:0,action:'review',target:'[data-rt-stage="review"]',label:'查看辨識檢查階段'},
@@ -799,8 +807,38 @@ function animateMeterSave(){
   }),1200);
  }),1600);
 }
+function animateExportFlow(){
+ const diagnose=$('diagnostics'),generate=$('generate'),download=$('download');
+ const status=get('export-status'),result=get('diagnostics'),hint=get('hint');
+ root.querySelectorAll('.rt-active-target').forEach(e=>e.classList.remove('rt-active-target'));
+ hint.textContent='步驟 1｜確認所有小節已儲存，執行匯出前診斷';
+ scheduleTour(()=>watchClick(demoTargetPoint(diagnose),'重新檢查',()=>{
+  result.textContent='正在檢查整份樂譜…';
+  scheduleTour(()=>{
+   doAction('diagnostics',true);
+   result.textContent='匯出檢查：0 項錯誤、0 項提醒；影響 0 小節';
+   status.textContent='匯出前診斷通過。若有錯誤，請先返回對應小節修正。';
+   hint.textContent='步驟 2｜檢查通過，產生 MuseScore 驗證檔';
+   scheduleTour(()=>watchClick(demoTargetPoint(generate),'產生 MuseScore 驗證檔',()=>{
+    generate.disabled=true;status.textContent='正在驗證 MIDI 時間並產生 MusicXML…';
+    scheduleTour(()=>{
+     doAction('generate',true);generate.disabled=false;download.hidden=!generated;
+     status.textContent='已通過音符時間回讀驗證，請下載並使用 MuseScore 開啟確認。';
+     hint.textContent='步驟 3｜驗證檔已產生，下載連結出現';
+     scheduleTour(()=>watchClick(demoTargetPoint(download),'下載驗證檔',()=>{
+      doAction('download',true);
+      hint.textContent='匯出完成｜使用 MuseScore 開啟 MusicXML，確認最終樂譜';
+      status.textContent='示範完成：正式 App 會下載 MusicXML 驗證檔；本動畫不會真的下載。';
+      scheduleTour(finishWatchScene,2400);
+     }),1800);
+    },1400);
+   }),1600);
+  },900);
+ }),1200);
+}
 function animateWatchScene(scene){
  const action=scene.action;
+ if(exportFlow&&action==='diagnostics'){animateExportFlow();return;}
  if(saveFlow&&action==='meter'){animateMeterSave();return;}
  if(action==='add'){animateAddMethods();return;}
  const drag={
@@ -996,8 +1034,8 @@ function runTourStep(){
  if(watchMode){get('bulk-start').value='0';get('bulk-duration').value='0';get('replace-notations').checked=false;}
  updateTask({reset:false});
  if(pitchWatch(scene.action))get('reference-note').textContent='模擬原圖：第 2 小節第一顆右手音符需從 E5 修正為 F5。';
- else get('reference-note').textContent=saveFlow?'原譜：4/4 拍；辨識結果誤判為 3/4 拍。':'模擬原圖：第 2 小節有一個音符應上移至 E5，並有音符時值需要確認。';
- get('task').textContent=saveFlow?'修正拍號並儲存小節':'完整功能巡覽 · '+scene.label;
+ else get('reference-note').textContent=exportFlow?'所有小節已完成核對與儲存；接著進行整份樂譜驗證。':saveFlow?'原譜：4/4 拍；辨識結果誤判為 3/4 拍。':'模擬原圖：第 2 小節有一個音符應上移至 E5，並有音符時值需要確認。';
+ get('task').textContent=exportFlow?'驗證並下載 MusicXML':saveFlow?'修正拍號並儲存小節':'完整功能巡覽 · '+scene.label;
  get('instruction').textContent='示範 '+(tourIndex+1)+' / '+tourSequence.length+'，動畫期間不會修改你原有的練習資料。';
  get('tour-status').textContent='示範 '+(tourIndex+1)+'／'+tourSequence.length+'：'+scene.label;
  root.querySelectorAll('.rt-active-target').forEach(el=>el.classList.remove('rt-active-target'));
@@ -1219,6 +1257,7 @@ if(watchMode){
  const tie=$('tie');tie.textContent='Tie 向後合併（T）';get('note-actions').append(tie);
  lesson=first[watchChapter];setMode('guided');updateTask();
  if(saveFlow){get('reference-note').textContent='原譜：4/4 拍；辨識結果誤判為 3/4 拍。';get('hint').textContent='偵測拍號：3/4 · 預期 3 拍，音符延伸至第 4 拍';}
+ if(exportFlow){get('reference-note').textContent='所有小節已完成核對與儲存；接著進行整份樂譜驗證。';get('hint').textContent='步驟 1｜確認所有小節已儲存，執行匯出前診斷';}
  if(pitchWatch(requestedDemo)){
   notes.find(n=>n.id==='n1').pitch=76;makeRoll();updateInspector();
   get('reference-note').textContent='模擬原圖：第 2 小節第一顆右手音符需從 E5 修正為 F5。';
