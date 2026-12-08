@@ -24,7 +24,7 @@ test('all internal links, CSS/JS assets and fragment anchors resolve',()=>{
    if(u.hash){
     const target=decodeURIComponent(u.hash.slice(1));
     const html=read(file);
-    const dynamicChapter=(file==='interactive-demo.html' && /^unit-[1-9]$/.test(target) && read('assets/scroll-guide.js').includes("group.id='unit-'+(chapterIndex+1)"));
+    const dynamicChapter=(file==='interactive-demo.html' && /^unit-[1-9]$/.test(target) && read('assets/scroll-guide.js').includes("group.id='unit-'+unitNumber(chapterIndex)"));
     assert.ok(html.includes('id="'+target+'"')||html.includes("id='"+target+"'")||dynamicChapter,`${page}: missing fragment: ${raw}`);
    }
   }
@@ -71,11 +71,11 @@ test('single original workstation and nested action navigation replace 24 stacke
  assert.ok(engine.includes('frame.removeAttribute(\'src\')'));
  assert.ok(engine.includes('pss-demo-play'));
  assert.ok(engine.includes('pss-demo-pause'));
- assert.ok(engine.includes("group.id='unit-'+(chapterIndex+1)"));
+ assert.ok(engine.includes("group.id='unit-'+unitNumber(chapterIndex)"));
  assert.ok(engine.includes('operations[group]'));
  assert.ok(engine.includes("url.searchParams.set('action',scene.action)"));
  assert.ok(home.includes('左側直接選擇章節與操作'));
- assert.ok(manual.includes('九章 24 項功能'));
+ assert.ok(manual.includes('八章 23 項功能'));
  assert.ok(home.includes('不用從頭重播整章'));
  assert.ok(manual.includes('動畫操作手冊'));
  assert.ok(read('musescore-guide.html').includes('自動循環動畫操作手冊'));

@@ -3,8 +3,7 @@
  // Reuse the ORIGINAL Piano Score Studio lesson workstations. Each chapter
  // runs its native smooth virtual-cursor demonstration, without editable UI.
  const chapters=[
-  {title:'建立專案',detail:'建立工作區、設定名稱與儲存位置。',url:'./intro-demo.html?embed=1&watch=1&stage=0',height:760},
-  {title:'匯入 PDF 與圖片',detail:'從原本的左側工具列載入掃描檔。',url:'./intro-demo.html?embed=1&watch=1&stage=1',height:760},
+  {title:'建立專案與匯入 PDF',detail:'建立專案、設定名稱與儲存位置，再匯入 PDF 樂譜，確認載入結果。',url:'./intro-demo.html?embed=1&watch=1&stage=0&through=1',height:760},
   {title:'框選鋼琴譜表',detail:'自動偵測、補框、移動與調整綠色保留範圍。',url:'./intro-demo.html?embed=1&watch=1&stage=2',height:760},
   {title:'HOMR 辨識',detail:'整理譜表，展示 HOMR 辨識與處理結果。',url:'./intro-demo.html?embed=1&watch=1&stage=3',height:760},
   {title:'辨識結果檢查',detail:'在原版編輯工作台中查看小節與原始譜面。',url:'./rhythm-tour.html?embed=1&watch=1&chapter=review',height:1220},
@@ -13,6 +12,8 @@
   {title:'預覽與儲存',detail:'展示拍號設定、MusicXML 預覽與 MIDI 草稿寫回。',url:'./rhythm-tour.html?embed=1&watch=1&chapter=save',height:1220},
   {title:'驗證與匯出',detail:'示範整份樂譜檢查、產生及下載 MusicXML。',url:'./rhythm-tour.html?embed=1&watch=1&chapter=export',height:1220}
  ];
+ // Keep existing shared URLs stable: former unit 2 now aliases unit 1.
+ const unitNumber=index=>index===0?1:index+2;
  const operations={
   review:[
    {action:'showall',title:'顯示全部小節',detail:'從清單展開所有小節，找出需要檢查的段落。'},
@@ -56,7 +57,7 @@
  const previous=document.getElementById('sg-previous');
  const next=document.getElementById('sg-next');
  if(!host||!nav||!frame||!title||!detail||!previous||!next)return;
- // One live original App preview at a time. Never preload 24 whole workstations.
+ // One live original App preview at a time. Never preload 23 whole workstations.
  const lessons=chapters.flatMap((chapter,chapterIndex)=>{
    const chapterUrl=new URL(chapter.url,location.href);
    const group=chapterUrl.searchParams.get('chapter');
@@ -72,7 +73,7 @@
        detail:scene.detail,
        url:'./'+url.pathname.split('/').pop()+url.search,
        height:chapter.height,
-       key:scene.action?'demo-'+(chapterIndex+1)+'-'+scene.action:'unit-'+(chapterIndex+1)
+       key:scene.action?'demo-'+unitNumber(chapterIndex)+'-'+scene.action:'unit-'+unitNumber(chapterIndex)
      };
    });
  });
@@ -146,7 +147,7 @@
    const entries=lessons.filter(l=>l.chapterIndex===chapterIndex);
    const group=document.createElement('div');
    group.className='sg-nav-group';
-   group.id='unit-'+(chapterIndex+1);
+   group.id='unit-'+unitNumber(chapterIndex);
    const head=document.createElement('button');
    head.type='button';
    head.className='sg-nav-chapter';
@@ -212,14 +213,14 @@
    if(!hash)return;
    const chapterMatch=/^unit-([1-9])$/.exec(hash);
    const matching=chapterMatch
-     ?lessons.findIndex(l=>l.chapterIndex===Number(chapterMatch[1])-1)
+     ?lessons.findIndex(l=>unitNumber(l.chapterIndex)===(Number(chapterMatch[1])===2?1:Number(chapterMatch[1])))
      :lessons.findIndex(l=>l.key===hash);
    if(matching>=0)choose(matching,{updateHash:false});
  });
  function fromLocation(){
    const hash=decodeURIComponent(location.hash.slice(1));
    const match=/^unit-([1-9])$/.exec(hash);
-   if(match)return lessons.findIndex(l=>l.chapterIndex===Number(match[1])-1);
+   if(match)return lessons.findIndex(l=>unitNumber(l.chapterIndex)===(Number(match[1])===2?1:Number(match[1])));
    return lessons.findIndex(l=>l.key===hash);
  }
  const initial=fromLocation();
