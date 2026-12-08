@@ -8,6 +8,7 @@ on:
       - 'musescore-guide.html'
       - 'app-guide.html'
       - 'interactive-demo.html'
+      - 'intro-demo.html'
       - 'rhythm-tour.html'
       - 'assets/**'
       - '.github/workflows/pages.yml'
@@ -37,6 +38,9 @@ jobs:
           cp musescore-guide.html _site/musescore-guide.html
           cp app-guide.html _site/app-guide.html
           cp interactive-demo.html _site/interactive-demo.html
+          cp intro-demo.html _site/intro-demo.html
+          test -s _site/intro-demo.html
+          grep -q 'id="pss-interactive"' _site/intro-demo.html
           cp rhythm-tour.html _site/rhythm-tour.html
           test -s _site/rhythm-tour.html
           test -s _site/app-guide.html
