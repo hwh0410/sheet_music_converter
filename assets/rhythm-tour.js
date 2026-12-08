@@ -32,6 +32,7 @@ const first={review:0,edit:2,advanced:5,save:9,export:11};
 let lesson=0,mode='auto',running=false,timeout=null,selected='n1',selectedMeasure=2,showAll=false;
 let notes=[],idSeq=7,chosen=new Set(),marquee=false,draft=false,previewed=false,committed=false,diagnosed=false,generated=false,completed=false;
 let dragged=null,pointerMoved=false,visible=true,taskCompleted=false,lessonRevision=0;
+let tourActive=false,tourTimeout=null,tourSaved=null,tourIndex=0;
 const $=id=>root.querySelector('[data-rt-action="'+id+'"]');
 const stageButton=id=>root.querySelector('[data-rt-stage="'+id+'"]');
 function cloneNotes(){return base.map(n=>({...n}));}
@@ -74,6 +75,7 @@ function setMode(modeName){
  get('pointer').style.display=mode==='auto'?'block':'none';
  get('pointer-label').style.display=mode==='auto'?'block':'none';
  get('play').hidden=mode==='free';
+ get('skip').hidden=mode!=='auto';
  get('phase-label').textContent=mode==='auto'?'① 示範播放中':mode==='guided'?'② 請親自操作':'自由操作';
 }
 function drawScore(){
@@ -471,8 +473,8 @@ function setLesson(i){
   enterPractice();
  }
 }
-function doAction(action){
- if(mode==='auto'){feedback('示範播放時無法編輯；可按「② 換你試試看」立即開始操作。');return;}
+function doAction(action,demonstration=false){
+ if(mode==='auto'&&!demonstration){feedback('示範播放中。按「立即操作」可停止動畫並自己修改音符。');return;}
  if(action==='marquee'){
    activateMarquee(!marquee);
    feedback(marquee?'框選模式已開啟：可從空白或音符上開始拖曳。也可以按 Shift 點選多個音符。':'已回到一般音符編輯；在空白處拖曳仍可直接框選。');
