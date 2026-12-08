@@ -32,6 +32,7 @@ const first={review:0,edit:2,advanced:5,save:9,export:11};
 let lesson=0,mode='auto',running=false,timeout=null,selected='n1',selectedMeasure=2,showAll=false;
 let notes=[],idSeq=7,chosen=new Set(),marquee=false,draft=false,previewed=false,committed=false,diagnosed=false,generated=false,completed=false;
 let dragged=null,pointerMoved=false,visible=true,taskCompleted=false,lessonRevision=0;
+let tourActive=false,tourTimeout=null,tourSaved=null,tourIndex=0;
 const $=id=>root.querySelector('[data-rt-action="'+id+'"]');
 const stageButton=id=>root.querySelector('[data-rt-stage="'+id+'"]');
 function cloneNotes(){return base.map(n=>({...n}));}
@@ -39,6 +40,34 @@ function resetData(){notes=cloneNotes();idSeq=7;chosen.clear();selected='n1';sel
 function node(tag,attr,parent,txt){const e=document.createElementNS(svgNS,tag);Object.entries(attr||{}).forEach(([k,v])=>e.setAttribute(k,String(v)));if(txt!=null)e.textContent=txt;if(parent)parent.append(e);return e;}
 function pitchName(n){return ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][((n%12)+12)%12]+(Math.floor(n/12)-1);}
 function clamp(n,a,b){return Math.max(a,Math.min(b,n));}
+// Input is always a literal number or simple rational. Do not evaluate expressions.
+// Fractions are represented as numbers internally; the UI preserves common
+// rational values such as 1/3 and 2/3 when displaying them.
+function parseBeat(value){
+ const input=String(value).trim().replace('／','/');
+ const match=/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?:\s*\/\s*(\d+(?:\.\d*)?|\.\d+))?$/.exec(input);
+ if(!match)return null;
+ const denominator=match[2]===undefined?1:Number(match[2]);
+ const number=Number(match[1]);
+ if(!Number.isFinite(number)||!Number.isFinite(denominator)||denominator===0)return null;
+ const result=number/denominator;
+ return Number.isFinite(result)?result:null;
+}
+function beatText(value){
+ if(!Number.isFinite(value))return String(value);
+ if(Math.abs(value-Math.round(value))<1e-8)return String(Math.round(value));
+ const sign=value<0?'-':'',abs=Math.abs(value);
+ const whole=Math.floor(abs),remainder=abs-whole;
+ for(let den=2;den<=48;den++){
+  const num=Math.round(remainder*den);
+  if(num>0&&num<den&&Math.abs(remainder-num/den)<1e-8){
+   const gcd=(a,b)=>b?gcd(b,a%b):a;
+   const divisor=gcd(num,den);
+   return sign+(whole?whole+'+':'')+(num/divisor)+'/'+(den/divisor);
+  }
+ }
+ return String(Number(value.toFixed(8)));
+}
 function feedback(msg,isError=false){const e=get('feedback');e.textContent=msg;e.classList.toggle('is-error',isError);}
 function setMode(modeName){
  mode=modeName;root.dataset.phase=mode==='auto'?'demo':mode==='guided'?'practice':'free';
@@ -46,6 +75,7 @@ function setMode(modeName){
  get('pointer').style.display=mode==='auto'?'block':'none';
  get('pointer-label').style.display=mode==='auto'?'block':'none';
  get('play').hidden=mode==='free';
+ get('skip').hidden=mode!=='auto';
  get('phase-label').textContent=mode==='auto'?'① 示範播放中':mode==='guided'?'② 請親自操作':'自由操作';
 }
 function drawScore(){
@@ -244,7 +274,9 @@ function notePointerDown(e,n,el){
  const edge=g.x+g.width-start.x<18?'duration':'body';
  const original={pitch:n.pitch,start:n.start,dur:n.dur};
  let axis=null,moved=false;
- if(s.setPointerCapture)s.setPointerCapture(e.pointerId);
+ // Follow the pointer even when it crosses an SVG boundary, embedded iframe
+ // child, or a note edge. Window listeners remain active while the gesture runs.
+ try { if(s.setPointerCapture)s.setPointerCapture(e.pointerId); } catch(_) {}
  const move=event=>{
   const current=svgPoint(event,s);
   const dx=current.x-start.x,dy=current.y-start.y;
@@ -262,10 +294,10 @@ function notePointerDown(e,n,el){
   setNoteRectangle(el,n);
  };
  const cleanup=event=>{
-  s.removeEventListener('pointermove',move);
-  s.removeEventListener('pointerup',finish);
-  s.removeEventListener('pointercancel',cancel);
-  if(s.hasPointerCapture?.(e.pointerId))s.releasePointerCapture(e.pointerId);
+  window.removeEventListener('pointermove',move);
+  window.removeEventListener('pointerup',finish);
+  window.removeEventListener('pointercancel',cancel);
+  try { if(s.hasPointerCapture?.(e.pointerId))s.releasePointerCapture(e.pointerId); } catch(_) {}
  };
  const cancel=event=>{
   cleanup(event);Object.assign(n,original);makeRoll();updateInspector();
@@ -282,21 +314,21 @@ function notePointerDown(e,n,el){
     ||task.action==='start'&&n.id==='n3'&&n.start>=2.5
     ||task.action==='duration'&&n.id==='n4'&&n.dur>=1.5;
    if(mode==='guided'&&correct)complete('拖曳成功！目前修改已進入 MIDI 草稿。');
-   else feedback('音符已修改：'+pitchName(n.pitch)+'，起始 '+n.start+' 拍，長度 '+n.dur+' 拍。');
+   else feedback('音符已修改：'+pitchName(n.pitch)+'，起始 '+beatText(n.start)+' 拍，長度 '+beatText(n.dur)+' 拍。');
   }
   makeRoll();updateInspector();
  };
- s.addEventListener('pointermove',move);
- s.addEventListener('pointerup',finish);
- s.addEventListener('pointercancel',cancel);
+ window.addEventListener('pointermove',move);
+ window.addEventListener('pointerup',finish);
+ window.addEventListener('pointercancel',cancel);
 }
 function updateInspector(){
  const l=get('note-list');l.replaceChildren();
- notes.forEach(n=>{const opt=document.createElement('option');opt.value=n.id;opt.textContent=pitchName(n.pitch)+' · 第 '+n.m+' 小節 · '+n.start+'+'+n.dur+' 拍';l.append(opt)});
+ notes.forEach(n=>{const opt=document.createElement('option');opt.value=n.id;opt.textContent=pitchName(n.pitch)+' · 第 '+n.m+' 小節 · '+beatText(n.start)+'+'+beatText(n.dur)+' 拍';l.append(opt)});
  if(!notes.some(n=>n.id===selected))selected=notes[0]?.id||'';
  l.value=selected;
  const n=notes.find(n=>n.id===selected);if(!n)return;
- get('note-staff').value=String(n.staff);get('pitch').value=pitchName(n.pitch);get('start').value=n.start;get('duration').value=n.dur;
+ get('note-staff').value=String(n.staff);get('pitch').value=pitchName(n.pitch);get('start').value=beatText(n.start);get('duration').value=beatText(n.dur);
  get('selected').textContent='已選：'+pitchName(n.pitch);
 }
 function parsePitch(s){
@@ -360,7 +392,158 @@ function complete(msg){
  get('phase-label').textContent='✓ 任務完成';
  // Do not auto-advance or reset user edits; moving on is a deliberate action.
 }
+
+const tourSteps=[
+ {lesson:0,action:'review',target:'[data-rt-stage="review"]',label:'查看辨識檢查階段'},
+ {lesson:0,action:'showall',target:'[data-rt-showall]',label:'顯示全部小節'},
+ {lesson:0,action:'measure',target:'[data-rt-target="measure-2"]',label:'選擇要修正的小節'},
+ {lesson:1,action:'editstage',target:'[data-rt-stage="edit"]',label:'切換至音符編輯'},
+ {lesson:2,action:'zoom',target:'[data-rt-zoom]',label:'放大原始掃描譜面'},
+ {lesson:2,action:'staff',target:'[data-rt-staff]',label:'只顯示右手譜表'},
+ {lesson:2,action:'select',target:'[data-rt-note-list]',label:'從選單選取音符'},
+ {lesson:2,action:'drag-pitch',target:'[data-rt-target="note-n1"]',label:'拖曳第一個右手音符 D5 → E5'},
+ {lesson:2,action:'input-pitch',target:'[data-rt-pitch]',label:'右側輸入 E5，再套用音高'},
+ {lesson:3,action:'drag-start',target:'[data-rt-target="note-n3"]',label:'水平拖曳音符改變起始拍'},
+ {lesson:3,action:'input-start',target:'[data-rt-start]',label:'右側輸入起始拍 1/3'},
+ {lesson:4,action:'drag-duration',target:'[data-rt-target="note-n4"]',label:'拖曳音符右緣改變時值'},
+ {lesson:4,action:'input-duration',target:'[data-rt-duration]',label:'右側輸入時值 2/3'},
+ {lesson:2,action:'note-staff',target:'[data-rt-note-staff]',label:'使用右側譜表欄位'},
+ {lesson:5,action:'add',target:'[data-rt-action="add"]',label:'新增漏掉的音符'},
+ {lesson:6,action:'delete',target:'[data-rt-action="delete"]',label:'刪除多餘的音符'},
+ {lesson:7,action:'marquee',target:'[data-rt-action="marquee"]',label:'框選兩個音符'},
+ {lesson:7,action:'bulk',target:'[data-rt-bulk-start]',label:'批次套用起始拍 +1/3'},
+ {lesson:8,action:'tie',target:'[data-rt-action="tie"]',label:'合併相鄰且同音的音符'},
+ {lesson:9,action:'meter',target:'[data-rt-meter-num]',label:'調整小節拍號'},
+ {lesson:9,action:'preview',target:'[data-rt-action="preview"]',label:'產生 MusicXML 小節預覽'},
+ {lesson:10,action:'commit',target:'[data-rt-action="commit"]',label:'確定儲存 MIDI 草稿到 MusicXML'},
+ {lesson:11,action:'diagnostics',target:'[data-rt-action="diagnostics"]',label:'重新檢查整份樂譜'},
+ {lesson:12,action:'generate',target:'[data-rt-action="generate"]',label:'產生 MuseScore 驗證檔'},
+ {lesson:13,action:'download',target:'[data-rt-action="download"]',label:'下載驗證檔（教學模擬）'},
+ {lesson:0,action:'refresh',target:'[data-rt-action="refresh"]',label:'重新分析小節'},
+ {lesson:0,action:'help',target:'[data-rt-action="help"]',label:'查看操作說明'}
+];
+function performTourAction(action){
+ const find=id=>notes.find(n=>n.id===id);
+ function choose(id){selected=id;updateInspector();makeRoll();}
+ function change(id,patch){
+  const n=find(id);if(!n)return;
+  Object.assign(n,patch);draft=true;previewed=false;committed=false;
+  makeRoll();updateInspector();renderDraft();
+ }
+ if(action==='review')setWorkflow('review');
+ else if(action==='showall'){
+  showAll=true;get('showall').checked=true;drawMeasures();
+ }
+ else if(action==='measure'){
+  selectedMeasure=2;drawMeasures();renderHeader();
+ }
+ else if(action==='editstage')setWorkflow('edit');
+ else if(action==='zoom'){
+  get('zoom').value='150';get('zoom').dispatchEvent(new Event('input',{bubbles:true}));
+ }
+ else if(action==='staff'){
+  get('staff').value='1';makeRoll();
+ }
+ else if(action==='select'){choose('n3');}
+ else if(action==='drag-pitch'){choose('n1');change('n1',{pitch:76});}
+ else if(action==='input-pitch'){
+  choose('n1');get('pitch').value='E5';doAction('apply',true);
+ }
+ else if(action==='drag-start'){choose('n3');change('n3',{start:2.5});}
+ else if(action==='input-start'){
+  choose('n3');get('start').value='1/3';doAction('apply',true);
+ }
+ else if(action==='drag-duration'){choose('n4');change('n4',{dur:1.5});}
+ else if(action==='input-duration'){
+  choose('n4');get('duration').value='2/3';doAction('apply',true);
+ }
+ else if(action==='note-staff'){
+  choose('n1');get('note-staff').value='2';doAction('apply',true);
+ }
+ else if(action==='add')doAction('add',true);
+ else if(action==='delete')doAction('delete',true);
+ else if(action==='marquee'){
+  marquee=true;chosen=new Set(['n1','n2']);makeRoll();selectionStatus();
+ }
+ else if(action==='bulk'){
+  chosen=new Set(['n1','n2']);
+  get('bulk-start').value='+1/3';makeRoll();doAction('bulk',true);
+ }
+ else if(action==='tie')doAction('tie',true);
+ else if(action==='meter'){
+  get('meter-num').value='3';get('meter-den').value='4';doAction('meter',true);
+ }
+ else if(action==='preview')doAction('preview',true);
+ else if(action==='commit')doAction('commit',true);
+ else if(action==='diagnostics')doAction('diagnostics',true);
+ else if(action==='generate')doAction('generate',true);
+ else if(action==='download')doAction('download',true);
+ else if(action==='refresh'||action==='help')doAction(action,true);
+}
+function finishTour(cancelled=false){
+ if(!tourActive)return;
+ clearTimeout(tourTimeout);tourTimeout=null;tourActive=false;
+ const state=tourSaved;tourSaved=null;
+ if(state){
+  lesson=state.lesson;notes=state.notes;idSeq=state.idSeq;
+  selected=state.selected;selectedMeasure=state.selectedMeasure;
+  chosen=state.chosen;marquee=state.marquee;draft=state.draft;
+  previewed=state.previewed;committed=state.committed;
+  diagnosed=state.diagnosed;generated=state.generated;completed=state.completed;
+  showAll=state.showAll;
+  setMode(state.mode==='auto'?'guided':state.mode);
+  get('staff').value=state.staff;
+  get('zoom').value=state.zoom;
+  get('meter-num').value=state.meterNum;
+  get('meter-den').value=state.meterDen;
+  get('bulk-start').value=state.bulk;
+  updateTask({reset:false});
+  get('zoom').dispatchEvent(new Event('input',{bubbles:true}));
+ }
+ get('tour').textContent='▶ 完整功能巡覽';
+ get('tour-status').textContent=cancelled?'已停止巡覽，原本的音符修改已保留。':'巡覽完成！所有工具都已示範，可以自己操作，也可以重新播放。';
+ feedback(cancelled?'巡覽已停止；原本的編輯資料已恢復。':'完整功能示範結束。現在可以用滑鼠拖曳，或在右側填入 1/3、2/3 等拍數自由練習。');
+}
+function runTourStep(){
+ if(!tourActive)return;
+ if(tourIndex>=tourSteps.length){finishTour();return;}
+ const scene=tourSteps[tourIndex];
+ lesson=scene.lesson;
+ applyTaskVisual(lesson);
+ updateTask({reset:false});
+ get('task').textContent='完整功能巡覽 · '+scene.label;
+ get('instruction').textContent='示範 '+(tourIndex+1)+' / '+tourSteps.length+'，動畫期間不會修改你原有的練習資料。';
+ get('tour-status').textContent='示範 '+(tourIndex+1)+'／'+tourSteps.length+'：'+scene.label;
+ root.querySelectorAll('.rt-active-target').forEach(el=>el.classList.remove('rt-active-target'));
+ let target=root.querySelector(scene.target);
+ if(target){
+  target.classList.add('rt-active-target');
+  requestAnimationFrame(()=>pointAt(target,'正在示範：'+scene.label));
+ }
+ tourTimeout=setTimeout(()=>{
+  if(!tourActive)return;
+  performTourAction(scene.action);
+  target=root.querySelector(scene.target);
+  if(target)requestAnimationFrame(()=>pointAt(target,'完成：'+scene.label));
+  tourTimeout=setTimeout(()=>{tourIndex++;runTourStep();},1100);
+ },1400);
+}
+function startTour(){
+ stop();
+ tourSaved={
+  mode,lesson,notes:notes.map(n=>({...n})),idSeq,selected,selectedMeasure,
+  chosen:new Set(chosen),marquee,draft,previewed,committed,diagnosed,generated,completed,showAll,
+  staff:get('staff').value,zoom:get('zoom').value,
+  meterNum:get('meter-num').value,meterDen:get('meter-den').value,
+  bulk:get('bulk-start').value
+ };
+ tourActive=true;tourIndex=0;
+ setMode('auto');
+ get('tour').textContent='■ 停止巡覽';
+ runTourStep();
+}
 function stop(){
+ if(tourActive)finishTour(true);
  running=false;clearTimeout(timeout);timeout=null;
  lessonRevision++;
  get('play').textContent='▶ 重看這個任務';
@@ -434,11 +617,15 @@ function setLesson(i){
   // Do not throw away exploratory edits when changing the lesson tab.
   updateTask({reset:false});
   feedback('自由練習：切換單元不會清空你目前的音符資料。');
- } else if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)enterPractice();
- else play();
+ } else {
+  // Enter immediately into an editable lesson. The former 3.7s automatic
+  // animation silently swallowed the user's first drag after navigation.
+  // Demonstrations remain available using explicit playback controls.
+  enterPractice();
+ }
 }
-function doAction(action){
- if(mode==='auto'){feedback('示範播放時無法編輯；可按「② 換你試試看」立即開始操作。');return;}
+function doAction(action,demonstration=false){
+ if(mode==='auto'&&!demonstration){feedback('示範播放中。按「立即操作」可停止動畫並自己修改音符。');return;}
  if(action==='marquee'){
    activateMarquee(!marquee);
    feedback(marquee?'框選模式已開啟：可從空白或音符上開始拖曳。也可以按 Shift 點選多個音符。':'已回到一般音符編輯；在空白處拖曳仍可直接框選。');
@@ -446,13 +633,13 @@ function doAction(action){
  }
  if(action==='delete'){if(selected){notes=notes.filter(n=>n.id!==selected);selected=notes[0]?.id||'';draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='delete')complete('多餘音符已從草稿中刪除。');else feedback('已刪除選取音符。');}return;}
  if(action==='add'){addNote(3,69,1);if(mode==='guided'&&lessons[lesson].action==='add')complete('音符已新增至 MIDI 草稿。');return;}
- if(action==='apply'){const n=notes.find(n=>n.id===selected);if(!n)return;const p=parsePitch(get('pitch').value);if(p===null)return feedback('請輸入 C4、E5、F♯4 等音名。',true);const start=Number(get('start').value),dur=Number(get('duration').value);if(!Number.isFinite(start)||!Number.isFinite(dur)||dur<=0)return feedback('起始拍與長度必須是有效數值。',true);Object.assign(n,{pitch:p,start:clamp(start,0,4),dur:clamp(dur,.25,4),staff:Number(get('note-staff').value)});draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();
+ if(action==='apply'){const n=notes.find(n=>n.id===selected);if(!n)return;const p=parsePitch(get('pitch').value);if(p===null)return feedback('請輸入 C4、E5、F♯4 等音名。',true);const start=parseBeat(get('start').value),dur=parseBeat(get('duration').value);if(start===null||dur===null||start<0||start>4||dur<=0||dur>4)return feedback('起始拍需在 0～4；長度需大於 0、至多 4。可輸入 1/3、2/3、0.5 等格式。',true);Object.assign(n,{pitch:p,start,dur,staff:Number(get('note-staff').value)});draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();
  if(mode==='guided'&&lessons[lesson].action==='pitch'&&n.id==='n1'&&n.pitch===76)complete('正確！D5 已調整成 E5。');
  else if(mode==='guided'&&lessons[lesson].action==='start'&&n.id==='n3'&&n.start>=2.5)complete('正確！音符起點已往後移半拍。');
  else if(mode==='guided'&&lessons[lesson].action==='duration'&&n.id==='n4'&&n.dur>=1.5)complete('正確！音符長度已增加半拍。');
  else feedback('已套用音符修改（MIDI 草稿）。');
  return;}
- if(action==='bulk'){if(chosen.size<2)return feedback('請先開啟「框選」，在 Piano Roll 拖曳框住兩個以上音符。',true);const delta=Number(get('bulk-start').value);if(!Number.isFinite(delta))return feedback('請輸入有效的起始拍變化值。',true);notes.filter(n=>chosen.has(n.id)).forEach(n=>n.start=clamp(n.start+delta,0,3.75));draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='bulk')complete('已將框選的音符批次往後移動。');else feedback('批次修改完成。');return;}
+ if(action==='bulk'){if(chosen.size<2)return feedback('請先開啟「框選」，在 Piano Roll 拖曳框住兩個以上音符。',true);const delta=parseBeat(get('bulk-start').value);if(delta===null)return feedback('請輸入有效的拍數或分數，例如 +1/3、-1/2。',true);notes.filter(n=>chosen.has(n.id)).forEach(n=>n.start=clamp(n.start+delta,0,3.75));draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='bulk')complete('已將框選的音符批次往後移動。');else feedback('批次修改完成。');return;}
  if(action==='tie'){
    const first=notes.find(n=>n.id===selected);
    const following=first&&notes.find(n=>n.id!==first.id && n.m===first.m&&n.staff===first.staff&&n.pitch===first.pitch&&Math.abs(n.start-(first.start+first.dur))<.001);
@@ -487,6 +674,11 @@ all('mode').forEach(b=>b.addEventListener('click',()=>{
  setMode('free');setWorkflow('edit');updateTask({reset:false});
  feedback('自由練習模式：動畫完全停止，音符可以任意編輯。除非你主動重設，不會改動現有資料。');
 }));
+get('tour').addEventListener('click',()=>{if(tourActive)stop();else startTour();});
+get('skip').addEventListener('click',()=>{
+ if(tourActive){stop();return;}
+ enterPractice();
+});
 get('play').addEventListener('click',()=>{if(running){stop();feedback('示範已暫停。你可繼續播放或切換「換你試試看」。');}else play();});
 get('reset').addEventListener('click',()=>{
  stop();applyTaskVisual(lesson);taskCompleted=false;

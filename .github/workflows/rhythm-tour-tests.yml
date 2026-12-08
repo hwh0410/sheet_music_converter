@@ -10,6 +10,7 @@ on:
       - 'rhythm-tour.html'
       - 'tests/rhythm-tour.test.mjs'
       - 'tests/rhythm-pointer-interactions.test.mjs'
+      - 'tests/rhythm-tour-full-workflow.test.mjs'
       - '.github/workflows/rhythm-tour-tests.yml'
   push:
     branches: [main]
@@ -22,6 +23,7 @@ on:
       - 'rhythm-tour.html'
       - 'tests/rhythm-tour.test.mjs'
       - 'tests/rhythm-pointer-interactions.test.mjs'
+      - 'tests/rhythm-tour-full-workflow.test.mjs'
       - '.github/workflows/rhythm-tour-tests.yml'
 permissions:
   contents: read
@@ -42,4 +44,4 @@ jobs:
           node --check assets/walkthrough.js
           node --check assets/course.js
       - name: Test demonstration to practice handoff
-        run: node --test tests/rhythm-tour.test.mjs tests/rhythm-pointer-interactions.test.mjs tests/unified-course.test.mjs
+        run: node --test tests/rhythm-tour.test.mjs tests/rhythm-pointer-interactions.test.mjs tests/rhythm-tour-full-workflow.test.mjs tests/unified-course.test.mjs
