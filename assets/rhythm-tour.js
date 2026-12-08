@@ -83,87 +83,208 @@ function renderHeader(){
  get('warning').textContent=committed?'第 2 小節已正式儲存；原始 HOMR 檔不會被覆蓋。':'第 2 小節有辨識異常：需依照原始譜面確認音高與時值。';
 }
 const originX=45,beatPx=101,staffTop=35,pitchPx=6.5;
+function noteGeometry(n){
+ return {
+  x:originX+n.start*beatPx,
+  y:staffTop+(n.staff===2?79:0)+(n.staff===2?60-n.pitch:79-n.pitch)*pitchPx,
+  width:Math.max(15,n.dur*beatPx-5),
+  height:17
+ };
+}
+function setNoteRectangle(rect,n){
+ const {x,y,width,height}=noteGeometry(n);
+ rect.setAttribute('x',x);rect.setAttribute('y',y);
+ rect.setAttribute('width',width);rect.setAttribute('height',height);
+ rect.setAttribute('aria-label',pitchName(n.pitch)+'，'+n.start+' 拍，長度 '+n.dur+' 拍');
+}
+function selectionStatus(){
+ const count=chosen.size;
+ get('marquee-status').textContent=count?'已選 '+count+' 個音符':'尚未框選音符';
+ get('selected').textContent=count>=2?'批次選取 '+count+' 個音符':get('selected').textContent;
+ const button=$('marquee');
+ button.setAttribute('aria-pressed',String(marquee));
+ button.textContent=marquee?'結束框選模式':'框選音符';
+}
+function activateMarquee(enabled){
+ marquee=enabled;
+ selectionStatus();
+ makeRoll();
+}
 function makeRoll(){
  const s=get('roll');s.replaceChildren();
  node('rect',{x:0,y:0,width:520,height:230,fill:'#f7fafc'},s);
- for(let i=0;i<5;i++){const x=originX+i*beatPx;node('line',{x1:x,y1:20,x2:x,y2:211,stroke:'#bac9d7','stroke-width':1},s);node('text',{x:x+3,y:15,'font-size':10,fill:'#687f92'},s,String(i));}
- for(let i=0;i<21;i++){node('line',{x1:originX,y1:24+i*8,x2:490,y2:24+i*8,stroke:'#dde6ed','stroke-width':.8},s);}
+ for(let i=0;i<5;i++){
+  const x=originX+i*beatPx;
+  node('line',{x1:x,y1:20,x2:x,y2:211,stroke:'#bac9d7','stroke-width':1,'pointer-events':'none'},s);
+  node('text',{x:x+3,y:15,'font-size':10,fill:'#687f92','pointer-events':'none'},s,String(i));
+ }
+ for(let i=0;i<21;i++)node('line',{x1:originX,y1:24+i*8,x2:490,y2:24+i*8,stroke:'#dde6ed','stroke-width':.8,'pointer-events':'none'},s);
  const filter=get('staff').value;
  notes.filter(n=>n.m===selectedMeasure&&(filter==='all'||String(n.staff)===filter)).forEach(n=>{
-  const x=originX+n.start*beatPx,y=staffTop+(n.staff===2?79:0)+(n.staff===2?60-n.pitch:79-n.pitch)*pitchPx;
-  const w=Math.max(15,n.dur*beatPx-5),h=17;
-  const rect=node('rect',{x,y,width:w,height:h,rx:4,fill:n.staff===2?'#29957e':'#4f85c7',stroke:chosen.has(n.id)||selected===n.id?'#f5ae28':'none','stroke-width':chosen.has(n.id)||selected===n.id?3:0,'data-id':n.id,'data-rt-target':'note-'+n.id,tabindex:0,role:'button','aria-label':pitchName(n.pitch)+'，'+n.start+' 拍，長度 '+n.dur+' 拍'},s);
+  const g=noteGeometry(n);
+  const marked=chosen.has(n.id)||selected===n.id;
+  const rect=node('rect',{x:g.x,y:g.y,width:g.width,height:g.height,rx:4,
+   fill:n.staff===2?'#29957e':'#4f85c7',stroke:marked?'#f5ae28':'none','stroke-width':marked?3:0,
+   'data-id':n.id,'data-rt-target':'note-'+n.id,tabindex:0,role:'button',
+   'aria-label':pitchName(n.pitch)+'，'+n.start+' 拍，長度 '+n.dur+' 拍'},s);
   rect.classList.add('rt-note');
-  rect.addEventListener('click',()=>{selected=n.id;updateInspector();makeRoll();if(mode!=='auto')feedback('已選取 '+pitchName(n.pitch)+'。拖曳改音高或時值。');});
-  rect.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selected=n.id;updateInspector();makeRoll();}});
-  rect.addEventListener('pointerdown',e=>notePointerDown(e,n,rect,originX));
+  rect.addEventListener('click',event=>{
+   if(pointerMoved){event.preventDefault();pointerMoved=false;return;}
+   if(marquee||event.shiftKey){
+    if(chosen.has(n.id))chosen.delete(n.id);else chosen.add(n.id);
+    selectionStatus();makeRoll();
+    feedback('目前已選取 '+chosen.size+' 個音符；可再按住 Shift 點選其他音符，或使用「批次調整」。');
+    return;
+   }
+   selected=n.id;chosen.clear();updateInspector();selectionStatus();makeRoll();
+   if(mode!=='auto')feedback('已選取 '+pitchName(n.pitch)+'。在音符左側拖曳改音高或起始拍，右緣拖曳改時值。');
+  });
+  rect.addEventListener('keydown',event=>{
+   if(event.key==='Enter'||event.key===' '){
+    event.preventDefault();selected=n.id;updateInspector();selectionStatus();makeRoll();
+   }
+  });
+  rect.addEventListener('pointerdown',event=>{
+   if(marquee||event.shiftKey)return; // The SVG handles rectangular selection.
+   notePointerDown(event,n,rect);
+  });
  });
- if(marquee){
-  const label=node('text',{x:345,y:218,'font-size':10,fill:'#24788c'},s,'框選模式：拖曳空白區');
- }
+ if(marquee)node('text',{x:330,y:221,'font-size':10,fill:'#24788c','pointer-events':'none'},s,'框選模式：拖曳圈選音符');
  s.ondblclick=handleDouble;
  s.onpointerdown=handleGridDown;
+ selectionStatus();
 }
 function handleDouble(e){
- const s=get('roll');if(e.target!==s&&e.target.tagName.toLowerCase()!=='rect'&&e.target.tagName.toLowerCase()!=='line')return;
- if(e.target.dataset.id)return;
- const p=svgPoint(e,s);addNote(clamp(Math.round((p.x-originX)/beatPx*4)/4,0,3.75),Math.round(70-(p.y-40)/pitchPx),1);
+ if(mode==='auto'||marquee||e.shiftKey)return;
+ const s=get('roll');
+ if(e.target.closest?.('[data-id]'))return;
+ const p=svgPoint(e,s);
+ addNote(clamp(Math.round((p.x-originX)/beatPx*4)/4,0,3.75),Math.round(70-(p.y-40)/pitchPx),1);
  if(mode==='guided'&&lessons[lesson].action==='add')complete('雙擊新增成功！音符只存在模擬 MIDI 草稿。');
  else feedback('已在空白位置新增音符。');
 }
-function svgPoint(e,s){const r=s.getBoundingClientRect();return{x:(e.clientX-r.left)*520/r.width,y:(e.clientY-r.top)*230/r.height};}
+function svgPoint(e,s){
+ const r=s.getBoundingClientRect();
+ if(!r.width||!r.height)return{x:0,y:0};
+ return{x:(e.clientX-r.left)*520/r.width,y:(e.clientY-r.top)*230/r.height};
+}
 function addNote(start,pitch,staff){
- const n={id:'n'+idSeq++,m:2,pitch:clamp(pitch,52,88),start:start,dur:1,staff};
- notes.push(n);selected=n.id;draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();
+ const n={id:'n'+idSeq++,m:2,pitch:clamp(pitch,52,88),start,dur:1,staff};
+ notes.push(n);selected=n.id;draft=true;previewed=false;committed=false;
+ makeRoll();updateInspector();renderDraft();
 }
 function handleGridDown(e){
- const s=get('roll');if(!marquee||e.target.dataset.id)return;
- const p=svgPoint(e,s),start=p;const box=node('rect',{x:p.x,y:p.y,width:0,height:0,fill:'#86b7ff','fill-opacity':.2,stroke:'#2563eb','stroke-dasharray':'5 3'},s);
+ if(mode==='auto'||e.button!==0)return;
+ const s=get('roll');
+ const onNote=Boolean(e.target.closest?.('[data-id]'));
+ // Dragging an empty part of the grid always allows marquee selection,
+ // without first finding the button. Explicit marquee and Shift can also
+ // start over a note; normal note drags remain unaffected.
+ if(onNote&&!marquee&&!e.shiftKey)return;
+ e.preventDefault();
+ const start=svgPoint(e,s);
+ const box=node('rect',{x:start.x,y:start.y,width:0,height:0,fill:'#86b7ff','fill-opacity':.22,
+  stroke:'#2563eb','stroke-width':1.5,'stroke-dasharray':'5 3','pointer-events':'none'},s);
+ const previous=new Set(chosen);
+ let draggedEnough=false;
  if(s.setPointerCapture)s.setPointerCapture(e.pointerId);
- const move=ev=>{const q=svgPoint(ev,s);box.setAttribute('x',Math.min(start.x,q.x));box.setAttribute('y',Math.min(start.y,q.y));box.setAttribute('width',Math.abs(start.x-q.x));box.setAttribute('height',Math.abs(start.y-q.y));};
- const finish=ev=>{
-  if(s.hasPointerCapture?.(e.pointerId))s.releasePointerCapture(e.pointerId);
-  const q=svgPoint(ev,s),left=Math.min(start.x,q.x),right=Math.max(start.x,q.x),top=Math.min(start.y,q.y),bottom=Math.max(start.y,q.y);
-  chosen=new Set(notes.filter(n=>{const x=originX+n.start*beatPx;const y=staffTop+(n.staff===2?79:0)+(n.staff===2?60-n.pitch:79-n.pitch)*pitchPx;return x<right&&x+n.dur*beatPx>left&&y<bottom&&y+17>top;}).map(n=>n.id));
-  s.removeEventListener('pointermove',move);s.removeEventListener('pointerup',finish);s.removeEventListener('pointercancel',finish);
-  get('marquee-status').textContent='已選 '+chosen.size+' 個音符';feedback('框選完成：已選 '+chosen.size+' 音，接著點「套用至所選音符」。');
-  makeRoll();
+ const move=event=>{
+  const p=svgPoint(event,s);
+  const left=Math.min(start.x,p.x),top=Math.min(start.y,p.y);
+  const width=Math.abs(start.x-p.x),height=Math.abs(start.y-p.y);
+  if(width>5||height>5)draggedEnough=true;
+  box.setAttribute('x',left);box.setAttribute('y',top);
+  box.setAttribute('width',width);box.setAttribute('height',height);
  };
- s.addEventListener('pointermove',move);s.addEventListener('pointerup',finish);s.addEventListener('pointercancel',finish);
+ const cleanup=event=>{
+  s.removeEventListener('pointermove',move);
+  s.removeEventListener('pointerup',finish);
+  s.removeEventListener('pointercancel',cancel);
+  if(s.hasPointerCapture?.(e.pointerId))s.releasePointerCapture(e.pointerId);
+ };
+ const cancel=event=>{cleanup(event);box.remove();};
+ const finish=event=>{
+  const p=svgPoint(event,s);
+  const left=Math.min(start.x,p.x),right=Math.max(start.x,p.x);
+  const top=Math.min(start.y,p.y),bottom=Math.max(start.y,p.y);
+  cleanup(event);
+  if(!draggedEnough){
+   if(onNote){
+    const id=e.target.dataset.id;
+    if(chosen.has(id))chosen.delete(id);else chosen.add(id);
+   }else if(!e.shiftKey)chosen.clear();
+  }else{
+   const filter=get('staff').value;
+   const found=notes.filter(n=>{
+    if(n.m!==selectedMeasure||(filter!=='all'&&String(n.staff)!==filter))return false;
+    const r=noteGeometry(n);
+    return r.x<right&&r.x+r.width>left&&r.y<bottom&&r.y+r.height>top;
+   }).map(n=>n.id);
+   chosen=e.shiftKey?new Set([...previous,...found]):new Set(found);
+   pointerMoved=true;
+  }
+  selectionStatus();makeRoll();
+  feedback(chosen.size?
+   '框選完成：已選 '+chosen.size+' 個音符。可在下方「批次調整」輸入拍數並套用。':
+   '未選到音符。請在空白處拖出涵蓋音符的選取框，或按 Shift 點選多個音符。');
+ };
+ s.addEventListener('pointermove',move);
+ s.addEventListener('pointerup',finish);
+ s.addEventListener('pointercancel',cancel);
 }
 function notePointerDown(e,n,el){
- if(mode==='auto'||marquee)return;
- e.stopPropagation();selected=n.id;updateInspector();
- const s=get('roll'),p=svgPoint(e,s),box=el.getBBox();
- const edge=box.x+box.width-p.x < 19?'duration':'body';
- const orig={pitch:n.pitch,start:n.start,dur:n.dur},x0=e.clientX,y0=e.clientY;
- if(s.setPointerCapture) s.setPointerCapture(e.pointerId);
- const move=ev=>{
-  const dx=(ev.clientX-x0)*520/s.getBoundingClientRect().width,dy=(ev.clientY-y0)*230/s.getBoundingClientRect().height;
-  if(Math.abs(dx)>3||Math.abs(dy)>3)pointerMoved=true;
-  if(edge==='duration')n.dur=clamp(Math.round((orig.dur+dx/beatPx)*4)/4,.25,3);
-  else if(Math.abs(dx)>Math.abs(dy)*1.4)n.start=clamp(Math.round((orig.start+dx/beatPx)*4)/4,0,3.75);
-  else n.pitch=clamp(orig.pitch-Math.round(dy/pitchPx),52,88);
-  makeRoll();updateInspector();
+ if(mode==='auto'||marquee||e.button!==0)return;
+ e.preventDefault();e.stopPropagation();
+ selected=n.id;chosen.clear();selectionStatus();updateInspector();
+ const s=get('roll'),start=svgPoint(e,s),g=noteGeometry(n);
+ const edge=g.x+g.width-start.x<18?'duration':'body';
+ const original={pitch:n.pitch,start:n.start,dur:n.dur};
+ let axis=null,moved=false;
+ if(s.setPointerCapture)s.setPointerCapture(e.pointerId);
+ const move=event=>{
+  const current=svgPoint(event,s);
+  const dx=current.x-start.x,dy=current.y-start.y;
+  if(!moved&&Math.hypot(dx,dy)<3)return;
+  moved=true;pointerMoved=true;
+  if(edge==='duration'){
+   n.dur=clamp(Math.round((original.dur+dx/beatPx)*4)/4,.25,3);
+  }else{
+   if(!axis)axis=Math.abs(dx)>Math.abs(dy)*1.4?'horizontal':'vertical';
+   if(axis==='horizontal')n.start=clamp(Math.round((original.start+dx/beatPx)*4)/4,0,3.75);
+   else n.pitch=clamp(original.pitch-Math.round(dy/pitchPx),52,88);
+  }
+  // Keep the same SVG element alive throughout the gesture. Rebuilding the
+  // SVG on every pointermove invalidated event targets/pointer capture.
+  setNoteRectangle(el,n);
  };
- const finish=ev=>{
+ const cleanup=event=>{
+  s.removeEventListener('pointermove',move);
+  s.removeEventListener('pointerup',finish);
+  s.removeEventListener('pointercancel',cancel);
   if(s.hasPointerCapture?.(e.pointerId))s.releasePointerCapture(e.pointerId);
-  s.removeEventListener('pointermove',move);s.removeEventListener('pointerup',finish);s.removeEventListener('pointercancel',finish);
-  const dx=(ev.clientX-x0)*520/s.getBoundingClientRect().width,dy=(ev.clientY-y0)*230/s.getBoundingClientRect().height;
-  const changed=Math.abs(n.pitch-orig.pitch)>0||n.start!==orig.start||n.dur!==orig.dur;
+ };
+ const cancel=event=>{
+  cleanup(event);Object.assign(n,original);makeRoll();updateInspector();
+ };
+ const finish=event=>{
+  // Use the final pointer position even when the browser coalesces move events.
+  move(event);
+  cleanup(event);
+  const changed=n.pitch!==original.pitch||n.start!==original.start||n.dur!==original.dur;
   if(changed){
    draft=true;previewed=false;committed=false;renderDraft();
    const task=lessons[lesson];
    const correct=task.action==='pitch'&&n.id==='n1'&&n.pitch===76
-     ||task.action==='start'&&n.id==='n3'&&n.start>=2.5
-     ||task.action==='duration'&&n.id==='n4'&&n.dur>=1.5;
+    ||task.action==='start'&&n.id==='n3'&&n.start>=2.5
+    ||task.action==='duration'&&n.id==='n4'&&n.dur>=1.5;
    if(mode==='guided'&&correct)complete('拖曳成功！目前修改已進入 MIDI 草稿。');
    else feedback('音符已修改：'+pitchName(n.pitch)+'，起始 '+n.start+' 拍，長度 '+n.dur+' 拍。');
   }
-  makeRoll();
+  makeRoll();updateInspector();
  };
- // Capture on SVG parent to survive notes being re-rendered during dragging.
- s.addEventListener('pointermove',move);s.addEventListener('pointerup',finish);s.addEventListener('pointercancel',finish);
+ s.addEventListener('pointermove',move);
+ s.addEventListener('pointerup',finish);
+ s.addEventListener('pointercancel',cancel);
 }
 function updateInspector(){
  const l=get('note-list');l.replaceChildren();
@@ -210,7 +331,7 @@ function updateTask({reset=true}={}){
  all('chapter').forEach(b=>{if(b.dataset.rtChapter===t.chapter)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
  showAll=t.action==='measure'?true:showAll;get('showall').checked=showAll;
  drawMeasures();renderHeader();drawScore();makeRoll();updateInspector();renderDraft();
- get('marquee-status').textContent='已選 '+chosen.size+' 音';
+ selectionStatus();
  get('diagnostics').textContent=diagnosed?'✓ 小節拍數與 MIDI 時間回讀檢查通過（示範）':'尚未重新檢查。';
  get('export-status').textContent=generated?'✓ 已產生 MuseScore 驗證檔（僅示範，不會真的下載）':'此處不會真的建立或下載檔案。';
  get('play').textContent=running?'Ⅱ 暫停示範':'▶ 重看這個任務';
@@ -314,7 +435,11 @@ function setLesson(i){
 }
 function doAction(action){
  if(mode==='auto'){feedback('示範播放時無法編輯；可按「② 換你試試看」立即開始操作。');return;}
- if(action==='marquee'){marquee=!marquee;feedback(marquee?'已開啟框選模式：在空白區拖曳畫出選取框。':'已關閉框選模式。');makeRoll();return;}
+ if(action==='marquee'){
+   activateMarquee(!marquee);
+   feedback(marquee?'框選模式已開啟：可從空白或音符上開始拖曳。也可以按 Shift 點選多個音符。':'已回到一般音符編輯；在空白處拖曳仍可直接框選。');
+   return;
+ }
  if(action==='delete'){if(selected){notes=notes.filter(n=>n.id!==selected);selected=notes[0]?.id||'';draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();if(mode==='guided'&&lessons[lesson].action==='delete')complete('多餘音符已從草稿中刪除。');else feedback('已刪除選取音符。');}return;}
  if(action==='add'){addNote(3,69,1);if(mode==='guided'&&lessons[lesson].action==='add')complete('音符已新增至 MIDI 草稿。');return;}
  if(action==='apply'){const n=notes.find(n=>n.id===selected);if(!n)return;const p=parsePitch(get('pitch').value);if(p===null)return feedback('請輸入 C4、E5、F♯4 等音名。',true);const start=Number(get('start').value),dur=Number(get('duration').value);if(!Number.isFinite(start)||!Number.isFinite(dur)||dur<=0)return feedback('起始拍與長度必須是有效數值。',true);Object.assign(n,{pitch:p,start:clamp(start,0,4),dur:clamp(dur,.25,4),staff:Number(get('note-staff').value)});draft=true;previewed=false;committed=false;makeRoll();updateInspector();renderDraft();
