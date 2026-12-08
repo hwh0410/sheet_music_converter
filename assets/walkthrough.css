@@ -91,3 +91,21 @@ html.watch .walkthrough .demo-shell{border:0;border-radius:0;box-shadow:none}
 html.watch .walkthrough .demo-cursor{transition:transform .8s cubic-bezier(.42,0,.58,1);will-change:transform}
 html.watch .walkthrough .demo-tooltip{transition:top .8s cubic-bezier(.42,0,.58,1),left .8s cubic-bezier(.42,0,.58,1)}
 html.watch .walkthrough .demo-crop{transition:top .8s cubic-bezier(.42,0,.58,1),height .8s cubic-bezier(.42,0,.58,1),opacity .3s}
+
+/* Only the watch-only crop gesture changes cursor shape; the hotspot is
+   exactly the SVG crosshair center / palm center, not the icon's corner. */
+.walkthrough .demo-cursor [data-cursor-shape]:not([data-cursor-shape=arrow]){display:none}
+html.watch .demo-cursor[data-cursor-type=crosshair] [data-cursor-shape],
+html.watch .demo-cursor[data-cursor-type=grab] [data-cursor-shape],
+html.watch .demo-cursor[data-cursor-type=grabbing] [data-cursor-shape]{display:none}
+html.watch .demo-cursor[data-cursor-type=crosshair] [data-cursor-shape=crosshair],
+html.watch .demo-cursor[data-cursor-type=grab] [data-cursor-shape=grab],
+html.watch .demo-cursor[data-cursor-type=grabbing] [data-cursor-shape=grabbing]{display:inline}
+html.watch .demo-cursor[data-cursor-type=crosshair] svg,
+html.watch .demo-cursor[data-cursor-type=grab] svg,
+html.watch .demo-cursor[data-cursor-type=grabbing] svg{width:25px;height:30px;transform:translate(-12.5px,-15px)}
+html.watch .demo-cursor.crop-direct{transition:none!important;animation:none!important}
+html.watch .demo-shell[data-crop-gesture=dragging] .demo-tooltip{opacity:0}
+html.watch .demo-crop.second.visible{border-style:solid}
+html.watch .demo-crop.second:not(.visible){visibility:hidden}
+html.watch .demo-crop{min-width:0;min-height:0}

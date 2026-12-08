@@ -9,7 +9,7 @@
 <title>原版工作台：前四章自動示範｜Piano Score Studio</title>
 <link rel="icon" href="./assets/logo-square.webp" type="image/webp">
 <link rel="stylesheet" href="./assets/site.css">
-<link rel="stylesheet" href="./assets/walkthrough.css?v=2.5">
+<link rel="stylesheet" href="./assets/walkthrough.css?v=2.6">
 <link rel="stylesheet" href="./assets/course.css">
 <style>
 html.embed .site-header,html.embed .demo-hero,html.embed .site-footer{display:none}
@@ -164,7 +164,7 @@ html.watch .demo-feedback{display:block}
 </div>
 <div class="demo-status">綠框代表保留區域 · 模擬資料不會儲存到你的電腦</div>
 </div>
-<div class="demo-cursor" data-cursor aria-hidden="true"><svg viewBox="0 0 25 30"><path d="M2 1L2 24L8 18L13 29L18 26L12 16L22 16Z" fill="white" stroke="#102636" stroke-width="1.7"/></svg></div>
+<div class="demo-cursor" data-cursor aria-hidden="true"><svg viewBox="0 0 25 30"><g data-cursor-shape="arrow"><path d="M2 1L2 24L8 18L13 29L18 26L12 16L22 16Z" fill="white" stroke="#102636" stroke-width="1.7"/></g><g data-cursor-shape="crosshair" fill="none"><path d="M12.5 3V27M.5 15H24.5" stroke="white" stroke-width="4"/><path d="M12.5 3V27M.5 15H24.5" stroke="#102636" stroke-width="1.7"/></g><g data-cursor-shape="grab"><path d="M7 16V6Q9 3 11 6V13V3Q13 1 15 4V13V5Q17 3 19 6V14V9Q21 7 23 10V19Q22 25 18 27H10Q6 24 2 17Q1 14 4 14L7 17Z" fill="white" stroke="#102636" stroke-width="1.4" stroke-linejoin="round"/></g><g data-cursor-shape="grabbing"><path d="M5 13V10Q5 6 9 7Q10 3 14 6Q17 4 19 8Q23 7 23 12V18Q22 24 18 27H10Q5 24 3 18Q1 14 5 13Z" fill="white" stroke="#102636" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 8V14M14 7V14M19 9V15" stroke="#102636" stroke-width="1.2" fill="none"/></g></svg></div>
 <div class="demo-tooltip" data-tooltip aria-hidden="true">按下建立專案</div>
 </div>
 <div class="demo-feedback" data-feedback role="status" aria-live="polite">這裡會顯示目前操作提示</div>
@@ -192,8 +192,8 @@ const watchParams=new URLSearchParams(location.search);
 if(watchParams.has('embed')||watchParams.has('watch'))document.documentElement.classList.add('embed');
 if(watchParams.get('watch')==='1')document.documentElement.classList.add('watch');
 </script>
-<script src="./assets/tutorial-motion.js?v=2.5" defer></script>
-<script src="./assets/walkthrough.js?v=2.5" defer></script>
+<script src="./assets/tutorial-motion.js?v=2.6" defer></script>
+<script src="./assets/walkthrough.js?v=2.6" defer></script>
 <!-- Standalone introduction demo uses the original workstation, not the old course router. -->
 </body>
 </html>

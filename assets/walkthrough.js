@@ -20,7 +20,61 @@
   const cropDraw = root.querySelector('[data-crop-draw]');
   const cropHelp = root.querySelector('[data-crop-help]');
   const modeToggle = root.querySelector('[data-action="mode"]');
-  let guideTimers = [];
+  let guideTimers = [], cropFrame=null;
+  const workspace=root.querySelector('[data-workspace]');
+  const cursorType=type=>{cursor.dataset.cursorType=type;};
+  function cancelCropGesture(){
+    if(cropFrame!==null)cancelAnimationFrame(cropFrame);
+    cropFrame=null;delete shell.dataset.cropGesture;cursor.classList.remove('crop-direct');
+  }
+  function clearCropGeometry(el){for(const prop of ['left','right','top','width','height','transition'])el.style[prop]='';}
+  function boxAt(el){const r=el.getBoundingClientRect(),w=workspace.getBoundingClientRect();return {x:r.left-w.left-workspace.clientLeft,y:r.top-w.top-workspace.clientTop,w:r.width,h:r.height};}
+  function writeBox(el,b){el.style.left=b.x+'px';el.style.right='auto';el.style.top=b.y+'px';el.style.width=b.w+'px';el.style.height=b.h+'px';}
+  function shellPoint(x,y){const w=workspace.getBoundingClientRect(),s=shell.getBoundingClientRect();return {x:w.left+workspace.clientLeft-s.left+x,y:w.top+workspace.clientTop-s.top+y};}
+  function moveCropPointer(point){cursorMotion?.move(point,{straight:true});cursor.style.transform='translate('+point.x+'px,'+point.y+'px)';}
+  function cropGeometry(key,box){
+    if(key==='addcrop')return {start:{x:box.x,y:box.y},end:{x:box.x+box.w,y:box.y+box.h},boxAt:t=>({x:box.x,y:box.y,w:box.w*t,h:box.h*t})};
+    if(key==='movecrop')return {start:{x:box.x+box.w/2,y:box.y+box.h/2},end:{x:box.x+box.w/2,y:box.y+box.h/2-11},boxAt:t=>({...box,y:box.y-11*t})};
+    return {start:{x:box.x+box.w/2,y:box.y+box.h},end:{x:box.x+box.w/2,y:box.y+box.h+23},boxAt:t=>({...box,h:box.h+23*t})};
+  }
+  function animateCropGesture(key){
+    const s=stage,b=beat,el=key==='addcrop'?cropSecond:crop;
+    // Measure the same final rectangle that will remain after mouse-up.
+    // A visible border is never pre-drawn before the crosshair reaches its start.
+    el.style.transition='none';
+    if(key==='addcrop')el.classList.add('visible');
+    const box=boxAt(el);
+    if(key==='addcrop')el.classList.remove('visible');
+    if(!box.w||!box.h)return;
+    const g=cropGeometry(key,box),start=shellPoint(g.start.x,g.start.y);
+    cursorType(key==='addcrop'?'crosshair':'grab');
+    cursor.classList.remove('clicking');
+    if(window.pssCreateCursorMotion){cursorMotion??=window.pssCreateCursorMotion(cursor,tooltip,shell);cursorMotion.move(start);}
+    else cursor.style.transform='translate('+start.x+'px,'+start.y+'px)';
+    tooltip.textContent=key==='addcrop'?'移至新增框左上角':'移至保留框'+(key==='movecrop'?'中央':'下緣');
+    tooltip.style.left=Math.max(8,Math.min(shell.clientWidth-198,start.x+24))+'px';tooltip.style.top='8px';
+    guideTimers.push(setTimeout(()=>{
+      if(stage!==s||beat!==b||mode!=='auto'||!playing)return;
+      shell.dataset.cropGesture='dragging';cursor.classList.add('crop-direct');
+      cursorType(key==='addcrop'?'crosshair':'grabbing');
+      cursorMotion?.cancel();
+      if(key==='addcrop')el.classList.add('visible');
+      let origin=null;
+      const draw=(time)=>{
+        if(stage!==s||beat!==b||!playing){cropFrame=null;return;}
+        if(origin===null)origin=time;
+        const t=Math.min(1,Math.max(0,(time-origin)/900)),u=t*t*(3-2*t);
+        const rect=g.boxAt(u);writeBox(el,rect);
+        const x=g.start.x+(g.end.x-g.start.x)*u,y=g.start.y+(g.end.y-g.start.y)*u;
+        moveCropPointer(shellPoint(x,y));
+        if(t<1)cropFrame=requestAnimationFrame(draw);
+        else{cropFrame=null;delete shell.dataset.cropGesture;cursorType(key==='addcrop'?'crosshair':'grab');}
+      };
+      writeBox(el,g.boxAt(0));moveCropPointer(start);
+      if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){writeBox(el,g.boxAt(1));moveCropPointer(shellPoint(g.end.x,g.end.y));delete shell.dataset.cropGesture;cursorType(key==='addcrop'?'crosshair':'grab');}
+      else cropFrame=requestAnimationFrame(draw);
+    },1100));
+  }
   const overlayTitle = root.querySelector('[data-overlay-title]');
   const overlayText = root.querySelector('[data-overlay-text]');
   const overlayField = root.querySelector('[data-overlay-field]');
@@ -55,9 +109,9 @@
       title: '偵測與調整譜表', desc: '自動偵測的綠框可能不完整；用新增框選補上漏掉的譜表，再切換調整框選修正邊界。',
       beats: [
         ['detect', '先執行自動偵測', '自動辨識可能漏掉或裁掉部分譜線'],
-        ['addcrop', '新增框選：拖曳補一組譜表', '按住譜面空白處向下拖曳，新增綠色保留框'],
+        ['addcrop', '新增框選：拖曳補一組譜表', '以十字游標從左上角拖至右下角，新增綠色保留框'],
         ['mode', '切換為調整框選', '按「編輯模式」切換成「調整框選」'],
-        ['movecrop', '移動既有保留框', '按住綠框內部，將整個保留框向上移動'],
+        ['movecrop', '移動既有保留框', '張開手掌移到綠框內，抓住後向上移動整個保留框'],
         ['resizecrop', '拖曳邊界補齊譜線', '拖曳綠框下緣，向下加高框選範圍'],
         ['save', '確認框選後儲存', '確認所有鋼琴譜表已完整保留，再儲存裁切設定']
       ]
@@ -87,8 +141,8 @@
   }
   function isAtLeast(s, b) { return stage > s || (stage === s && beat >= b); }
   function showState() {
-    guideTimers.forEach(clearTimeout); guideTimers=[];
-    crop.style.top='';crop.style.height='';cropSecond.style.height='';
+    guideTimers.forEach(clearTimeout); guideTimers=[];cancelCropGesture();
+    clearCropGeometry(crop);clearCropGeometry(cropSecond);cursorType('arrow');
     const key = stages[stage].beats[beat][0];
     const hasProject = isAtLeast(1,0);
     const hasPdf = isAtLeast(2,0) || (combinedIntro && stage===1 && beat>=1);
@@ -103,7 +157,7 @@
     score.hidden = !hasPdf || hasEditor;
     setVisible(crop,hasCrop && !hasEditor,'visible');
     setVisible(cropSecond,addedCrop && !hasEditor,'visible');
-    setVisible(cropDraw,stage===2 && key==='addcrop','show');
+    setVisible(cropDraw,stage===2 && key==='addcrop' && !(watchMode&&mode==='auto'),'show');
     cropDraw.classList.remove('drawing');
     crop.classList.toggle('adjustable',stage===2 && adjustMode);
     crop.classList.toggle('moved',movedCrop);
@@ -111,7 +165,7 @@
     modeToggle.textContent = stage>=2 ? ('編輯模式：'+(adjustMode?'調整框選':'新增框選')) : '編輯模式：選取／調整';
     cropHelp.textContent=stage===2 ? ({
       detect:'自動辨識的第一組框偏小，請人工確認。',
-      addcrop:'新增框選：在空白區按住滑鼠向下拖曳。',
+      addcrop:'新增框選：十字游標從左上角按住，斜向右下拖曳。',
       mode:'按「編輯模式」切換到調整框選。',
       movecrop:'調整框選：拖曳框內，移動整個保留區域。',
       resizecrop:'調整框選：拖曳框上下邊緣修正框選高度。',
@@ -159,7 +213,9 @@
       else tab.removeAttribute('aria-current');
     });
     actionButtons.forEach(b => b.classList.remove('target'));
-    let target = q(targets[key]);
+    const cropGesture=watchMode&&mode==='auto'&&['addcrop','movecrop','resizecrop'].includes(key);
+    let target = cropGesture?null:q(targets[key]);
+    if(cropGesture&&playing)animateCropGesture(key);
      if (key === 'progress') target = overlayBtn;
     if (key==='imported') tooltip.textContent='✓ PDF 已載入，可進行譜表框選';
     if (target) target.classList.add('target');
@@ -201,7 +257,7 @@
     let ty=Math.max(8,Math.min(b.height-79,y+35));
     tooltip.style.left=tx+'px';tooltip.style.top=ty+'px';tooltip.textContent=message;
   }
-  function stop() { cursorMotion?.cancel();guideTimers.forEach(clearTimeout);guideTimers=[];playing=false;clearTimeout(task);task=null;autoButton.textContent='▶ 播放循環';autoButton.setAttribute('aria-pressed','false');}
+  function stop() { cancelCropGesture();cursorMotion?.cancel();guideTimers.forEach(clearTimeout);guideTimers=[];playing=false;clearTimeout(task);task=null;autoButton.textContent='▶ 播放循環';autoButton.setAttribute('aria-pressed','false');}
   function next(){
     if (beat < stages[stage].beats.length - 1) beat++;
     else if(combinedIntro){stage=stage===0?1:0;beat=0;}
@@ -225,7 +281,7 @@
     task=setTimeout(()=>{
       cursor.classList.remove('clicking');
       void cursor.offsetWidth;
-      if(stages[stage].beats[beat][0]!=='imported')cursor.classList.add('clicking');
+      if(!['imported','addcrop','movecrop','resizecrop'].includes(stages[stage].beats[beat][0]))cursor.classList.add('clicking');
       next();
       schedule();
     },2400);
