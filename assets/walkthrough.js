@@ -36,6 +36,7 @@
   const watchMode = new URLSearchParams(location.search).get('watch')==='1';
   const requestedStage = Number(new URLSearchParams(location.search).get('stage'));
   const initialStage = watchMode && Number.isInteger(requestedStage) && requestedStage>=0 && requestedStage<=3 ? requestedStage : 0;
+  const combinedIntro=watchMode && initialStage===0 && new URLSearchParams(location.search).get('through')==='1';
   let cursorMotion=null;
   let stage = initialStage, beat = 0, mode = 'auto', playing = false, task = null, visible = true;
   const stages = [
@@ -70,6 +71,7 @@
     }
 
   ];
+  if(combinedIntro)stages[1].beats.push(['imported','PDF 已載入','確認樂譜出現在工作台，接下來可進行譜表框選']);
   const labels = ['建立專案','匯入 PDF','偵測譜表','HOMR 辨識'];
   const targets = {
     create: 'create', confirm: 'confirm', import: 'import',
@@ -89,7 +91,7 @@
     crop.style.top='';crop.style.height='';cropSecond.style.height='';
     const key = stages[stage].beats[beat][0];
     const hasProject = isAtLeast(1,0);
-    const hasPdf = isAtLeast(2,0);
+    const hasPdf = isAtLeast(2,0) || (combinedIntro && stage===1 && beat>=1);
     const hasCrop = isAtLeast(2,1);
     const addedCrop = stage>2 || (stage===2 && beat>=2);
     const adjustMode = stage>2 || (stage===2 && beat>=3);
@@ -146,7 +148,7 @@
     title.textContent = hasProject ? '詩班練習曲' : '開始一份新樂譜';
     root.querySelector('[data-work-title]').textContent = hasEditor ? 'MusicXML 音符編輯' : hasPdf ? '掃描鋼琴樂譜 · 第 1 頁' : '將 PDF 或掃描圖片匯入這裡';
     const descr = stages[stage].beats[beat];
-    stepLabel.textContent = String(stage+1).padStart(2,'0') + ' / 09 · ' + stages[stage].title;
+    stepLabel.textContent = combinedIntro ? '01 / 08 · 建立專案與匯入 PDF' : String(watchMode&&stage>=2?stage:stage+1).padStart(2,'0') + (watchMode?' / 08 · ':' / 09 · ') + stages[stage].title;
     status.textContent = descr[1];
     help.textContent = stages[stage].desc;
     feedback.textContent = mode === 'practice'
@@ -159,6 +161,7 @@
     actionButtons.forEach(b => b.classList.remove('target'));
     let target = q(targets[key]);
      if (key === 'progress') target = overlayBtn;
+    if (key==='imported') tooltip.textContent='✓ PDF 已載入，可進行譜表框選';
     if (target) target.classList.add('target');
     if (target) {
       if (side.contains(target)) {
@@ -182,7 +185,7 @@
         },950));
       }
     }
-    current.textContent = (stage+1) + '／9';
+    current.textContent = combinedIntro?'1／8':watchMode?(stage>=2?stage:stage+1)+'／8':(stage+1)+'／9';
     root.querySelector('[data-previous]').disabled = stage === 0 && beat === 0;
     root.querySelector('[data-next]').textContent = stage === 3 && beat === stages[3].beats.length-1 ? '進入音符編輯教學 →' : '下一步 →';
     window.dispatchEvent(new CustomEvent('pss-intro-stage-changed',{detail:{stage}}));
@@ -201,6 +204,7 @@
   function stop() { cursorMotion?.cancel();guideTimers.forEach(clearTimeout);guideTimers=[];playing=false;clearTimeout(task);task=null;autoButton.textContent='▶ 播放循環';autoButton.setAttribute('aria-pressed','false');}
   function next(){
     if (beat < stages[stage].beats.length - 1) beat++;
+    else if(combinedIntro){stage=stage===0?1:0;beat=0;}
     else if(watchMode){beat=0;}
     else if(stage<3){stage++;beat=0;}
     else{
@@ -221,7 +225,7 @@
     task=setTimeout(()=>{
       cursor.classList.remove('clicking');
       void cursor.offsetWidth;
-      cursor.classList.add('clicking');
+      if(stages[stage].beats[beat][0]!=='imported')cursor.classList.add('clicking');
       next();
       schedule();
     },2400);

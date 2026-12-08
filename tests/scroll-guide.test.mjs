@@ -31,16 +31,16 @@ test('original simulation workstations remain unchanged',()=>{
  assert.match(rhythmJs,/drag-pitch/);
 });
 
-test('9 chapter headings and 24 action choices control a SINGLE original App frame',()=>{
+test('8 chapter headings and 23 action choices control a SINGLE original App frame',()=>{
  const x=setup();
  try{
-  assert.equal(x.d.querySelectorAll('.sg-nav-chapter').length,9);
-  assert.equal(x.d.querySelectorAll('.sg-nav-action').length,24);
-  assert.equal(x.d.querySelectorAll('#sg-navigation .sg-nav-group').length,9);
+  assert.equal(x.d.querySelectorAll('.sg-nav-chapter').length,8);
+  assert.equal(x.d.querySelectorAll('.sg-nav-action').length,23);
+  assert.equal(x.d.querySelectorAll('#sg-navigation .sg-nav-group').length,8);
   assert.equal(x.d.querySelectorAll('iframe').length,1);
   assert.equal(x.d.querySelectorAll('.sg-native-card,.sg-feature,.sg-demo-window').length,0);
   assert.equal(x.d.querySelectorAll('input,select,textarea').length,0);
-  assert.match(x.frame.src,/intro-demo\.html.*stage=0/);
+  assert.match(x.frame.src,/intro-demo\.html.*stage=0.*through=1/);
   assert.match(x.d.getElementById('sg-current-title').textContent,/建立專案/);
   assert.equal(x.d.querySelector('.sg-nav-action.is-active').dataset.action,'full');
   assert.equal(x.d.querySelectorAll('.sg-nav-actions:not([hidden])').length,1);
@@ -70,7 +70,7 @@ test('chapter buttons and old #unit-N links go to the first demo in that chapter
  try{
   assert.match(x.frame.src,/chapter=advanced.*action=add/);
   assert.equal(x.d.querySelector('.sg-nav-chapter.is-active').getAttribute('aria-expanded'),'true');
-  x.d.querySelectorAll('.sg-nav-chapter')[5].click();
+  x.d.querySelectorAll('.sg-nav-chapter')[4].click();
   assert.match(x.frame.src,/chapter=edit.*action=drag-pitch/);
   x.w.location.hash='#unit-9';
   x.w.dispatchEvent(new x.w.Event('hashchange'));
@@ -88,12 +88,12 @@ test('direct links to single operations load immediately without watching previo
  }finally{x.close()}
 });
 
-test('previous next controls navigate all 24 demos and keep boundary actions disabled',()=>{
+test('previous next controls navigate all 23 demos and keep boundary actions disabled',()=>{
  const x=setup();
  try{
   assert.equal(x.d.getElementById('sg-previous').disabled,true);
   x.d.getElementById('sg-next').click();
-  assert.match(x.frame.src,/stage=1/);
+  assert.match(x.frame.src,/stage=2/);
   x.d.querySelector('[data-lesson-key="demo-9-download"]').click();
   assert.equal(x.d.getElementById('sg-next').disabled,true);
   assert.match(x.frame.src,/action=download/);
@@ -126,4 +126,34 @@ test('watch-only page retains navigation and replay without added player or prac
  assert.ok(x.d.getElementById('sg-replay'));
  assert.equal(x.d.querySelectorAll('iframe').length,1);
  }finally{x.close()}
+});
+
+test('former import chapter link now opens the combined project and PDF demo',()=>{
+ const x=setup('#unit-2');try{
+ assert.match(x.frame.src,/stage=0.*through=1/);
+ assert.equal(x.d.getElementById('sg-current-title').textContent,'建立專案與匯入 PDF');
+ }finally{x.close()}
+});
+test('combined intro shows loaded PDF before looping; crop chapter is not entered',()=>{
+ const source=fs.readFileSync(new URL('../assets/walkthrough.js',import.meta.url),'utf8');
+ const dom=new JSDOM(intro,{url:'https://example.test/intro-demo.html?embed=1&watch=1&stage=0&through=1',runScripts:'outside-only',pretendToBeVisual:true});
+ const w=dom.window,d=w.document,jobs=new Map();let n=0;
+ w.setTimeout=fn=>{jobs.set(++n,fn);return n;};w.clearTimeout=id=>jobs.delete(id);
+ w.requestAnimationFrame=fn=>{fn();return 1;};w.matchMedia=()=>({matches:false});
+ w.HTMLElement.prototype.scrollTo=function(){};
+ const tick=()=>{const [id,fn]=jobs.entries().next().value;jobs.delete(id);fn();};
+ try{
+ w.eval(source);
+ w.dispatchEvent(new w.MessageEvent('message',{origin:w.location.origin,source:w.parent,data:{type:'pss-demo-play'}}));
+ const name=()=>d.querySelector('[data-projectname]').textContent;
+ const count=()=>d.querySelector('[data-filecount]').textContent;
+ const status=()=>d.querySelector('[data-status]').textContent;
+ assert.match(status(),/建立專案/);assert.match(name(),/尚未/);
+ tick();assert.match(status(),/輸入名稱/);
+ tick();assert.match(status(),/上傳 PDF/);assert.equal(name(),'詩班練習曲');
+ tick();assert.match(status(),/PDF 已載入/);assert.match(count(),/已匯入/);
+ assert.equal(d.querySelector('[data-score]').hidden,false);
+ assert.equal(d.querySelector('[data-crop]').classList.contains('visible'),false);
+ tick();assert.match(status(),/建立專案/);assert.match(count(),/尚未/);
+ }finally{jobs.clear();w.close()}
 });
