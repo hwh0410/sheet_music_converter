@@ -7,6 +7,7 @@ on:
       - 'app.py'
       - 'desktop_windows.py'
       - 'packaging/build_windows.ps1'
+      - 'packaging/assets/logo_transparent.png'
       - '.github/workflows/windows-build.yml'
   pull_request:
     paths:
@@ -65,6 +66,27 @@ jobs:
           $app = 'dist/Piano Score Studio.exe'
           $process = Start-Process -FilePath $app -ArgumentList '--clr-smoke-test' -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Bundled .NET runtime failed ($($process.ExitCode))" }
+      - name: Check official Windows EXE icon resource
+        shell: pwsh
+        run: |
+          $iconPath = 'build/PianoScoreStudio.ico'
+          $exePath = (Resolve-Path 'dist/Piano Score Studio.exe').Path
+          if (-not (Test-Path $iconPath)) { throw 'Windows icon file is missing' }
+          $env:PIANO_ICON_FILE = (Resolve-Path $iconPath).Path
+          $env:PIANO_EXE_FILE = $exePath
+          $iconTest = @'
+          import ctypes
+          import os
+          from PIL import Image
+          with Image.open(os.environ['PIANO_ICON_FILE']) as icon:
+              assert icon.format == 'ICO', 'Source icon is not ICO'
+              assert (256, 256) in icon.ico.sizes(), 'Missing 256px Windows icon'
+          count = ctypes.windll.shell32.ExtractIconExW(os.environ['PIANO_EXE_FILE'], -1, None, None, 0)
+          assert count > 0, 'PyInstaller EXE contains no native Windows icon resources'
+          print(f'Windows EXE embedded icon groups: {count}')
+          '@
+          & .venv-packaging/Scripts/python.exe -c $iconTest
+          if ($LASTEXITCODE -ne 0) { throw 'Official Windows executable icon resource test failed' }
       - name: Verify unbundled uvx binary
         shell: pwsh
         run: |

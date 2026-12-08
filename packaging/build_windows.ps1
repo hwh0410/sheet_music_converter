@@ -12,18 +12,40 @@ if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
 $Icon = Join-Path $Root 'build\PianoScoreStudio.ico'
 New-Item -ItemType Directory -Force -Path (Split-Path $Icon) | Out-Null
 $iconCode = @'
+from pathlib import Path
 from PIL import Image, ImageDraw
-try:
-    with Image.open('packaging/assets/icon_dock.png') as src:
-        src.load()
-        im = src.convert('RGBA')
-except (OSError, ValueError):
-    # Damaged original asset should not block the Windows build.
-    im = Image.new('RGBA', (512, 512), '#14283c')
-    d = ImageDraw.Draw(im)
-    d.rounded_rectangle((65,65,447,447), radius=64, fill='#2f91c0')
-    d.text((160,225), 'PSS', fill='white')
-im.save('build/PianoScoreStudio.ico', sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
+import struct
+
+# Always use the actual Piano Score Studio artwork. Previous builds silently
+# generated a plain PSS color block if the source icon failed to load.
+source = Path('packaging/assets/logo_transparent.png')
+if not source.is_file():
+    raise SystemExit(f'Official logo is missing: {source}')
+with Image.open(source) as original:
+    original.load()
+    if original.width < 512 or original.height < 512:
+        raise SystemExit(f'Logo resolution is too low: {original.size}')
+    logo = original.convert('RGBA')
+
+bbox = logo.getchannel('A').getbbox()
+if bbox is None:
+    raise SystemExit('Official logo is completely transparent')
+logo = logo.crop(bbox)
+# The opaque navy background makes the original transparent brand artwork
+# readable at Windows Explorer's 16x16 and 32x32 icon sizes.
+canvas = Image.new('RGBA', (1024, 1024), (0, 0, 0, 0))
+d = ImageDraw.Draw(canvas)
+d.rounded_rectangle((34, 34, 990, 990), radius=180, fill='#14283c')
+logo.thumbnail((830, 830), Image.Resampling.LANCZOS)
+canvas.alpha_composite(logo, ((1024-logo.width)//2, (1024-logo.height)//2))
+dest = Path('build/PianoScoreStudio.ico')
+canvas.save(dest, format='ICO', sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
+with dest.open('rb') as fd:
+    header = fd.read(6)
+reserved, icon_type, count = struct.unpack('<HHH', header)
+if (reserved, icon_type) != (0, 1) or count < 7:
+    raise SystemExit(f'Invalid or incomplete Windows ICO: {header!r}')
+print(f'Generated official Piano Score Studio Windows icon: {dest} ({count} sizes)')
 '@
 & $Python -c $iconCode
 if ($LASTEXITCODE -ne 0) { throw 'Icon conversion failed' }

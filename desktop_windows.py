@@ -90,6 +90,16 @@ def main():
             from tkinter import ttk
             url = f"http://{HOST}:{PORT}"
             root = tk.Tk()
+            # Keep the emergency browser-mode controller branded too.
+            # PyInstaller bundles the same official artwork inside _MEIPASS.
+            try:
+                asset_root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+                icon_file = asset_root / "assets" / "logo_transparent.png"
+                if icon_file.is_file():
+                    root._piano_icon = tk.PhotoImage(file=str(icon_file))
+                    root.iconphoto(True, root._piano_icon)
+            except (tk.TclError, OSError):
+                pass  # The controller remains usable even without a tray icon.
             root.title("Piano Score Studio — 瀏覽器模式")
             root.geometry("560x230")
             root.minsize(460, 220)
