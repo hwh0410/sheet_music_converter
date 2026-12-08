@@ -70,18 +70,14 @@ test('right-hand inspector demonstration visibly types then follows cursor to ap
  const x=setup();
  try{
   x.start();
-  assert.equal(x.advanceTo('右側輸入 F5'),true);
-  const field=x.d.querySelector('[data-rt-pitch]');
-  assert.equal(field.value,'E5');
-  assert.ok(x.tick(),'select old value');
-  assert.equal(field.classList.contains('rt-demo-selecting'),true);
-  assert.equal(field.selectionStart,0);assert.equal(field.selectionEnd,2);
-  assert.ok(x.tick(),'erase old value');assert.equal(field.value,'');
-  assert.ok(x.tick(),'first character should be entered');
+  assert.equal(x.advanceTo('右側選擇 F5'),true);
+  const field=x.d.querySelector('[data-rt-pitch-step]');
+  assert.equal(field.value,'E');
+  assert.ok(x.tick(),'open pitch dropdown');
+  assert.equal(x.d.querySelector('[data-rt-pitch-menu]').hidden,false);
+  assert.ok(x.tick(),'select F and travel to apply');
   assert.equal(field.value,'F');
-  assert.ok(x.tick(),'second character should be entered');
-  assert.equal(field.value,'F5');
-  assert.ok(x.tick(),'next step should move cursor from input to apply button');
+  assert.equal(x.d.querySelector('[data-rt-pitch-menu]').hidden,true);
   assert.match(x.d.querySelector('[data-rt-pointer-label]').textContent,/套用音符修改/);
   assert.equal(x.d.querySelector('.rt-motion-layer').style.opacity,'1');
   assert.ok(x.tick(),'apply operation should commit the typed value');

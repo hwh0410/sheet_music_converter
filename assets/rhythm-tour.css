@@ -142,3 +142,41 @@ html.rt-watch .rt-check input{accent-color:#197c71;width:16px;height:16px;vertic
 /* Watch-only inspector replacement: visible selection and explicit empty state. */
 html.rt-watch .rt-inspector input.rt-demo-selecting{background:#dbeafe;color:#163e70;box-shadow:0 0 0 3px #679ee861}
 html.rt-watch .rt-inspector input.rt-demo-selecting::selection{background:#347bc9;color:white}
+
+/* App-faithful inspector: one continuous panel, three divided sections. */
+.rt-watch-field{display:none!important}
+html.rt-watch .rt-watch-field{display:flex!important}
+html.rt-watch .rt-legacy-pitch{display:none!important}
+html.rt-watch .rt[data-workflow=edit] .rt-detail{grid-template-columns:minmax(0,1fr) clamp(260px,28vw,294px)}
+html.rt-watch .rt[data-workflow=edit] .rt-inspector{padding:0;background:#fff;border:1px solid #d9e0e8;border-radius:6px;box-shadow:none;overflow:visible}
+.rt-inspector-head{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:0;padding:12px 14px;border-bottom:1px solid #d9e0e8;background:#f6f8fa;border-radius:6px 6px 0 0}
+.rt-inspector-head small{font-size:10px;letter-spacing:.13em;color:#617084}
+.rt-inspector-head strong{font-size:15px;color:#223047}
+.rt-inspector-head span,.rt-inspector-selection{font-size:11px;color:#617084}
+.rt-inspector-selection{padding:9px 13px;border-bottom:1px solid #d9e0e8}
+.rt-inspector-section{padding:13px 12px;border-bottom:1px solid #d9e0e8}
+.rt-inspector-section header{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;color:#223047}
+.rt-inspector-section header strong{font-size:12px;font-weight:750}
+.rt-inspector-section header small{font-size:11px;color:#617084}
+.rt-inspector-section .rt-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.rt-inspector-section .rt-field-wide{grid-column:1/-1}
+.rt-inspector-section label{font-size:11px;font-weight:650;color:#586a7f;min-width:0}
+.rt-inspector-section input:not([type=checkbox]),.rt-inspector-section select{min-width:0;width:100%;min-height:30px;padding:5px 7px;border:1px solid #c9d3de;border-radius:5px;background:white;color:#223047;font-size:12px;box-sizing:border-box;font-variant-numeric:tabular-nums}
+.rt-inspector-section input:not([type=checkbox]){min-height:35px}
+.rt-inspector-section .rt-field-actions,.rt-inspector-section .rt-save-buttons{gap:6px;align-items:center;margin:10px 0 0}
+.rt-inspector-section button{white-space:normal;font-size:11px;padding:7px 8px;border:1px solid #cbd6e1;border-radius:5px;box-shadow:none;background:#eceef0;color:#24313d}
+.rt-inspector-section .rt-field-actions button[data-rt-action=apply],.rt-inspector-section button[data-rt-action=bulk]{background:#265d9a;border-color:#265d9a;color:white}
+.rt-inspector-section button[data-rt-action=commit]{background:#255d53;border-color:#255d53;color:white}
+.rt-inspector-section .rt-field-actions small{font-size:11px;color:#617084}
+.rt-inspector-section .rt-meter{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:5px;align-items:end}
+.rt-inspector-section .rt-meter label{display:flex;flex-direction:column;gap:4px}
+.rt-inspector-section .rt-meter>span{padding-bottom:7px;color:#617084;font-size:16px}
+.rt-replace-check{display:flex;align-items:flex-start;gap:6px;margin:12px 0;line-height:1.55}
+.rt-replace-check input{flex:none;margin-top:2px}
+.rt-inspector-draft{display:block;margin-top:14px;padding:9px;border-left:2px solid #9aafc2;background:#f5f8fb;color:#526879;font-size:11px;line-height:1.5}
+.rt-inspector-status{padding:10px 12px;color:#617084;font-size:11px;line-height:1.5}
+.rt-pitch-step-label{position:relative}
+.rt-pitch-menu{position:absolute;left:0;right:0;top:100%;z-index:28;background:white;border:1px solid #b7c6d7;border-radius:5px;box-shadow:0 3px 9px #24313d22;padding:3px;color:#223047}
+.rt-pitch-menu>span{display:block;padding:4px 8px;font-size:12px;line-height:1.25}
+.rt-pitch-menu>span[data-rt-pitch-option=F]{background:#eaf1f9;color:#265d9a}
+html.rt-watch .rt-inspector select.rt-demo-selecting{outline:2px solid #6d9ed1}
