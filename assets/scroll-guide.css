@@ -186,3 +186,55 @@ body{background:#f4f8fa;color:#17394a}
  .sg-operation-title h3{font-size:16px}
  .sg-operation-title>span{font-size:11px;width:46px}
 }
+
+/* V2.1: one unmistakable preview area and a two-level chapter/action menu.
+   All former nested lesson/window cards are replaced, not restyled. */
+.sg-layout{grid-template-columns:258px minmax(0,1fr);gap:24px;max-width:1280px}
+.sg-rail-inner{padding:15px 9px}
+.sg-rail nav{display:flex;flex-direction:column;gap:3px}
+.sg-nav-group{border-radius:10px;overflow:hidden}
+.sg-nav-chapter{border:0;width:100%;display:flex;align-items:center;gap:9px;text-align:left;cursor:pointer;background:transparent;color:#36596c;border-radius:8px;padding:12px 9px;font:inherit;font-size:12px;font-weight:800}
+.sg-nav-chapter:hover,.sg-nav-chapter:focus-visible{background:#ecf6f5}
+.sg-nav-chapter.is-active{background:#dff3ee;color:#08685f}
+.sg-nav-number{font-size:11px;font-variant-numeric:tabular-nums;color:#188f7d;flex:none}
+.sg-nav-text{flex:1;min-width:0}
+.sg-nav-chevron{transition:transform .2s;color:#65808b;font-size:15px}
+.sg-nav-chapter[aria-expanded=true] .sg-nav-chevron{transform:rotate(180deg)}
+.sg-nav-actions{display:flex;flex-direction:column;padding:4px 3px 10px 20px;gap:3px}
+.sg-nav-actions[hidden]{display:none}
+.sg-nav-action{width:100%;border:0;background:transparent;border-radius:7px;display:flex;gap:9px;align-items:flex-start;text-align:left;padding:9px 8px;color:#57717f;line-height:1.5;font:inherit;font-size:11px;cursor:pointer}
+.sg-nav-action:hover,.sg-nav-action:focus-visible{background:#eff7f5;color:#156d64}
+.sg-nav-action.is-active{background:#187e70;color:white;font-weight:800;box-shadow:0 2px 8px #1e746729}
+.sg-action-number{font-size:10px;opacity:.7;min-width:19px;font-variant-numeric:tabular-nums}
+.sg-content .sg-guide-note{margin-bottom:17px;padding:12px 15px}
+.sg-player{background:#fff;border:1px solid #d5e4ea;border-radius:16px;overflow:hidden;box-shadow:0 10px 28px #173f5111}
+.sg-player-intro{padding:21px 23px 19px;border-bottom:1px solid #e2ebef}
+.sg-player-meta{font-size:11px;font-weight:850;letter-spacing:.06em;color:#17887b;margin:0 0 7px}
+.sg-player-intro h2{font-size:clamp(21px,2.4vw,29px);color:#183f50;line-height:1.3;margin:0 0 9px}
+.sg-player-intro>p:last-child{font-size:13px;color:#607e8d;margin:0;line-height:1.85}
+.sg-player-main{background:#f8fbfc}
+.sg-player-statusbar{background:#f2f8f9;display:flex;gap:12px;justify-content:space-between;padding:10px 15px;align-items:center;border-bottom:1px solid #e0e9ef;color:#26746f;font-size:11px;font-weight:700}
+.sg-player-statusbar>span:first-child{display:flex;gap:7px;align-items:center}
+.sg-play-indicator{height:7px;width:7px;background:#17a185;border-radius:50%;flex:none}
+.sg-player-source{font-weight:500;color:#7895a2;font-size:10px}
+.sg-player .sg-native-frame{width:100%;border:0;display:block;pointer-events:none;background:#fafcfd}
+.sg-player-footer{display:flex;gap:9px;padding:13px 16px;background:#fff;border-top:1px solid #e1e9ed;justify-content:space-between}
+.sg-player-btn{cursor:pointer;border:1px solid #d2e4e8;border-radius:8px;background:#f7fbfb;color:#386878;font-size:12px;font-weight:800;padding:10px 12px;white-space:nowrap}
+.sg-player-btn:hover,.sg-player-btn:focus-visible{background:#e1f1ed}
+.sg-player-btn:disabled{opacity:.38;cursor:not-allowed}
+.sg-player-next{background:#187e70;color:white;border-color:#187e70}
+.sg-player-next:hover,.sg-player-next:focus-visible{background:#126c60;color:white}
+@media(max-width:1000px){.sg-layout{grid-template-columns:205px minmax(0,1fr);gap:15px}}
+@media(max-width:760px){
+ .sg-layout{display:block;padding-top:15px}
+ .sg-rail{margin-bottom:14px}
+ .sg-rail-inner{position:relative;top:auto}
+ .sg-rail nav{display:block;max-height:250px;overflow-y:auto}
+ .sg-nav-group{margin-bottom:3px}
+ .sg-nav-chapter{font-size:12px}
+ .sg-player-intro{padding:15px}
+ .sg-player-statusbar{flex-wrap:wrap}
+ .sg-player-footer{padding:10px;gap:5px}
+ .sg-player-btn{white-space:normal;font-size:11px;padding:8px}
+}
+@media(max-width:450px){.sg-player-source{display:none}}
