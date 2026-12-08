@@ -10,7 +10,6 @@ on:
       - 'interactive-demo.html'
       - 'rhythm-tour.html'
       - 'assets/**'
-      - 'packaging/assets/logo_transparent.png'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -53,9 +52,10 @@ jobs:
           test -s _site/assets/walkthrough.js
           grep -q 'data-mode="practice"' _site/interactive-demo.html
           cp assets/logo-square.webp assets/logo-transparent.webp _site/assets/
-          cp packaging/assets/logo_transparent.png _site/assets/logo-transparent-hd.png
+          cp assets/logo-transparent-hd.png _site/assets/logo-transparent-hd.png
           test -s _site/assets/logo-transparent-hd.png
           test "$(wc -c < _site/assets/logo-transparent-hd.png)" -gt 100000
+          python3 -c "from pathlib import Path; import struct; p=Path('_site/assets/logo-transparent-hd.png').read_bytes(); assert p[:8]==b'\\x89PNG\\r\\n\\x1a\\n'; assert struct.unpack('>II',p[16:24])==(1024,1024)"
           grep -q 'assets/logo-transparent-hd.png' _site/index.html
           test -s _site/assets/logo-square.webp
           test -s _site/assets/logo-transparent.webp
