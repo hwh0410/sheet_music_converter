@@ -92,3 +92,15 @@ test('embedded guide does not contain literal escaped newline in CSS',()=>{
  const manual=read('app-guide.html');
  assert.doesNotMatch(manual,/\\n<\/style>/);
 });
+
+test('MuseScore editorial guide identifies the third-party app and keeps existing lessons',()=>{
+ const s=read('musescore-guide.html');
+ const hero=s.slice(s.indexOf('<section class="guide-hero">'),s.indexOf('<div class="container guide-main">'));
+ assert.match(hero,/assets\/musescore-studio-icon\.webp/);assert.doesNotMatch(hero,/logo-transparent\.webp/);
+ assert.match(hero,/musescore\.org\/themes\/musescore_theme\/images\/frontpage\/laptop/);
+ assert.match(hero,/非 MuseScore 官方網站或合作頁面/);
+ for(const id of ['install','import','export','choir','faq'])assert.ok(s.includes('id="'+id+'"'));
+ assert.match(s,/素材來源與聲明/);assert.match(s,/github\.com\/musescore\/MuseScore/);
+ const icon=fs.readFileSync(path.join(root,'assets/musescore-studio-icon.webp'));assert.equal(icon.toString('ascii',0,4),'RIFF');assert.equal(icon.toString('ascii',8,12),'WEBP');
+ assert.match(read('.github/workflows/pages.yml'),/cp assets\/logo-square\.webp assets\/logo-transparent\.webp assets\/musescore-studio-icon\.webp _site\/assets\//);
+});
