@@ -24,7 +24,7 @@ test('all internal links, CSS/JS assets and fragment anchors resolve',()=>{
    if(u.hash){
     const target=decodeURIComponent(u.hash.slice(1));
     const html=read(file);
-    const dynamicChapter=(file==='interactive-demo.html' && /^unit-[1-9]$/.test(target) && read('assets/scroll-guide.js').includes("section.id='unit-'+(chapterNo+1)"));
+    const dynamicChapter=(file==='interactive-demo.html' && /^unit-[1-9]$/.test(target) && read('assets/scroll-guide.js').includes("section.id=id"));
     assert.ok(html.includes('id="'+target+'"')||html.includes("id='"+target+"'")||dynamicChapter,`${page}: missing fragment: ${raw}`);
    }
   }
