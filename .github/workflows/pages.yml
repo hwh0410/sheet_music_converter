@@ -41,10 +41,11 @@ jobs:
           test -s _site/rhythm-tour.html
           test -s _site/app-guide.html
           test -s _site/musescore-guide.html
-          cp assets/site.css assets/site.js assets/walkthrough.css assets/walkthrough.js assets/rhythm-tour.css assets/rhythm-tour.js assets/course.css assets/course.js _site/assets/
-          node --check _site/assets/course.js
-          test -s _site/assets/course.css
-          test "$(grep -o 'data-course-step=' _site/interactive-demo.html | wc -l)" -eq 9
+          cp assets/site.css assets/site.js assets/walkthrough.css assets/walkthrough.js assets/rhythm-tour.css assets/rhythm-tour.js assets/course.css assets/course.js assets/scroll-guide.css assets/scroll-guide.js _site/assets/
+          node --check _site/assets/scroll-guide.js
+          test -s _site/assets/scroll-guide.css
+          grep -q 'id="sg-chapters"' _site/interactive-demo.html
+          grep -q 'assets/scroll-guide.js' _site/interactive-demo.html
           node --check _site/assets/site.js
           node --check _site/assets/rhythm-tour.js
           test -s _site/assets/rhythm-tour.css
@@ -53,7 +54,7 @@ jobs:
           test -s _site/interactive-demo.html
           test -s _site/assets/walkthrough.css
           test -s _site/assets/walkthrough.js
-          grep -q 'data-mode="practice"' _site/interactive-demo.html
+          if grep -q 'data-mode="practice"' _site/interactive-demo.html; then echo 'Old practice controls remain in the public guide' >&2; exit 1; fi
           cp assets/logo-square.webp assets/logo-transparent.webp _site/assets/
           cp assets/logo-transparent-hd.png _site/assets/logo-transparent-hd.png
           test -s _site/assets/logo-transparent-hd.png
