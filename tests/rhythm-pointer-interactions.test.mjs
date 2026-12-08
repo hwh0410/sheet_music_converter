@@ -79,8 +79,8 @@ test('explicit marquee can begin over a note and Shift-click extends the set',()
   assert.equal(x.doc.querySelector('[data-rt-action="marquee"]').getAttribute('aria-pressed'),'true');
   const first=x.doc.querySelector('[data-id="n1"]');
   x.send(first,'pointerdown',76,74);
-  x.send(x.svg,'pointermove',244,90);
-  x.send(x.svg,'pointerup',244,90);
+  x.send(x.svg,'pointermove',244,45);
+  x.send(x.svg,'pointerup',244,45);
   assert.match(x.doc.querySelector('[data-rt-marquee-status]').textContent,/2 個音符/);
   x.doc.querySelector('[data-rt-action="marquee"]').click();
   assert.equal(x.doc.querySelector('[data-rt-action="marquee"]').getAttribute('aria-pressed'),'false');
