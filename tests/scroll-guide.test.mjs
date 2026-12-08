@@ -157,3 +157,32 @@ test('combined intro shows loaded PDF before looping; crop chapter is not entere
  tick();assert.match(status(),/建立專案/);assert.match(count(),/尚未/);
  }finally{jobs.clear();w.close()}
 });
+
+test('crop watch demo grows a box with the crosshair hotspot then uses grab and grabbing',()=>{
+ const source=fs.readFileSync(new URL('../assets/walkthrough.js',import.meta.url),'utf8');
+ const dom=new JSDOM(intro,{url:'https://example.test/intro-demo.html?embed=1&watch=1&stage=2',runScripts:'outside-only',pretendToBeVisual:true});
+ const w=dom.window,d=w.document,jobs=new Map(),frames=new Map();let n=0;
+ w.setTimeout=(fn,delay)=>{jobs.set(++n,{fn,delay});return n;};w.clearTimeout=id=>jobs.delete(id);
+ w.requestAnimationFrame=fn=>{frames.set(++n,fn);return n;};w.cancelAnimationFrame=id=>frames.delete(id);
+ w.matchMedia=()=>({matches:false});w.HTMLElement.prototype.scrollTo=function(){};
+ const rect=(left,top,width,height)=>({left,top,width,height,right:left+width,bottom:top+height});
+ const shell=d.querySelector('[data-shell]'),workspace=d.querySelector('[data-workspace]'),crop=d.querySelector('[data-crop]'),second=d.querySelector('[data-crop-second]'),cursor=d.querySelector('[data-cursor]');
+ shell.getBoundingClientRect=()=>rect(0,0,940,465);workspace.getBoundingClientRect=()=>rect(240,60,680,330);
+ crop.getBoundingClientRect=()=>rect(308,149,550,46);second.getBoundingClientRect=()=>rect(308,252,550,42);
+ const tick=delay=>{const entry=[...jobs.entries()].find(([,x])=>x.delay===delay);assert.ok(entry,'scheduled '+delay);jobs.delete(entry[0]);entry[1].fn();};
+ const frame=time=>{const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn(time));};
+ try{
+ w.eval(source);w.dispatchEvent(new w.MessageEvent('message',{origin:w.location.origin,source:w.parent,data:{type:'pss-demo-play'}}));
+ frame(0);tick(2400);
+ assert.equal(cursor.dataset.cursorType,'crosshair');assert.equal(second.classList.contains('visible'),false);
+ tick(1100);assert.equal(second.style.width,'0px');assert.equal(second.style.height,'0px');
+ frame(1000);frame(1450);
+ assert.equal(second.style.width,'275px');assert.equal(second.style.height,'21px');
+ assert.equal(cursor.style.transform,'translate(583px,273px)');
+ frame(1900);assert.equal(second.style.width,'550px');assert.equal(second.style.height,'42px');assert.equal(cursor.style.transform,'translate(858px,294px)');
+ tick(2400);frame(2000);tick(2400);
+ assert.equal(cursor.dataset.cursorType,'grab');tick(1100);assert.equal(cursor.dataset.cursorType,'grabbing');
+ frame(3000);frame(3450);assert.equal(crop.style.top,'83.5px');assert.equal(cursor.style.transform,'translate(583px,166.5px)');
+ frame(3900);assert.equal(cursor.dataset.cursorType,'grab');assert.equal(crop.style.top,'78px');
+ }finally{jobs.clear();frames.clear();w.close()}
+});
