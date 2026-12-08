@@ -367,14 +367,29 @@ def download(pid,kind):
     return send_file(f,as_attachment=True,download_name=f.name)
 
 def get_uvx():
-    """Prefer the bundled Windows uvx over a user's PATH environment."""
-    if sys.platform == 'win32' and getattr(sys, 'frozen', False):
-        bundled = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))/'uvx.exe'
-        if bundled.is_file():
-            return str(bundled)
-    candidates = [Path.home()/'.local/bin/uvx', Path('/opt/homebrew/bin/uvx'), Path('/usr/local/bin/uvx')]
+    """Find embedded uvx first in packaged apps, then system uvx for developers.
+
+    Neither Windows nor macOS end users should need uv/Homebrew preinstalled.
+    uvx itself prepares an isolated Python/HOMR runtime on the first OCR run.
+    """
+    if getattr(sys, 'frozen', False):
+        root = Path(getattr(sys, '_MEIPASS', Path(sys.executable).resolve().parent))
+        binary = 'uvx.exe' if sys.platform == 'win32' else 'uvx'
+        # PyInstaller's macOS .app onedir mode can place binaries in
+        # Contents/Frameworks, alongside the extracted _MEIPASS resources.
+        bundled_paths = [root / binary]
+        if sys.platform == 'darwin':
+            bundled_paths += [root / 'Frameworks' / binary,
+                              root.parent / 'Frameworks' / binary]
+        for candidate in bundled_paths:
+            if candidate.is_file() and os.access(candidate, os.X_OK):
+                return str(candidate)
+    candidates = [Path.home()/'.local/bin/uvx', Path('/opt/homebrew/bin/uvx'),
+                  Path('/usr/local/bin/uvx')]
     if sys.platform == 'win32':
-        candidates += [Path.home()/'.local/bin/uvx.exe', Path(os.environ.get('LOCALAPPDATA',''))/'Programs'/'uv'/'uvx.exe', Path(os.environ.get('USERPROFILE',''))/'.cargo'/'bin'/'uvx.exe']
+        candidates += [Path.home()/'.local/bin/uvx.exe',
+                       Path(os.environ.get('LOCALAPPDATA',''))/'Programs'/'uv'/'uvx.exe',
+                       Path(os.environ.get('USERPROFILE',''))/'.cargo'/'bin'/'uvx.exe']
     return shutil.which('uvx') or next((str(f) for f in candidates if f.is_file()), None)
 
 def worker(pid):
@@ -385,7 +400,7 @@ def worker(pid):
         with log.open('a',encoding='utf8') as f:f.write(msg+'\n')
     try:
         log.write_text('',encoding='utf8')
-        if not uvx:raise RuntimeError('找不到 uvx；Windows 便攜版應內建 uvx，請重新下載官方 Windows 執行檔。macOS 請安裝 uv（brew install uv）')
+        if not uvx:raise RuntimeError('找不到內建的 uvx 執行元件，請重新下載完整的官方 App。開發版請安裝 uv。')
         for old in run.iterdir():
             if old.is_file():old.unlink()
         xml=[]

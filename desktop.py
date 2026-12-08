@@ -10,6 +10,23 @@ def main():
     if sys.platform!="darwin":
         print("桌面視窗模式目前僅支援 macOS。", file=sys.stderr)
         return 2
+    if "--uvx-smoke-test" in sys.argv:
+        # Test the actual bundled uvx, not the CI runner's Homebrew version.
+        import subprocess
+        from pathlib import Path
+        from app import get_uvx
+        uvx = get_uvx()
+        if not uvx or not Path(uvx).is_file():
+            print("打包版找不到內建 uvx", file=sys.stderr)
+            return 2
+        if getattr(sys, "frozen", False):
+            app_contents = Path(sys.executable).resolve().parent.parent
+            if app_contents not in Path(uvx).resolve().parents:
+                print("App 使用外部 uvx，無法通過免安裝驗收", file=sys.stderr)
+                return 2
+        result = subprocess.run([uvx, "--version"], capture_output=True, text=True, timeout=20)
+        print(f"bundled uvx: {uvx}: {result.stdout.strip()}", flush=True)
+        return result.returncode
     try:
         import webview
     except ImportError:

@@ -9,7 +9,7 @@
 - **正式發行包**：macOS Apple Silicon（M 系列）`Piano-Score-Studio-macOS-arm64.zip`。
 - 解壓縮後將 `Piano Score Studio.app` 放入「應用程式」。
 - 此版本未經 Apple Developer ID 簽署與公證，首次執行時 macOS 可能顯示安全性提示；請先確認下載來源是本專案的 GitHub Releases。
-- 辨識時需要 `uvx`。在 macOS 安裝 `uv` 可使用 Homebrew：`brew install uv`。HOMR 初次執行可能需下載 Python 執行環境及模型，請保持網路連線。
+- 正式下載的 macOS App **已內建 uv／uvx**，不需要自己安裝 Homebrew、Python、uv、uvx 或 HOMR。第一次按「開始 HOMR 辨識」時，程式會在本機自動準備 Python 推論環境、HOMR 與模型；首次需要網路，可能花費較久時間與磁碟空間。
 - 注意：辨識執行於本機，無需上傳樂譜至第三方網站。
 
 下載地址：<https://github.com/hwh0410/sheet_music_converter/releases/latest>
@@ -71,7 +71,7 @@
 
 **為什麼辨識卡住？**
 
-確認 macOS 已安裝 `uvx`、第一次執行時網路可用，以及 HOMR 下載模型的流程未被防火牆阻擋。
+正式 App 已內建 uvx，不必手動安裝。請確認首次辨識時有網路、磁碟空間足夠，並檢查防火牆／防毒軟體是否阻擋自動下載；若仍失敗，請查看辨識記錄。從原始碼執行的開發者版本才需要自行準備 uvx。
 
 **如何回報問題？**
 
@@ -81,6 +81,6 @@
 
 ## 開發者
 
-原始程式在這個公開 Repository 中。使用 Python 3.12，安裝 `requirements-desktop.txt` 所列相依套件，設定並啟動 `desktop.py`，或用 `zsh packaging/build_mac.sh` 在 Apple Silicon Mac 上自行打包。HOMR 辨識執行環境依然需 `uvx`。
+原始程式在這個公開 Repository 中。使用 Python 3.12，安裝 `requirements-desktop.txt` 所列相依套件，設定並啟動 `desktop.py`，或用 `zsh packaging/build_mac.sh` 在 Apple Silicon Mac 上自行打包。開發者的建置環境仍需 `uv`；正式 macOS／Windows 安裝包則把 `uvx` 放入程式，由它自動準備 HOMR 辨識環境。
 
 本專案引用開放原始碼相依套件（包括 HOMR、Flask、PyMuPDF、pywebview、OpenCV 等）；各套件的授權與著作權屬其個別專案。
