@@ -73,9 +73,9 @@ if(!new URLSearchParams(location.search).has('embed')&&!new URLSearchParams(loca
 <p>模擬原圖：第 2 小節有一個音符應上移至 E5，並有音符時值需要確認。</p>
 </div>
 <div class="rt-roll-panel">
-<div class="rt-panel-head"><strong>MIDI EVENT TIMELINE · Piano Roll</strong><div><button type="button" data-rt-action="marquee">框選</button><button type="button" data-rt-action="tie">Tie (T)</button></div></div>
+<div class="rt-panel-head"><strong>MIDI EVENT TIMELINE · Piano Roll</strong><div><button type="button" data-rt-action="marquee" aria-pressed="false" title="可從空白區直接拖曳框選；按下後也可從音符上開始框選">框選音符</button><button type="button" data-rt-action="tie">Tie (T)</button></div></div>
 <div class="rt-piano-wrap"><svg data-rt-roll viewBox="0 0 520 230" role="img" aria-label="可拖曳、雙擊和框選的 Piano Roll 練習區" tabindex="0"></svg></div>
-<div class="rt-roll-info"><span><i class="rt-blue"></i>譜表 1</span><span><i class="rt-green"></i>譜表 2</span><span data-rt-selected>尚未選取</span></div>
+<div class="rt-roll-info"><span><i class="rt-blue"></i>譜表 1</span><span><i class="rt-green"></i>譜表 2</span><span data-rt-selected>尚未選取</span></div><p class="rt-roll-help"><strong>操作提示：</strong>拖曳音符左側調整音高／拍點，拖曳右緣調整長度；在空白處拖曳即可框選多個音符，也可按 <kbd>Shift</kbd> 點選多個音符。批次修改請使用下方「批次調整」。</p>
 </div></div>
 <div class="rt-inspector" data-rt-inspector>
 <div class="rt-inspector-head"><small>NOTE INSPECTOR</small><strong>音符屬性 · MIDI 草稿</strong></div>
