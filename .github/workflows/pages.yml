@@ -60,7 +60,7 @@ jobs:
           test -s _site/assets/walkthrough.css
           test -s _site/assets/walkthrough.js
           if grep -q 'data-mode="practice"' _site/interactive-demo.html; then echo 'Old practice controls remain in the public guide' >&2; exit 1; fi
-          cp assets/logo-square.webp assets/logo-transparent.webp _site/assets/
+          cp assets/logo-square.webp assets/logo-transparent.webp assets/musescore-studio-icon.webp _site/assets/
           cp assets/logo-transparent-hd.png _site/assets/logo-transparent-hd.png
           test -s _site/assets/logo-transparent-hd.png
           test "$(wc -c < _site/assets/logo-transparent-hd.png)" -gt 100000
