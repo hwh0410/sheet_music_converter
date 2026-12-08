@@ -272,7 +272,9 @@ function notePointerDown(e,n,el){
  const edge=g.x+g.width-start.x<18?'duration':'body';
  const original={pitch:n.pitch,start:n.start,dur:n.dur};
  let axis=null,moved=false;
- if(s.setPointerCapture)s.setPointerCapture(e.pointerId);
+ // Follow the pointer even when it crosses an SVG boundary, embedded iframe
+ // child, or a note edge. Window listeners remain active while the gesture runs.
+ try { if(s.setPointerCapture)s.setPointerCapture(e.pointerId); } catch(_) {}
  const move=event=>{
   const current=svgPoint(event,s);
   const dx=current.x-start.x,dy=current.y-start.y;
@@ -290,10 +292,10 @@ function notePointerDown(e,n,el){
   setNoteRectangle(el,n);
  };
  const cleanup=event=>{
-  s.removeEventListener('pointermove',move);
-  s.removeEventListener('pointerup',finish);
-  s.removeEventListener('pointercancel',cancel);
-  if(s.hasPointerCapture?.(e.pointerId))s.releasePointerCapture(e.pointerId);
+  window.removeEventListener('pointermove',move);
+  window.removeEventListener('pointerup',finish);
+  window.removeEventListener('pointercancel',cancel);
+  try { if(s.hasPointerCapture?.(e.pointerId))s.releasePointerCapture(e.pointerId); } catch(_) {}
  };
  const cancel=event=>{
   cleanup(event);Object.assign(n,original);makeRoll();updateInspector();
@@ -314,9 +316,9 @@ function notePointerDown(e,n,el){
   }
   makeRoll();updateInspector();
  };
- s.addEventListener('pointermove',move);
- s.addEventListener('pointerup',finish);
- s.addEventListener('pointercancel',cancel);
+ window.addEventListener('pointermove',move);
+ window.addEventListener('pointerup',finish);
+ window.addEventListener('pointercancel',cancel);
 }
 function updateInspector(){
  const l=get('note-list');l.replaceChildren();
