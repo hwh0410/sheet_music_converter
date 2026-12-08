@@ -73,3 +73,30 @@ html.rt-watch .rt-app{pointer-events:none}
 html.rt-watch .rt-taskbar{pointer-events:none}
 html.rt-watch .rt-container{padding:0 6px 12px}
 html.rt-watch .rt-tour-status{display:block}
+
+/* Watch-only embeds live in a narrower column than the old standalone page.
+   Keep the original desktop inspector immediately to the RIGHT of Piano Roll. */
+html.rt-watch .rt[data-workflow=edit] .rt-app-body{display:grid;grid-template-columns:112px minmax(0,1fr)}
+html.rt-watch .rt[data-workflow=edit] .rt-detail{display:grid;grid-template-columns:minmax(0,1fr) 235px;gap:12px;align-items:start}
+html.rt-watch .rt[data-workflow=edit] .rt-measure-title{grid-column:1/-1}
+html.rt-watch .rt[data-workflow=edit] .rt-compare{grid-column:1;grid-row:2;min-width:0;margin:8px 0}
+html.rt-watch .rt[data-workflow=edit] .rt-inspector{grid-column:2;grid-row:2;margin-top:8px;align-self:start;min-width:0;padding:12px}
+html.rt-watch .rt[data-workflow=edit] .rt-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+html.rt-watch .rt[data-workflow=edit] .rt-inspector .rt-small-section{display:block;padding:10px}
+html.rt-watch .rt[data-workflow=edit] .rt-inspector .rt-small-section>*{margin:6px 0}
+html.rt-watch .rt[data-workflow=edit] .rt-inspector .rt-meter{display:flex}
+html.rt-watch .rt-app{overflow:hidden}
+/* Virtual mouse gesture trail: an explicit line from click/grab to release. */
+.rt-motion-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:27}
+.rt-motion-path{stroke:#e8a93c;stroke-width:3.5;fill:none;stroke-linecap:round;stroke-dasharray:7 5;filter:drop-shadow(0 1px 2px #1c465b66)}
+.rt-motion-anchor{fill:#fff;stroke:#c78c27;stroke-width:2}
+.rt-motion-badge{position:absolute;z-index:32;pointer-events:none;background:#164e60;color:#fff;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:800;box-shadow:0 3px 10px #153d5260}
+html.rt-watch .rt-pointer{transition:transform .85s cubic-bezier(.33,.02,.28,1)}
+html.rt-watch .rt-pointer-label{transition:left .85s ease,top .85s ease}
+html.rt-watch .rt-inspector input.rt-typing{background:#e4fff0;box-shadow:0 0 0 3px #2ab7885a;border-color:#20aa87}
+html.rt-watch .rt[data-workflow=edit] .rt-inspector .rt-field-actions button[data-rt-action=apply]{background:#265f94;color:#fff}
+@media(max-width:690px){
+ html.rt-watch .rt[data-workflow=edit] .rt-app-body{grid-template-columns:1fr}
+ html.rt-watch .rt[data-workflow=edit] .rt-detail{display:block}
+ html.rt-watch .rt[data-workflow=edit] .rt-inspector{margin-top:12px}
+}
