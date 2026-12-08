@@ -177,7 +177,7 @@
           if(key==='addcrop')cropDraw.classList.add('drawing');
           if(key==='movecrop')crop.style.top='78px';
           if(key==='resizecrop')crop.style.height='69px';
-        },550));
+        },950));
       }
     }
     current.textContent = (stage+1) + '／9';

@@ -85,3 +85,9 @@
 .walkthrough .demo-crop-help.show{display:block}
 .walkthrough .demo-crop .target,.walkthrough .demo-crop-draw.target{box-shadow:0 0 0 3px #25b276,0 0 0 7px #25b27633!important}
 @media(max-width:740px){.walkthrough .demo-crop-help{font-size:9px}.walkthrough .demo-crop-draw{font-size:9px}}
+
+/* V2.2: keep the simulated App frame flat and ease both ends of travel. */
+html.watch .walkthrough .demo-shell{border:0;border-radius:0;box-shadow:none}
+html.watch .walkthrough .demo-cursor{transition:transform .8s cubic-bezier(.42,0,.58,1);will-change:transform}
+html.watch .walkthrough .demo-tooltip{transition:top .8s cubic-bezier(.42,0,.58,1),left .8s cubic-bezier(.42,0,.58,1)}
+html.watch .walkthrough .demo-crop{transition:top .8s cubic-bezier(.42,0,.58,1),height .8s cubic-bezier(.42,0,.58,1),opacity .3s}

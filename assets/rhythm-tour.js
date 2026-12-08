@@ -561,6 +561,7 @@ function drawDemoPath(start,end){
  motionLayer.style.opacity='1';
 }
 function resetMotionPath(){
+ get('app').style.removeProperty('--rt-motion-duration');
  if(motionLayer)motionLayer.style.opacity='0';
  root.querySelectorAll('.rt-typing').forEach(e=>e.classList.remove('rt-typing'));
 }
@@ -591,12 +592,18 @@ function animateWatchScene(scene){
    // Preserve the same SVG note while the cursor drags it. The actual MIDI
    // edit is committed after releasing the cursor, just like in the App.
    const noteDx=drag.dx, noteDy=drag.dy;
-   el.style.transition='transform 1.1s cubic-bezier(.33,.02,.28,1)';
-   el.style.transform='translate('+noteDx+'px,'+noteDy+'px)';
+   get('app').style.setProperty('--rt-motion-duration','1100ms');
+   const originalWidth=Number(el.getAttribute('width'));
+   const easing='cubic-bezier(.42,0,.58,1)';
+   el.style.transition=(drag.edge?'width':'transform')+' 1.1s '+easing;
+   if(drag.edge)el.style.width=(originalWidth+noteDx)+'px';
+   else el.style.transform='translate('+noteDx+'px,'+noteDy+'px)';
    moveDemoCursor(end,'拖曳軌跡 · '+scene.label);
    scheduleTour(()=>{
     el.style.transition='none';
     el.style.transform='';
+    el.style.width='';
+    get('app').style.removeProperty('--rt-motion-duration');
     performTourAction(action);
     get('pointer').classList.remove('rt-dragging');
     moveDemoCursor(end,'放開滑鼠 · 已修改音符');
@@ -621,11 +628,13 @@ function animateWatchScene(scene){
   moveDemoCursor(start,'按住空白處 · 開始框選');
   scheduleTour(()=>{
    drawDemoPath(start,end);
-   overlay.style.transition='width 1.1s ease,height 1.1s ease';
+   get('app').style.setProperty('--rt-motion-duration','1100ms');
+   overlay.style.transition='width 1.1s cubic-bezier(.42,0,.58,1),height 1.1s cubic-bezier(.42,0,.58,1)';
    overlay.setAttribute('width','198');overlay.setAttribute('height','82');
    moveDemoCursor(end,'拖曳矩形 · 選取兩個音符');
    scheduleTour(()=>{
     overlay.remove();
+    get('app').style.removeProperty('--rt-motion-duration');
     performTourAction(action);
     moveDemoCursor(end,'放開滑鼠 · 選取完成');
     finishWatchScene();
@@ -715,7 +724,7 @@ function runTourStep(){
  let target=root.querySelector(scene.target);
  if(target){
   target.classList.add('rt-active-target');
-  requestAnimationFrame(()=>pointAt(target,'正在示範：'+scene.label));
+  if(!watchMode)requestAnimationFrame(()=>pointAt(target,'正在示範：'+scene.label));
  }
  if(watchMode){resetMotionPath();animateWatchScene(scene);return;}
  tourTimeout=setTimeout(()=>{
