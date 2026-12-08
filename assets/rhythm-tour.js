@@ -396,6 +396,7 @@ function complete(msg){
 const watchParams=new URLSearchParams(location.search);
 const watchMode=watchParams.get('watch')==='1';
 const watchChapter=['review','edit','advanced','save','export'].includes(watchParams.get('chapter'))?watchParams.get('chapter'):'review';
+const requestedDemo=watchParams.get('action');
 const watchGroups={
  review:['review','showall','measure','zoom','refresh','help'],
  edit:['editstage','staff','select','drag-pitch','input-pitch','drag-start','input-start','drag-duration','input-duration','note-staff'],
@@ -432,7 +433,9 @@ const tourSteps=[
  {lesson:0,action:'refresh',target:'[data-rt-action="refresh"]',label:'重新分析小節'},
  {lesson:0,action:'help',target:'[data-rt-action="help"]',label:'查看操作說明'}
 ];
-const tourSequence=watchMode?tourSteps.filter(step=>watchGroups[watchChapter].includes(step.action)):tourSteps;
+const tourSequence=watchMode?tourSteps.filter(step=>
+ watchGroups[watchChapter].includes(step.action) && (!requestedDemo || step.action===requestedDemo)
+):tourSteps;
 function performTourAction(action){
  const find=id=>notes.find(n=>n.id===id);
  function choose(id){selected=id;updateInspector();makeRoll();}
@@ -563,8 +566,9 @@ function resetMotionPath(){
 }
 function scheduleTour(fn,delay){clearTimeout(tourTimeout);tourTimeout=setTimeout(()=>{if(tourActive)fn();},delay);}
 function finishWatchScene(){
+ // Keep the finished pitch/timing change visible before the next loop.
  resetMotionPath();
- scheduleTour(()=>{tourIndex++;runTourStep();},950);
+ scheduleTour(()=>{tourIndex++;runTourStep();},requestedDemo?1750:950);
 }
 function animateWatchScene(scene){
  const action=scene.action;
@@ -584,14 +588,73 @@ function animateWatchScene(scene){
   scheduleTour(()=>{
    drawDemoPath(start,end);
    get('pointer').classList.add('rt-dragging');
+   // Preserve the same SVG note while the cursor drags it. The actual MIDI
+   // edit is committed after releasing the cursor, just like in the App.
+   const noteDx=drag.dx, noteDy=drag.dy;
+   el.style.transition='transform 1.1s cubic-bezier(.33,.02,.28,1)';
+   el.style.transform='translate('+noteDx+'px,'+noteDy+'px)';
    moveDemoCursor(end,'拖曳軌跡 · '+scene.label);
    scheduleTour(()=>{
+    el.style.transition='none';
+    el.style.transform='';
     performTourAction(action);
     get('pointer').classList.remove('rt-dragging');
     moveDemoCursor(end,'放開滑鼠 · 已修改音符');
     finishWatchScene();
    },1100);
   },950);
+  return;
+ }
+
+ if(action==='marquee'){
+  const svg=get('roll'),r=svg.getBoundingClientRect(),app=get('app').getBoundingClientRect();
+  const scaleX=r.width/520,scaleY=r.height/230;
+  const start={x:r.left-app.left+38*scaleX,y:r.top-app.top+40*scaleY};
+  const end={x:start.x+198*scaleX,y:start.y+82*scaleY};
+  const overlay=document.createElementNS(svgNS,'rect');
+  overlay.setAttribute('x','38');overlay.setAttribute('y','40');
+  overlay.setAttribute('width','0');overlay.setAttribute('height','0');
+  overlay.setAttribute('fill','#7cb6fa');overlay.setAttribute('fill-opacity','.22');
+  overlay.setAttribute('stroke','#2386b8');overlay.setAttribute('stroke-width','2');
+  overlay.setAttribute('stroke-dasharray','5 3');overlay.setAttribute('pointer-events','none');
+  svg.append(overlay);
+  moveDemoCursor(start,'按住空白處 · 開始框選');
+  scheduleTour(()=>{
+   drawDemoPath(start,end);
+   overlay.style.transition='width 1.1s ease,height 1.1s ease';
+   overlay.setAttribute('width','198');overlay.setAttribute('height','82');
+   moveDemoCursor(end,'拖曳矩形 · 選取兩個音符');
+   scheduleTour(()=>{
+    overlay.remove();
+    performTourAction(action);
+    moveDemoCursor(end,'放開滑鼠 · 選取完成');
+    finishWatchScene();
+   },1100);
+  },950);
+  return;
+ }
+ if(action==='bulk'){
+  marquee=true;chosen=new Set(['n1','n2']);makeRoll();selectionStatus();
+  const field=get('bulk-start'),apply=$('bulk');
+  const start=demoTargetPoint(field),end=demoTargetPoint(apply);
+  moveDemoCursor(start,'批次調整 · 輸入拍點變化');
+  field.classList.add('rt-typing');field.value='';
+  const value='+1/3';let at=0;
+  const write=()=>{
+   if(at<value.length){
+    field.value+=value[at++];
+    moveDemoCursor(start,'輸入：'+field.value);
+    scheduleTour(write,320);
+   }else{
+    drawDemoPath(start,end);moveDemoCursor(end,'套用至所選音符');
+    scheduleTour(()=>{
+     performTourAction(action);
+     moveDemoCursor(end,'✓ 兩個音符同時修改');
+     finishWatchScene();
+    },900);
+   }
+  };
+  scheduleTour(write,950);
   return;
  }
  const fields={
