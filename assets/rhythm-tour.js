@@ -393,6 +393,16 @@ function complete(msg){
  // Do not auto-advance or reset user edits; moving on is a deliberate action.
 }
 
+const watchParams=new URLSearchParams(location.search);
+const watchMode=watchParams.get('watch')==='1';
+const watchChapter=['review','edit','advanced','save','export'].includes(watchParams.get('chapter'))?watchParams.get('chapter'):'review';
+const watchGroups={
+ review:['review','showall','measure','zoom','refresh','help'],
+ edit:['editstage','staff','select','drag-pitch','input-pitch','drag-start','input-start','drag-duration','input-duration','note-staff'],
+ advanced:['add','delete','marquee','bulk','tie'],
+ save:['meter','preview','commit'],
+ export:['diagnostics','generate','download']
+};
 const tourSteps=[
  {lesson:0,action:'review',target:'[data-rt-stage="review"]',label:'查看辨識檢查階段'},
  {lesson:0,action:'showall',target:'[data-rt-showall]',label:'顯示全部小節'},
@@ -422,6 +432,7 @@ const tourSteps=[
  {lesson:0,action:'refresh',target:'[data-rt-action="refresh"]',label:'重新分析小節'},
  {lesson:0,action:'help',target:'[data-rt-action="help"]',label:'查看操作說明'}
 ];
+const tourSequence=watchMode?tourSteps.filter(step=>watchGroups[watchChapter].includes(step.action)):tourSteps;
 function performTourAction(action){
  const find=id=>notes.find(n=>n.id===id);
  function choose(id){selected=id;updateInspector();makeRoll();}
@@ -506,14 +517,17 @@ function finishTour(cancelled=false){
 }
 function runTourStep(){
  if(!tourActive)return;
- if(tourIndex>=tourSteps.length){finishTour();return;}
- const scene=tourSteps[tourIndex];
+ if(tourIndex>=tourSequence.length){
+  if(watchMode){tourIndex=0;runTourStep();return;}
+  finishTour();return;
+ }
+ const scene=tourSequence[tourIndex];
  lesson=scene.lesson;
  applyTaskVisual(lesson);
  updateTask({reset:false});
  get('task').textContent='完整功能巡覽 · '+scene.label;
- get('instruction').textContent='示範 '+(tourIndex+1)+' / '+tourSteps.length+'，動畫期間不會修改你原有的練習資料。';
- get('tour-status').textContent='示範 '+(tourIndex+1)+'／'+tourSteps.length+'：'+scene.label;
+ get('instruction').textContent='示範 '+(tourIndex+1)+' / '+tourSequence.length+'，動畫期間不會修改你原有的練習資料。';
+ get('tour-status').textContent='示範 '+(tourIndex+1)+'／'+tourSequence.length+'：'+scene.label;
  root.querySelectorAll('.rt-active-target').forEach(el=>el.classList.remove('rt-active-target'));
  let target=root.querySelector(scene.target);
  if(target){
@@ -724,6 +738,19 @@ if(window.parent!==window){
     }).observe(document.querySelector('.rt-container')||document.body);
   }
 }
-setMode('auto');updateTask();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play();else{enterPractice();feedback('偵測到偏好減少動態效果，已直接進入手動練習。');}
-if(window.parent!==window)window.parent.postMessage({type:'pss-course-ready'},location.origin);
+if(watchMode){
+ lesson=first[watchChapter];setMode('guided');updateTask();
+ // Wait for the host IntersectionObserver; offscreen workstations remain idle.
+ window.addEventListener('message',event=>{
+  if(event.origin!==location.origin||event.source!==window.parent)return;
+  if(event.data?.type==='pss-demo-play'&&!tourActive)startTour();
+  if(event.data?.type==='pss-demo-pause')stop();
+ });
+}else{
+ setMode('auto');updateTask();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play();else{enterPractice();feedback('偵測到偏好減少動態效果，已直接進入手動練習。');}
+}
+if(window.parent!==window){
+ window.parent.postMessage({type:'pss-course-ready'},location.origin);
+ if(watchMode)window.parent.postMessage({type:'pss-demo-ready'},location.origin);
+}
 })();
