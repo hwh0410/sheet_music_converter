@@ -395,9 +395,12 @@ if(window.parent!==window){
   });
   if('ResizeObserver' in window){
     new ResizeObserver(()=>{
-      const height=Math.max(document.body.scrollHeight,document.documentElement.scrollHeight);
+      // Measure the real workbench content rather than the iframe viewport.
+      // Otherwise a body min-height:100vh rule could create a resize loop.
+      const panel=document.querySelector('.rt-container');
+      const height=panel ? panel.getBoundingClientRect().bottom+16 : 1200;
       window.parent.postMessage({type:'pss-course-height',height},location.origin);
-    }).observe(document.body);
+    }).observe(document.querySelector('.rt-container')||document.body);
   }
 }
 setMode('auto');updateTask();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play();else{enterPractice();feedback('偵測到偏好減少動態效果，已直接進入手動練習。');}
