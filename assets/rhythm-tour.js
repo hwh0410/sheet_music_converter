@@ -204,6 +204,7 @@ function updateTask({reset=true}={}){
  const t=lessons[lesson];if(reset)applyTaskVisual(lesson);
  setWorkflow(t.stage);
  get('task').textContent=t.title;get('instruction').textContent=t.hint;
+ if(window.parent!==window)window.parent.postMessage({type:'pss-course-chapter',chapter:t.chapter},location.origin);
  get('count').textContent='單元 '+(Object.keys(first).indexOf(t.chapter)+1)+' / 5';
  get('progress').textContent=(lesson+1)+' / '+lessons.length;
  all('chapter').forEach(b=>{if(b.dataset.rtChapter===t.chapter)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
@@ -379,5 +380,26 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timeout);else if(running)playback();});
 if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting??true;if(!visible)clearTimeout(timeout);else if(running)playback();},{threshold:.02}).observe(root);
 window.addEventListener('resize',()=>{if(mode==='auto')updateTask({reset:false});});
+// When embedded in the unified nine-unit tutorial, the host controls the
+// chapter changes while the user still interacts with the *same* Piano Roll UI.
+if(window.parent!==window){
+  window.addEventListener('message',event=>{
+    if(event.origin!==location.origin||event.source!==window.parent||!event.data)return;
+    if(event.data.type==='pss-course-pause'){stop();return;}
+    if(event.data.type==='pss-course-select'){
+      const chapter=String(event.data.chapter||'');
+      if(Object.hasOwn(first,chapter)){
+        setLesson(first[chapter]);
+      }
+    }
+  });
+  if('ResizeObserver' in window){
+    new ResizeObserver(()=>{
+      const height=Math.max(document.body.scrollHeight,document.documentElement.scrollHeight);
+      window.parent.postMessage({type:'pss-course-height',height},location.origin);
+    }).observe(document.body);
+  }
+}
 setMode('auto');updateTask();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play();else{enterPractice();feedback('偵測到偏好減少動態效果，已直接進入手動練習。');}
+if(window.parent!==window)window.parent.postMessage({type:'pss-course-ready'},location.origin);
 })();
