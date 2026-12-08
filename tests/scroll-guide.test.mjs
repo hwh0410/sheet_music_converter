@@ -39,7 +39,7 @@ test('the new page renders nine chapters and 32 unique independent tutorial wind
   assert.equal(x.doc.querySelectorAll('.sg-chapter').length,9);
   assert.equal(x.doc.querySelectorAll('.sg-feature').length,32);
   assert.equal(x.doc.querySelectorAll('.sg-demo-window').length,32);
-  assert.equal(x.doc.querySelectorAll('a[href^="#unit-"]').length,9);
+  assert.equal(x.doc.querySelectorAll('#sg-navigation a[href^="#unit-"]').length,9);
   assert.equal(x.doc.querySelectorAll('[data-replay]').length,32);
   assert.equal(x.doc.querySelectorAll('[data-pause]').length,32);
   assert.equal(x.doc.querySelectorAll('input,select,textarea').length,0,'Guide should display field values, not expose editor inputs');
