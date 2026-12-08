@@ -88,8 +88,7 @@ test('batch operation visibly enters a signed fraction and moves two notes',()=>
   const bulk=x.d.querySelector('[data-rt-bulk-start]');
   for(let i=0;i<5;i++)assert.ok(x.tick());
   assert.equal(bulk.value,'+1/3');
-  assert.ok(x.tick(),'move pointer to bulk apply button');
-  assert.ok(x.tick(),'bulk apply');
+  assert.ok(x.tick(),'bulk apply occurs after the input-to-button animation');
   assert.match(x.d.querySelector('[data-rt-feedback]').textContent,/批次修改完成/);
   x.pause();
  }finally{x.close()}
