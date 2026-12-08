@@ -14,7 +14,7 @@ if(!new URLSearchParams(location.search).has('embed')&&!new URLSearchParams(loca
 <meta name="theme-color" content="#0b1826">
 <link rel="icon" type="image/webp" href="./assets/logo-square.webp">
 <link rel="stylesheet" href="./assets/site.css">
-<link rel="stylesheet" href="./assets/rhythm-tour.css?v=2.9">
+<link rel="stylesheet" href="./assets/rhythm-tour.css?v=2.10">
 </head>
 <body>
 <header class="site-header" id="rt-site-header"><div class="container header-inner">
@@ -86,7 +86,7 @@ if(!new URLSearchParams(location.search).has('embed')&&!new URLSearchParams(loca
 <div class="rt-inspector-selection" data-rt-inspector-selection>選取 D5 / 譜表 1 / 聲部 1</div>
 <section class="rt-inspector-section"><header><strong>單音調整</strong><small>音高、起始拍與時值</small></header>
 <div class="rt-field-grid">
-<label class="rt-pitch-step-label rt-watch-field">音名<select data-rt-pitch-step aria-label="音名"><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>A</option><option>B</option></select><span class="rt-pitch-menu" data-rt-pitch-menu hidden aria-hidden="true"><span>C</span><span>D</span><span>E</span><span data-rt-pitch-option="F">F</span><span>G</span><span>A</span><span>B</span></span></label>
+<label class="rt-pitch-step-label rt-watch-field">音名<select data-rt-pitch-step aria-label="音名"><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>A</option><option>B</option></select></label>
 <label class="rt-watch-field">升降<select data-rt-pitch-alter aria-label="升降"><option value="-1">♭</option><option value="0" selected>♮</option><option value="1">♯</option></select></label>
 <label class="rt-watch-field">八度<select data-rt-pitch-octave aria-label="八度"><option>-1</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></label>
 <label class="rt-legacy-pitch">音高 <input data-rt-pitch value="D5" aria-label="音高示範欄位"></label>
@@ -118,6 +118,7 @@ if(!new URLSearchParams(location.search).has('embed')&&!new URLSearchParams(loca
 <div class="rt-review-output" data-rt-review-output hidden>
 <aside><small>PIANO SCORE / STUDIO</small><h3>樂譜工作台</h3><hr><small>02 / 目前專案</small><strong>詩班練習曲</strong><small>輸出資料夾</small><code>詩班練習曲/piano_score_output</code><button type="button" data-rt-review-folder>開啟輸出資料夾</button><hr><small>05 / 輸出與辨識</small><button type="button" data-rt-review-xml>↓ 下載 MusicXML</button><hr><small>06 / 進階版 · 節奏分析</small><button type="button" data-rt-review-open>▤ 開啟 Piano Roll 預覽</button></aside>
 <div class="rt-review-files"><h3>詩班練習曲</h3><p>HOMR 辨識與 MusicXML 合併完成</p><div data-rt-review-filelist hidden><small>輸出資料夾 · piano_score_output</small><div><strong>piano_only_merged.musicxml</strong><span>MusicXML 樂譜檔</span></div><p>可直接使用 MuseScore 開啟。此處僅為動畫示範，不會真的開啟資料夾或下載。</p></div></div></div>
+<div class="rt-pitch-menu" data-rt-pitch-menu hidden aria-hidden="true" role="listbox" aria-label="音名示範選單"><div role="option" data-rt-pitch-option="C" aria-selected="false">C<span class="rt-pitch-check" aria-hidden="true">✓</span></div><div role="option" data-rt-pitch-option="D" aria-selected="false">D<span class="rt-pitch-check" aria-hidden="true">✓</span></div><div role="option" data-rt-pitch-option="E" aria-selected="true">E<span class="rt-pitch-check" aria-hidden="true">✓</span></div><div role="option" data-rt-pitch-option="F" aria-selected="false">F<span class="rt-pitch-check" aria-hidden="true">✓</span></div><div role="option" data-rt-pitch-option="G" aria-selected="false">G<span class="rt-pitch-check" aria-hidden="true">✓</span></div><div role="option" data-rt-pitch-option="A" aria-selected="false">A<span class="rt-pitch-check" aria-hidden="true">✓</span></div><div role="option" data-rt-pitch-option="B" aria-selected="false">B<span class="rt-pitch-check" aria-hidden="true">✓</span></div></div>
 <div class="rt-pointer" aria-hidden="true" data-rt-pointer><svg viewBox="0 0 24 29" width="24" height="29"><path d="M2 1 L2 23 L8 17 L13 27 L17 25 L12 15 L20 15Z" fill="white" stroke="#12293d" stroke-width="1.6"/></svg></div>
 <div class="rt-pointer-label" aria-hidden="true" data-rt-pointer-label>點選這裡</div>
 </div>
@@ -133,6 +134,6 @@ const tutorialParams=new URLSearchParams(location.search);
 if(tutorialParams.has('embed'))document.documentElement.classList.add('rt-embed');
 if(tutorialParams.get('watch')==='1')document.documentElement.classList.add('rt-watch');
 </script>
-<script defer src="./assets/tutorial-motion.js?v=2.9"></script>
-<script defer src="./assets/rhythm-tour.js?v=2.9"></script>
+<script defer src="./assets/tutorial-motion.js?v=2.10"></script>
+<script defer src="./assets/rhythm-tour.js?v=2.10"></script>
 </body></html>

@@ -75,6 +75,10 @@ test('right-hand inspector demonstration visibly types then follows cursor to ap
   assert.equal(field.value,'E');
   assert.ok(x.tick(),'open pitch dropdown');
   assert.equal(x.d.querySelector('[data-rt-pitch-menu]').hidden,false);
+  assert.ok(x.tick(),'hold open then move toward F');
+  assert.equal(field.value,'E');
+  assert.ok(x.tick(),'hover F before selecting');
+  assert.equal(field.value,'E');
   assert.ok(x.tick(),'select F and travel to apply');
   assert.equal(field.value,'F');
   assert.equal(x.d.querySelector('[data-rt-pitch-menu]').hidden,true);

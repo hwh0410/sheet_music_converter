@@ -221,3 +221,10 @@ test('review flow shows unchecked one measure, checked four, output location and
  assert.equal(jobs.size,0);assert.equal(q('review-caption').hidden,true);
  }finally{jobs.clear();w.close()}
 });
+
+test('5-4 selects the versioned dropdown demo rather than a cached iframe',()=>{
+ const x=setup('#demo-6-input-pitch');try{
+  const url=new URL(x.frame.src);assert.equal(url.searchParams.get('rev'),'2.10');assert.equal(url.searchParams.get('action'),'input-pitch');
+  assert.match(x.d.getElementById('sg-current-detail').textContent,/下拉選單/);
+ }finally{x.close()}
+});

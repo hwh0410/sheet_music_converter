@@ -61,6 +61,7 @@
    }];
    return scenes.map((scene,sceneIndex)=>{
      const url=new URL(chapter.url,location.href);
+     if(scene.action==='input-pitch')url.searchParams.set('rev','2.10');
      if(scene.action)url.searchParams.set('action',scene.action);
      return {
        chapterIndex,sceneIndex,chapter:chapter.title,action:scene.action,

@@ -585,6 +585,8 @@ function drawDemoPath(start,end){
 }
 function resetMotionPath(){
  get('pitch-menu').hidden=true;get('pitch-step').classList.remove('rt-demo-selecting');
+ get('app').classList.remove('rt-pitch-menu-open');
+ get('pitch-menu').querySelectorAll('.rt-pitch-hover').forEach(e=>e.classList.remove('rt-pitch-hover'));
  get('app').style.removeProperty('--rt-motion-duration');
  if(motionLayer)motionLayer.style.opacity='0';
  root.querySelectorAll('.rt-typing,.rt-demo-selecting').forEach(e=>{e.classList.remove('rt-typing','rt-demo-selecting');if(e===document.activeElement)e.blur();});
@@ -748,16 +750,31 @@ function animateWatchScene(scene){
  if(action==='input-pitch'){
   selected='n1';makeRoll();updateInspector();
   const field=get('pitch-step'),menu=get('pitch-menu'),option=root.querySelector('[data-rt-pitch-option="F"]'),apply=$('apply');
-  const start=demoTargetPoint(field);
-  moveDemoCursor(start,'點擊音名選單：E');
+  const start=demoTargetPoint(field,true);
+  get('hint').textContent='目前音高 E5 · 點開「音名」下拉選單';
+  moveDemoCursor(start,'點開音名選單');
   scheduleTour(()=>{
-   menu.hidden=false;field.classList.add('rt-demo-selecting');
-   const pick=demoTargetPoint(option);moveDemoCursor(pick,'選擇 F，保留 ♮ 與八度 5');
+   const app=get('app'),a=app.getBoundingClientRect(),r=field.getBoundingClientRect();
+   menu.style.left=(r.left-a.left-app.clientLeft)+'px';
+   menu.style.top=(r.bottom-a.top-app.clientTop+3)+'px';
+   menu.style.width=Math.max(96,r.width)+'px';
+   menu.querySelectorAll('[role="option"]').forEach(e=>e.setAttribute('aria-selected',String(e.dataset.rtPitchOption===field.value)));
+   menu.hidden=false;field.classList.add('rt-demo-selecting');app.classList.add('rt-pitch-menu-open');
+   get('hint').textContent='音名選單已展開 · E 為原值，接著選擇 F';
+   // Hold the open dropdown before moving to the actual F option.
    scheduleTour(()=>{
-    field.value='F';get('pitch').value='F5';menu.hidden=true;field.classList.remove('rt-demo-selecting');
-    const end=demoTargetPoint(apply);drawDemoPath(start,end);moveDemoCursor(end,'點擊「套用音符修改」');
-    scheduleTour(()=>{doAction('apply',true);moveDemoCursor(end,'✓ 已套用 F5');finishWatchScene();},1150);
-   },1150);
+    const pick=demoTargetPoint(option);moveDemoCursor(pick,'選擇 F');
+    scheduleTour(()=>{
+     option.classList.add('rt-pitch-hover');
+     scheduleTour(()=>{
+      field.value='F';get('pitch').value='F5';menu.hidden=true;field.classList.remove('rt-demo-selecting');app.classList.remove('rt-pitch-menu-open');
+      option.classList.remove('rt-pitch-hover');
+      get('hint').textContent='音名 F · 升降 ♮ · 八度 5，尚未套用';
+      const end=demoTargetPoint(apply);drawDemoPath(pick,end);moveDemoCursor(end,'點擊「套用音符修改」');
+      scheduleTour(()=>{doAction('apply',true);get('hint').textContent='已套用：E5 → F5 · Piano Roll 音高同步更新';moveDemoCursor(end,'✓ 已套用 F5');finishWatchScene();},1150);
+     },650);
+    },1050);
+   },1050);
   },1150);
   return;
  }
@@ -823,7 +840,7 @@ function runTourStep(){
   finishTour();return;
  }
  const originalScene=tourSequence[tourIndex];
- const scene=pitchWatch(originalScene.action)?{...originalScene,label:originalScene.action==='drag-pitch'?'拖曳第一個右手音符 E5 → F5':'右側選擇 F5，再套用音高'}:originalScene;
+ const scene=pitchWatch(originalScene.action)?{...originalScene,target:originalScene.action==='input-pitch'?'[data-rt-pitch-step]':originalScene.target,label:originalScene.action==='drag-pitch'?'拖曳第一個右手音符 E5 → F5':'右側選擇 F5，再套用音高'}:originalScene;
  lesson=scene.lesson;
  applyTaskVisual(lesson);
  if(pitchWatch(scene.action))notes.find(n=>n.id==='n1').pitch=76;

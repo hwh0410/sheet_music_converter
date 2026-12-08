@@ -180,3 +180,15 @@ html.rt-watch .rt[data-workflow=edit] .rt-inspector{padding:0;background:#fff;bo
 .rt-pitch-menu>span{display:block;padding:4px 8px;font-size:12px;line-height:1.25}
 .rt-pitch-menu>span[data-rt-pitch-option=F]{background:#eaf1f9;color:#265d9a}
 html.rt-watch .rt-inspector select.rt-demo-selecting{outline:2px solid #6d9ed1}
+
+/* The watch dropdown is rendered inside the App, not a native OS popup
+   (which cannot be driven by the virtual cursor). It sits over the inspector. */
+html.rt-watch .rt-app>.rt-pitch-menu:not([hidden]){display:block;position:absolute;z-index:40;right:auto;bottom:auto;box-sizing:border-box;padding:4px;background:#fff;border:1px solid #a8b8ca;border-radius:6px;box-shadow:0 5px 16px #22304729}
+html.rt-watch .rt-app>.rt-pitch-menu[hidden]{display:none!important}
+.rt-pitch-menu>[role=option]{display:flex;justify-content:space-between;align-items:center;min-height:25px;padding:4px 8px;font-size:13px;line-height:1.3;color:#223047;border-radius:3px}
+.rt-pitch-menu>[aria-selected=true]{background:#eaf1f9;color:#265d9a}
+.rt-pitch-menu .rt-pitch-check{visibility:hidden}
+.rt-pitch-menu>[aria-selected=true] .rt-pitch-check{visibility:visible}
+.rt-pitch-menu>.rt-pitch-hover{background:#265d9a;color:white}
+html.rt-watch .rt-app.rt-pitch-menu-open .rt-pointer{z-index:42}
+html.rt-watch .rt-app.rt-pitch-menu-open .rt-pointer-label{display:none!important}
