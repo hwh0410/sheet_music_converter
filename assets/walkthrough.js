@@ -33,7 +33,10 @@
   const current = root.querySelector('[data-current]');
   const help = root.querySelector('[data-help]');
   const autoButton = root.querySelector('[data-play]');
-  let stage = 0, beat = 0, mode = 'auto', playing = false, task = null, visible = true;
+  const watchMode = new URLSearchParams(location.search).get('watch')==='1';
+  const requestedStage = Number(new URLSearchParams(location.search).get('stage'));
+  const initialStage = watchMode && Number.isInteger(requestedStage) && requestedStage>=0 && requestedStage<=3 ? requestedStage : 0;
+  let stage = initialStage, beat = 0, mode = 'auto', playing = false, task = null, visible = true;
   const stages = [
     {
       title: '建立專案', desc: '先建立有名稱、有儲存位置的樂譜工作區。',
@@ -195,6 +198,7 @@
   function stop() { playing=false;clearTimeout(task);task=null;autoButton.textContent='▶ 播放循環';autoButton.setAttribute('aria-pressed','false');}
   function next(){
     if (beat < stages[stage].beats.length - 1) beat++;
+    else if(watchMode){beat=0;}
     else if(stage<3){stage++;beat=0;}
     else{
       stop();
@@ -317,6 +321,16 @@
   }
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   setModeButtons();showState();
-  if(!reduced)play();
+  if(!watchMode && !reduced)play();
+  // In the long guide the host starts only visible frames; all other frames
+  // remain motionless. The original workstation/animation code is unchanged.
+  if(watchMode){
+    window.addEventListener('message',event=>{
+      if(event.origin!==location.origin || event.source!==window.parent)return;
+      if(event.data?.type==='pss-demo-play'){if(!playing)play();}
+      if(event.data?.type==='pss-demo-pause'){stop();}
+    });
+    if(window.parent!==window)window.parent.postMessage({type:'pss-demo-ready'},location.origin);
+  }
   window.addEventListener('resize',()=>showState());
 })();

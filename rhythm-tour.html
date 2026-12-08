@@ -114,6 +114,10 @@ if(!new URLSearchParams(location.search).has('embed')&&!new URLSearchParams(loca
 </div>
 </main>
 <footer class="site-footer" id="rt-footer"><div class="container footer-inner"><div class="footer-brand"><img src="./assets/logo-square.webp" alt="" width="32" height="32"><div><strong>Piano Score Studio</strong><span>Free sheet music education tools</span></div></div></div></footer>
-<script>if(new URLSearchParams(location.search).has('embed'))document.documentElement.classList.add('rt-embed')</script>
+<script>
+const tutorialParams=new URLSearchParams(location.search);
+if(tutorialParams.has('embed'))document.documentElement.classList.add('rt-embed');
+if(tutorialParams.get('watch')==='1')document.documentElement.classList.add('rt-watch');
+</script>
 <script defer src="./assets/rhythm-tour.js"></script>
 </body></html>

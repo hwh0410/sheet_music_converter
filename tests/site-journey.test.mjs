@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const pages=['index.html','app-guide.html','interactive-demo.html','rhythm-tour.html','musescore-guide.html'];
+const pages=['index.html','app-guide.html','interactive-demo.html','intro-demo.html','rhythm-tour.html','musescore-guide.html'];
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const base='https://example.test/sheet_music_converter/';
 
@@ -24,7 +24,7 @@ test('all internal links, CSS/JS assets and fragment anchors resolve',()=>{
    if(u.hash){
     const target=decodeURIComponent(u.hash.slice(1));
     const html=read(file);
-    const dynamicChapter=(file==='interactive-demo.html' && /^unit-[1-9]$/.test(target) && read('assets/scroll-guide.js').includes("section.id='unit-'+(chapterNo+1)"));
+    const dynamicChapter=(file==='interactive-demo.html' && /^unit-[1-9]$/.test(target) && read('assets/scroll-guide.js').includes("section.id=id"));
     assert.ok(html.includes('id="'+target+'"')||html.includes("id='"+target+"'")||dynamicChapter,`${page}: missing fragment: ${raw}`);
    }
   }
@@ -49,29 +49,29 @@ test('desktop and mobile navigation lead to one complete course',()=>{
   assert.ok(mobile.includes('href="./'+page+'"'),`Missing mobile navigation: ${page}`);
  }
 });
-test('single scrolling animation guide replaces both hands-on tutorial stages',()=>{
+test('original workstation is reused in nine hands-free scrolling chapter demos',()=>{
  const demo=read('interactive-demo.html');
  const engine=read('assets/scroll-guide.js');
  const manual=read('app-guide.html');
  const home=read('index.html');
- assert.match(demo,/id="sg-chapters"/);
- assert.match(demo,/id="sg-navigation"/);
- assert.match(demo,/assets\/scroll-guide\.js/);
- assert.match(demo,/assets\/scroll-guide\.css/);
- assert.doesNotMatch(demo,/data-mode="practice"|data-course-frame|data-rt-mode="free"/);
- assert.doesNotMatch(demo,/assets\/walkthrough\.js|assets\/course\.js/);
- assert.match(engine,/new IntersectionObserver/);
- assert.match(engine,/rendered\.forEach/);
- assert.match(engine,/section\.id='unit-'/);
- assert.match(engine,/data-replay/);
- assert.match(engine,/data-pause/);
- assert.match(engine,/fieldStart/);
- assert.match(engine,/fieldDuration/);
- assert.match(home,/每項功能都有自己的動畫/);
- assert.match(manual,/動畫操作手冊/);
- assert.match(read('musescore-guide.html'),/自動循環動畫操作手冊/);
- assert.match(read('rhythm-tour.html'),/interactive-demo\.html#unit-5/);
- assert.match(manual,/href="\.\/musescore-guide\.html"/);
+ for(const token of ['id="sg-chapters"','id="sg-navigation"','assets/scroll-guide.js','assets/scroll-guide.css']){
+  assert.ok(demo.includes(token),'Guide missing '+token);
+ }
+ assert.ok(!demo.includes('data-mode="practice"'));
+ assert.ok(!demo.includes('data-course-frame'));
+ assert.ok(read('intro-demo.html').includes('id="pss-interactive"'));
+ assert.ok(read('intro-demo.html').includes('class="demo-shell"'));
+ assert.ok(engine.includes('intro-demo.html?embed=1&watch=1&stage=0'));
+ assert.ok(engine.includes('rhythm-tour.html?embed=1&watch=1&chapter=edit'));
+ assert.ok(engine.includes('IntersectionObserver'));
+ assert.ok(engine.includes('pss-demo-play'));
+ assert.ok(engine.includes('pss-demo-pause'));
+ assert.ok(engine.includes('section.id=id'));
+ assert.ok(home.includes('原本的畫面自動操作給你看'));
+ assert.ok(manual.includes('動畫操作手冊'));
+ assert.ok(read('musescore-guide.html').includes('自動循環動畫操作手冊'));
+ assert.ok(read('rhythm-tour.html').includes('interactive-demo.html#unit-5'));
+ assert.ok(manual.includes('href="./musescore-guide.html"'));
 });
 test('Windows release remains discoverable without access to GitHub API',()=>{
  const home=read('index.html'),js=read('assets/site.js');

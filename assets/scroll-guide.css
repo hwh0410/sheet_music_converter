@@ -163,3 +163,13 @@ body{background:#f4f8fa;color:#17394a}
  html{scroll-behavior:auto}
  .sg-cursor,.sg-cursor-label,.sg-roll-svg rect[data-note],.sg-sim-crop-rect,.sg-ui-button,.sg-progress span{transition:none!important}
 }
+
+/* Original-workstation video-like chapters — do not redraw app elements. */
+.sg-native-card{border:1px solid #d6e5eb;border-radius:16px;background:#fff;box-shadow:0 9px 22px #20445908;overflow:hidden}
+.sg-native-head{display:flex;gap:16px;justify-content:space-between;align-items:center;padding:17px 19px;background:#f4f9fa;border-bottom:1px solid #d8e6ea}
+.sg-native-head strong{font-size:13px;color:#234b5d}
+.sg-native-head p{font-size:11px;color:#67818c;margin:5px 0 0;line-height:1.6}
+.sg-native-loop{display:inline-flex;align-items:center;white-space:nowrap;color:#16816d;font-size:11px;font-weight:800;background:#dff4eb;border-radius:999px;padding:7px 11px}
+.sg-native-frame{display:block;box-sizing:border-box;border:0;width:100%;background:#f8fbfd;pointer-events:none}
+.sg-native-caption{background:#f7fafc;border-top:1px solid #dbe8ed;padding:13px 19px;color:#6d8390;font-size:11px;line-height:1.7;margin:0}
+@media(max-width:760px){.sg-native-head{padding:13px;align-items:flex-start}.sg-native-loop{font-size:9px;padding:5px 8px}.sg-native-caption{padding:10px}}
