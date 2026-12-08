@@ -5,8 +5,10 @@ on:
       - 'assets/rhythm-tour.js'
       - 'assets/walkthrough.js'
       - 'assets/course.js'
+      - 'assets/scroll-guide.js'
+      - 'assets/scroll-guide.css'
       - 'interactive-demo.html'
-      - 'tests/unified-course.test.mjs'
+      - 'tests/scroll-guide.test.mjs'
       - 'rhythm-tour.html'
       - 'tests/rhythm-tour.test.mjs'
       - 'tests/rhythm-pointer-interactions.test.mjs'
@@ -18,8 +20,10 @@ on:
       - 'assets/rhythm-tour.js'
       - 'assets/walkthrough.js'
       - 'assets/course.js'
+      - 'assets/scroll-guide.js'
+      - 'assets/scroll-guide.css'
       - 'interactive-demo.html'
-      - 'tests/unified-course.test.mjs'
+      - 'tests/scroll-guide.test.mjs'
       - 'rhythm-tour.html'
       - 'tests/rhythm-tour.test.mjs'
       - 'tests/rhythm-pointer-interactions.test.mjs'
@@ -43,5 +47,6 @@ jobs:
           node --check assets/rhythm-tour.js
           node --check assets/walkthrough.js
           node --check assets/course.js
+          node --check assets/scroll-guide.js
       - name: Test demonstration to practice handoff
-        run: node --test tests/rhythm-tour.test.mjs tests/rhythm-pointer-interactions.test.mjs tests/rhythm-tour-full-workflow.test.mjs tests/unified-course.test.mjs
+        run: node --test tests/scroll-guide.test.mjs tests/rhythm-tour.test.mjs tests/rhythm-pointer-interactions.test.mjs tests/rhythm-tour-full-workflow.test.mjs
