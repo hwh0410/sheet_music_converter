@@ -45,104 +45,171 @@
    {action:'download',title:'下載 MusicXML',detail:'展示驗證檔完成與下載步驟，不實際下載。'}
   ]
  };
+
  const host=document.getElementById('sg-chapters');
  const nav=document.getElementById('sg-navigation');
- if(!host||!nav)return;
- const items=[];
- chapters.forEach((chapter,i)=>{
-  const id='unit-'+(i+1);
-  const section=document.createElement('section');
-  section.id=id;section.className='sg-chapter';
-  const number=String(i+1).padStart(2,'0');
-  section.innerHTML='<div class="sg-chapter-heading"><span>'+number+' / 09</span><div><h2></h2><p></p></div></div>';
-  section.querySelector('h2').textContent=chapter.title;
-  section.querySelector('.sg-chapter-heading p').textContent=chapter.detail;
-  const link=document.createElement('a');link.href='#'+id;link.innerHTML='<b>'+number+'</b> ';
-  link.append(document.createTextNode(chapter.title));nav.append(link);
-  const url=new URL(chapter.url,location.href);
-  const chapterName=url.searchParams.get('chapter');
-  const scenes=operations[chapterName]||[{
-   action:null,title:'完整操作流程',detail:'原版工作台由虛擬滑鼠連續示範此章操作。'
-  }];
-  scenes.forEach((scene,j)=>{
-   const card=document.createElement('article');
-   card.className='sg-native-card';
-   card.dataset.operation=scene.action||'full';
-   card.dataset.chapter=chapterName||'intro';
-   const serial=String(j+1).padStart(2,'0');
-   const heading=scene.action?
-    '<div class="sg-operation-title"><span>'+number+'-'+serial+'</span><div><h3></h3><p></p></div></div>':'';
-   card.innerHTML=heading+
-    '<div class="sg-native-head"><div><strong>原版操作畫面 · 自動示範</strong><p>依照真實的操作路徑逐項示範，不需手動操作。</p></div><span class="sg-native-loop">↻ 自動循環</span></div>'+
-    '<iframe class="sg-native-frame" title="原版 Piano Score Studio 操作畫面" loading="lazy" style="height:'+chapter.height+'px"></iframe>'+
-    '<p class="sg-native-caption"></p>';
-   if(scene.action){
-    card.querySelector('h3').textContent=scene.title;
-    card.querySelector('.sg-operation-title p').textContent=scene.detail;
-    url.searchParams.set('action',scene.action);
-   }else url.searchParams.delete('action');
-   card.querySelector('iframe').title='Piano Score Studio：'+(scene.action?scene.title:chapter.title);
-   card.querySelector('iframe').dataset.src=url.pathname.split('/').pop()+url.search;
-   // Keep relative URLs so the same repository also works on GitHub Pages subpaths.
-   card.querySelector('iframe').dataset.src='./'+url.pathname.split('/').pop()+url.search;
-   card.querySelector('.sg-native-caption').textContent=scene.action?
-    '操作完成後停留顯示結果，再從原始狀態循環播放。此處為教學模擬。':
-    '本章連續自動播放、循環；離開畫面會暫停。';
-   section.append(card);
-   items.push({section:card,frame:card.querySelector('iframe'),visible:false,ready:false,playing:false});
-  });
-  host.append(section);
- });
- function command(item,play){
-  if(!item.ready||!item.frame.contentWindow)return;
-  if(item.playing===play)return;
-  item.playing=play;
-  item.frame.contentWindow.postMessage({type:play?'pss-demo-play':'pss-demo-pause'},location.origin);
- }
- function expose(item,visible){
-  item.visible=visible;
-  if(visible && !item.frame.getAttribute('src')){
-   item.frame.src=item.frame.dataset.src;return;
-  }
-  command(item,visible && !document.hidden);
- }
- window.addEventListener('message',event=>{
-  if(event.origin!==location.origin||!event.data)return;
-  const item=items.find(x=>x.frame.contentWindow===event.source);
-  if(!item)return;
-  if(event.data.type==='pss-demo-ready'){
-   item.ready=true;item.playing=false;
-   command(item,item.visible&&!document.hidden);
-  }
-  if(event.data.type==='pss-course-height'){
-   const h=Number(event.data.height);
-   if(Number.isFinite(h)&&h>=500&&h<=2500)item.frame.style.height=Math.ceil(h+12)+'px';
-  }
- });
- if('IntersectionObserver'in window){
-  const observer=new IntersectionObserver(entries=>{
-   for(const event of entries){
-    const item=items.find(x=>x.section===event.target);
-    if(item)expose(item,event.isIntersecting);
-   }
-  },{rootMargin:'160px 0px',threshold:.04});
-  items.forEach(item=>observer.observe(item.section));
- }else{
-  const inspect=()=>{
-   const viewport=window.innerHeight||900;
-   items.forEach(item=>{
-    const r=item.section.getBoundingClientRect();
-    expose(item,r.top<viewport+160&&r.bottom>-160);
+ const title=document.getElementById('sg-current-title');
+ const detail=document.getElementById('sg-current-detail');
+ const counter=document.getElementById('sg-current-counter');
+ const frame=document.getElementById('sg-active-frame');
+ const frameStatus=document.getElementById('sg-frame-status');
+ const previous=document.getElementById('sg-previous');
+ const next=document.getElementById('sg-next');
+ if(!host||!nav||!frame||!title||!detail||!previous||!next)return;
+ // One live original App preview at a time. Never preload 24 whole workstations.
+ const lessons=chapters.flatMap((chapter,chapterIndex)=>{
+   const chapterUrl=new URL(chapter.url,location.href);
+   const group=chapterUrl.searchParams.get('chapter');
+   const scenes=operations[group]||[{
+     action:null,title:'完整操作流程',detail:chapter.detail
+   }];
+   return scenes.map((scene,sceneIndex)=>{
+     const url=new URL(chapter.url,location.href);
+     if(scene.action)url.searchParams.set('action',scene.action);
+     return {
+       chapterIndex,sceneIndex,chapter:chapter.title,action:scene.action,
+       title:scene.action?scene.title:chapter.title,
+       detail:scene.detail,
+       url:'./'+url.pathname.split('/').pop()+url.search,
+       height:chapter.height,
+       key:scene.action?'demo-'+(chapterIndex+1)+'-'+scene.action:'unit-'+(chapterIndex+1)
+     };
    });
-  };
-  window.addEventListener('scroll',inspect,{passive:true});inspect();
- }
- document.addEventListener('visibilitychange',()=>{
-  items.forEach(item=>command(item,item.visible&&!document.hidden));
  });
- if(/^#unit-[1-9]$/.test(location.hash)){
-  requestAnimationFrame(()=>{
-   document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'start'});
-  });
+ const groups=[];
+ let selected=-1;
+ let ready=false,playing=false,pendingSrc='';
+ function choose(index,{updateHash=true}={}){
+   if(!Number.isInteger(index)||index<0||index>=lessons.length)return;
+   const lesson=lessons[index];
+   const old=selected;
+   selected=index;
+   ready=false;playing=false;
+   frameStatus.textContent='正在載入示範畫面…';
+   title.textContent=lesson.title;
+   detail.textContent=lesson.detail;
+   counter.textContent='第 '+(lesson.chapterIndex+1)+' 章 · '+String(index+1).padStart(2,'0')+' / '+lessons.length;
+   frame.title='Piano Score Studio 操作動畫：'+lesson.title;
+   frame.style.height=lesson.height+'px';
+   // Force iframe recreation on switch: reset notes, cursor and timers cleanly.
+   const src=lesson.url;
+   pendingSrc=src;
+   if(frame.getAttribute('src')!==src){
+     frame.setAttribute('src',src);
+   } else {
+     // Switching back to the current lesson is a deliberate replay.
+     frame.contentWindow?.postMessage({type:'pss-demo-pause'},location.origin);
+     ready=true;playing=false;
+     startIfReady();
+   }
+   groups.forEach((group,chapterNo)=>{
+     const active=chapterNo===lesson.chapterIndex;
+     group.head.setAttribute('aria-expanded',String(active));
+     group.panel.hidden=!active;
+     group.head.classList.toggle('is-active',active);
+     group.actions.forEach((button,sceneNo)=>{
+       const current=active&&sceneNo===lesson.sceneIndex;
+       button.classList.toggle('is-active',current);
+       button.setAttribute('aria-current',current?'step':'false');
+     });
+   });
+   previous.disabled=index===0;
+   next.disabled=index===lessons.length-1;
+   if(updateHash){
+     const hash='#'+lesson.key;
+     if(location.hash!==hash)history.replaceState(null,'',hash);
+   }
  }
+ function startIfReady(){
+   if(!ready||document.hidden||!frame.contentWindow||playing)return;
+   playing=true;
+   frameStatus.textContent='↻ 正在自動循環示範 · 無需點擊畫面';
+   frame.contentWindow.postMessage({type:'pss-demo-play'},location.origin);
+ }
+ function pause(){
+   if(!playing)return;
+   playing=false;
+   frame.contentWindow?.postMessage({type:'pss-demo-pause'},location.origin);
+ }
+ chapters.forEach((chapter,chapterIndex)=>{
+   const entries=lessons.filter(l=>l.chapterIndex===chapterIndex);
+   const group=document.createElement('div');
+   group.className='sg-nav-group';
+   group.id='unit-'+(chapterIndex+1);
+   const head=document.createElement('button');
+   head.type='button';
+   head.className='sg-nav-chapter';
+   head.setAttribute('aria-controls','sg-actions-'+(chapterIndex+1));
+   head.innerHTML='<span class="sg-nav-number">'+String(chapterIndex+1).padStart(2,'0')+'</span><span class="sg-nav-text"></span><span class="sg-nav-chevron" aria-hidden="true">⌄</span>';
+   head.querySelector('.sg-nav-text').textContent=chapter.title;
+   head.addEventListener('click',()=>choose(lessons.indexOf(entries[0])));
+   const panel=document.createElement('div');
+   panel.id='sg-actions-'+(chapterIndex+1);
+   panel.className='sg-nav-actions';
+   const actions=entries.map((entry,index)=>{
+     const button=document.createElement('button');
+     button.type='button';
+     button.className='sg-nav-action';
+     button.dataset.action=entry.action||'full';
+     button.dataset.lessonKey=entry.key;
+     const dot=document.createElement('span');
+     dot.className='sg-action-number';
+     dot.textContent=String(index+1).padStart(2,'0');
+     const text=document.createElement('span');
+     text.textContent=entry.title;
+     button.append(dot,text);
+     button.addEventListener('click',()=>choose(lessons.indexOf(entry)));
+     panel.append(button);
+     return button;
+   });
+   group.append(head,panel);
+   nav.append(group);
+   groups.push({head,panel,actions});
+ });
+ previous.addEventListener('click',()=>choose(selected-1));
+ next.addEventListener('click',()=>choose(selected+1));
+ const replay=document.getElementById('sg-replay');
+ replay?.addEventListener('click',()=>{
+   if(selected<0)return;
+   pause();ready=false;playing=false;
+   frameStatus.textContent='正在重新播放…';
+   // Reset the iframe to ensure intro and Piano Roll both begin at frame 0.
+   frame.removeAttribute('src');
+   frame.setAttribute('src',pendingSrc);
+ });
+ window.addEventListener('message',event=>{
+   if(event.origin!==location.origin||event.source!==frame.contentWindow)return;
+   if(event.data?.type==='pss-demo-ready'){
+     ready=true;
+     startIfReady();
+   }
+   if(event.data?.type==='pss-course-height'){
+     const height=Number(event.data.height);
+     if(Number.isFinite(height)&&height>=500&&height<=2500)
+       frame.style.height=Math.ceil(height+12)+'px';
+   }
+ });
+ document.addEventListener('visibilitychange',()=>{
+   if(document.hidden){
+     pause();
+     frameStatus.textContent='已暫停 · 切回此分頁將繼續示範';
+   }else startIfReady();
+ });
+ window.addEventListener('hashchange',()=>{
+   const hash=decodeURIComponent(location.hash.slice(1));
+   if(!hash)return;
+   const chapterMatch=/^unit-([1-9])$/.exec(hash);
+   const matching=chapterMatch
+     ?lessons.findIndex(l=>l.chapterIndex===Number(chapterMatch[1])-1)
+     :lessons.findIndex(l=>l.key===hash);
+   if(matching>=0)choose(matching,{updateHash:false});
+ });
+ function fromLocation(){
+   const hash=decodeURIComponent(location.hash.slice(1));
+   const match=/^unit-([1-9])$/.exec(hash);
+   if(match)return lessons.findIndex(l=>l.chapterIndex===Number(match[1])-1);
+   return lessons.findIndex(l=>l.key===hash);
+ }
+ const initial=fromLocation();
+ choose(initial>=0?initial:0,{updateHash:false});
 })();
