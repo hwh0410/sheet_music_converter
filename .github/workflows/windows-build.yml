@@ -80,8 +80,7 @@ jobs:
           from PIL import Image
           with Image.open(os.environ['PIANO_ICON_FILE']) as icon:
               assert icon.format == 'ICO', 'Source icon is not ICO'
-              assert icon.info.get('sizes') is not None
-              assert (256, 256) in icon.info['sizes'], 'Missing 256px Windows icon'
+              assert (256, 256) in icon.ico.sizes(), 'Missing 256px Windows icon'
           count = ctypes.windll.shell32.ExtractIconExW(os.environ['PIANO_EXE_FILE'], -1, None, None, 0)
           assert count > 0, 'PyInstaller EXE contains no native Windows icon resources'
           print(f'Windows EXE embedded icon groups: {count}')
