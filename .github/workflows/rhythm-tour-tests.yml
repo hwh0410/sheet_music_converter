@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'assets/rhythm-tour.js'
+      - 'assets/rhythm-tour.css'
       - 'assets/walkthrough.js'
       - 'assets/course.js'
       - 'assets/scroll-guide.js'
@@ -13,11 +14,13 @@ on:
       - 'tests/rhythm-tour.test.mjs'
       - 'tests/rhythm-pointer-interactions.test.mjs'
       - 'tests/rhythm-tour-full-workflow.test.mjs'
+      - 'tests/rhythm-watch-cursor.test.mjs'
       - '.github/workflows/rhythm-tour-tests.yml'
   push:
     branches: [main]
     paths:
       - 'assets/rhythm-tour.js'
+      - 'assets/rhythm-tour.css'
       - 'assets/walkthrough.js'
       - 'assets/course.js'
       - 'assets/scroll-guide.js'
@@ -28,6 +31,7 @@ on:
       - 'tests/rhythm-tour.test.mjs'
       - 'tests/rhythm-pointer-interactions.test.mjs'
       - 'tests/rhythm-tour-full-workflow.test.mjs'
+      - 'tests/rhythm-watch-cursor.test.mjs'
       - '.github/workflows/rhythm-tour-tests.yml'
 permissions:
   contents: read
@@ -49,4 +53,4 @@ jobs:
           node --check assets/course.js
           node --check assets/scroll-guide.js
       - name: Test demonstration to practice handoff
-        run: node --test tests/scroll-guide.test.mjs tests/rhythm-tour.test.mjs tests/rhythm-pointer-interactions.test.mjs tests/rhythm-tour-full-workflow.test.mjs
+        run: node --test tests/scroll-guide.test.mjs tests/rhythm-tour.test.mjs tests/rhythm-pointer-interactions.test.mjs tests/rhythm-tour-full-workflow.test.mjs tests/rhythm-watch-cursor.test.mjs
