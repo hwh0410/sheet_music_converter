@@ -74,9 +74,9 @@ test('single original workstation and nested action navigation replace 24 stacke
  assert.ok(engine.includes("group.id='unit-'+(chapterIndex+1)"));
  assert.ok(engine.includes('operations[group]'));
  assert.ok(engine.includes("url.searchParams.set('action',scene.action)"));
- assert.ok(home.includes('九章 24 個原版工作台示範'));
- assert.ok(manual.includes('九個章節、24 個示範視窗'));
- assert.ok(home.includes('原本的畫面自動操作給你看'));
+ assert.ok(home.includes('左側直接選擇章節與操作'));
+ assert.ok(manual.includes('九章 24 項功能'));
+ assert.ok(home.includes('不用從頭重播整章'));
  assert.ok(manual.includes('動畫操作手冊'));
  assert.ok(read('musescore-guide.html').includes('自動循環動畫操作手冊'));
  assert.ok(read('rhythm-tour.html').includes('interactive-demo.html#unit-5'));
