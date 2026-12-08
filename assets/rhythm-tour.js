@@ -382,6 +382,7 @@ function pointAt(target,text){
  if(!target)return;const box=get('app').getBoundingClientRect(),r=target.getBoundingClientRect();
  if(!r.width||!r.height)return;
  const x=clamp(r.left-box.left+Math.min(r.width/2,70),2,box.width-20),y=clamp(r.top-box.top+Math.min(r.height/2,20),3,box.height-32);
+ if(watchMode){moveDemoCursor({x,y},text);return;}
  get('pointer').style.transform='translate('+x+'px,'+y+'px)';
  const tx=clamp(x+18,10,box.width-190),ty=clamp(y+26,6,box.height-65);
  get('pointer-label').style.left=tx+'px';get('pointer-label').style.top=ty+'px';get('pointer-label').textContent=text;
@@ -547,7 +548,7 @@ function demoTargetPoint(element,edge=false){
 }
 function moveDemoCursor(point,label){
  const app=get('app').getBoundingClientRect();
- const straight=get('pointer').classList.contains('rt-dragging')||get('app').style.getPropertyValue('--rt-motion-duration')!==' '&&get('app').style.getPropertyValue('--rt-motion-duration')!=='';
+ const straight=get('pointer').classList.contains('rt-dragging')||Boolean(get('app').style.getPropertyValue('--rt-motion-duration').trim());
  if(window.pssCreateCursorMotion&&!straight){
   cursorMotion??=window.pssCreateCursorMotion(get('pointer'),get('pointer-label'),get('app'));
   cursorMotion.move(point,{rate:demoRate});
@@ -668,7 +669,7 @@ function animateWatchScene(scene){
      performTourAction(action);
      moveDemoCursor(end,'✓ 兩個音符同時修改');
      finishWatchScene();
-    },900);
+    },1000);
    }
   };
   scheduleTour(write,950);
@@ -700,7 +701,7 @@ function animateWatchScene(scene){
      performTourAction(action);
      moveDemoCursor(end,'✓ 已套用 '+info.value);
      finishWatchScene();
-    },850);
+    },1000);
    }
   };
   scheduleTour(typeNext,950);

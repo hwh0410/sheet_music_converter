@@ -20,7 +20,7 @@ function createCursorMotion(pointer,label,container){
    });
    frames[0]={transform:position(from)};frames[24]={transform:position(point)};
    animation=pointer.animate(frames,{duration:ms/rate,easing:'linear'});
-   animation.onfinish=()=>{animation=null;};
+   const current=animation;animation.onfinish=()=>{if(animation===current)animation=null;};
   }
   return ms;
  }

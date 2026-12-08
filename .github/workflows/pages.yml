@@ -45,8 +45,9 @@ jobs:
           test -s _site/rhythm-tour.html
           test -s _site/app-guide.html
           test -s _site/musescore-guide.html
-          cp assets/site.css assets/site.js assets/walkthrough.css assets/walkthrough.js assets/rhythm-tour.css assets/rhythm-tour.js assets/course.css assets/course.js assets/scroll-guide.css assets/scroll-guide.js _site/assets/
+          cp assets/site.css assets/site.js assets/walkthrough.css assets/walkthrough.js assets/rhythm-tour.css assets/rhythm-tour.js assets/course.css assets/course.js assets/scroll-guide.css assets/scroll-guide.js assets/tutorial-motion.js _site/assets/
           node --check _site/assets/scroll-guide.js
+          node --check _site/assets/tutorial-motion.js
           test -s _site/assets/scroll-guide.css
           grep -q 'id="sg-chapters"' _site/interactive-demo.html
           grep -q 'assets/scroll-guide.js' _site/interactive-demo.html
