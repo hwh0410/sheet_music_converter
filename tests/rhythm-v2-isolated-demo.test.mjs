@@ -147,6 +147,11 @@ test('App inspector matches split pitch selectors, actions and save controls',()
   assert.equal(q('bulk-start').value,'0');assert.equal(q('bulk-duration').value,'0');assert.equal(q('replace-notations').checked,false);
   assert.equal(q('pitch-menu').hidden,true);
   x.tick();assert.equal(q('pitch-menu').hidden,false);assert.equal(q('pitch-step').value,'E');
+  assert.equal(q('pitch-menu').parentElement,q('app'));
+  assert.equal(q('pitch-menu').querySelectorAll('[role=option]').length,7);
+  assert.equal(q('pitch-menu').querySelector('[aria-selected=true]').textContent.trim(),'E✓');
+  x.tick();assert.equal(q('pitch-menu').hidden,false);assert.equal(q('pitch-step').value,'E');
+  x.tick();assert.ok(q('pitch-menu').querySelector('[data-rt-pitch-option=F]').classList.contains('rt-pitch-hover'));
   x.tick();assert.equal(q('pitch-menu').hidden,true);assert.equal(q('pitch-step').value,'F');
   assert.match(x.d.querySelector('[data-rt-target="note-n1"]').getAttribute('aria-label'),/^E5/);
   x.tick();assert.match(x.d.querySelector('[data-rt-target="note-n1"]').getAttribute('aria-label'),/^F5/);
