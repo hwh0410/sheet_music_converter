@@ -375,7 +375,7 @@ function updateTask({reset=true}={}){
  const target=root.querySelector('[data-rt-target="'+t.target+'"]')||
   (t.target==='roll'?get('roll'):t.target==='delete'?$('delete'):t.target==='marquee'?$('marquee'):t.target==='tie'?$('tie'):
    t.target.startsWith('stage-')?stageButton(t.target.slice(6)):t.target==='preview'?$('preview'):t.target==='commit'?$('commit'):t.target==='diagnostics'?$('diagnostics'):t.target==='generate'?$('generate'):t.target==='download'?$('download'):null);
- if(target){target.classList.add('rt-active-target');if(mode==='auto')requestAnimationFrame(()=>pointAt(target,t.hint));}
+ if(target){target.classList.add('rt-active-target');if(mode==='auto'&&!watchMode)requestAnimationFrame(()=>pointAt(target,t.hint));}
  feedback(mode==='guided'?'輪到你操作：'+t.hint:mode==='free'?'自由練習：所有修改會保留，除非主動按重設。':'請先觀看完整示範，結束後會自動進入你的操作回合。');
 }
 function pointAt(target,text){
@@ -524,7 +524,7 @@ function finishTour(cancelled=false){
    Users should see WHERE a note is dragged or WHERE a numeric value is typed,
    not just a cursor teleporting to an already changed result. */
 let motionLayer=null,motionPath=null,motionAnchor=null;
-let demoRate=1, cursorMotion=null;
+let cursorMotion=null;
 function ensureMotionLayer(){
  if(motionLayer)return;
  const app=get('app');
@@ -551,7 +551,7 @@ function moveDemoCursor(point,label){
  const straight=get('pointer').classList.contains('rt-dragging')||Boolean(get('app').style.getPropertyValue('--rt-motion-duration').trim());
  if(window.pssCreateCursorMotion&&!straight){
   cursorMotion??=window.pssCreateCursorMotion(get('pointer'),get('pointer-label'),get('app'));
-  cursorMotion.move(point,{rate:demoRate});
+  cursorMotion.move(point);
  }else{
   cursorMotion?.move(point,{straight:true});
   get('pointer').style.transform='translate('+point.x+'px,'+point.y+'px)';
@@ -574,7 +574,7 @@ function resetMotionPath(){
  if(motionLayer)motionLayer.style.opacity='0';
  root.querySelectorAll('.rt-typing').forEach(e=>e.classList.remove('rt-typing'));
 }
-function scheduleTour(fn,delay){clearTimeout(tourTimeout);tourTimeout=setTimeout(()=>{if(tourActive)fn();},delay/demoRate);}
+function scheduleTour(fn,delay){clearTimeout(tourTimeout);tourTimeout=setTimeout(()=>{if(tourActive)fn();},delay);}
 function finishWatchScene(){
  // Keep the finished pitch/timing change visible before the next loop.
  resetMotionPath();
@@ -601,10 +601,10 @@ function animateWatchScene(scene){
    // Preserve the same SVG note while the cursor drags it. The actual MIDI
    // edit is committed after releasing the cursor, just like in the App.
    const noteDx=drag.dx, noteDy=drag.dy;
-   get('app').style.setProperty('--rt-motion-duration',(1100/demoRate)+'ms');
+   get('app').style.setProperty('--rt-motion-duration',1100+'ms');
    const originalWidth=Number(el.getAttribute('width'));
    const easing='cubic-bezier(.42,0,.58,1)';
-   el.style.transition=(drag.edge?'width':'transform')+' '+(1100/demoRate)+'ms '+easing;
+   el.style.transition=(drag.edge?'width':'transform')+' '+1100+'ms '+easing;
    if(drag.edge)el.style.width=(originalWidth+noteDx)+'px';
    else el.style.transform='translate('+noteDx+'px,'+noteDy+'px)';
    moveDemoCursor(end,'拖曳軌跡 · '+scene.label);
@@ -637,8 +637,8 @@ function animateWatchScene(scene){
   moveDemoCursor(start,'按住空白處 · 開始框選');
   scheduleTour(()=>{
    drawDemoPath(start,end);
-   get('app').style.setProperty('--rt-motion-duration',(1100/demoRate)+'ms');
-   overlay.style.transition=['width','height'].map(prop=>prop+' '+(1100/demoRate)+'ms cubic-bezier(.42,0,.58,1)').join(',');
+   get('app').style.setProperty('--rt-motion-duration',1100+'ms');
+   overlay.style.transition=['width','height'].map(prop=>prop+' '+1100+'ms cubic-bezier(.42,0,.58,1)').join(',');
    overlay.setAttribute('width','198');overlay.setAttribute('height','82');
    moveDemoCursor(end,'拖曳矩形 · 選取兩個音符');
    scheduleTour(()=>{
@@ -948,7 +948,7 @@ if(watchMode){
  // Wait for the host IntersectionObserver; offscreen workstations remain idle.
  window.addEventListener('message',event=>{
   if(event.origin!==location.origin||event.source!==window.parent)return;
-  if(event.data?.type==='pss-demo-play'&&!tourActive){demoRate=[.5,1,1.5,2].includes(event.data.rate)?event.data.rate:1;startTour();}
+  if(event.data?.type==='pss-demo-play'&&!tourActive)startTour();
   if(event.data?.type==='pss-demo-pause')stop();
  });
 }else{

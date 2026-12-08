@@ -78,9 +78,19 @@
  });
  const groups=[];
  let selected=-1;
- let ready=false,playing=false,pendingSrc='',manualPause=false,rate=1;
- const pauseButton=document.getElementById('sg-pause'),speed=document.getElementById('sg-speed');
- function syncPause(){if(pauseButton){pauseButton.textContent=manualPause?'繼續播放':'暫停';pauseButton.setAttribute('aria-pressed',String(manualPause));}}
+ let ready=false,playing=false,pendingSrc='',nativeHeight=760;
+ const viewport=frame.parentElement;
+ function fitFrame(){
+   const width=viewport.clientWidth;
+   if(!width)return;
+   const nativeWidth=Math.max(940,width),scale=width/nativeWidth;
+   frame.style.width=nativeWidth+'px';
+   frame.style.height=nativeHeight+'px';
+   frame.style.transform='scale('+scale+')';
+   frame.style.marginBottom=(nativeHeight*(scale-1))+'px';
+ }
+ if('ResizeObserver' in window)new ResizeObserver(fitFrame).observe(viewport);
+ window.addEventListener('resize',fitFrame);
  function choose(index,{updateHash=true,scrollToPlayer=false}={}){
    if(!Number.isInteger(index)||index<0||index>=lessons.length)return;
    const lesson=lessons[index];
@@ -91,7 +101,8 @@
    detail.textContent=lesson.detail;
    counter.textContent='第 '+(lesson.chapterIndex+1)+' 章 · '+String(index+1).padStart(2,'0')+' / '+lessons.length;
    frame.title='Piano Score Studio 操作動畫：'+lesson.title;
-   frame.style.height=lesson.height+'px';
+   nativeHeight=lesson.height;
+   frame.style.height=nativeHeight+'px';fitFrame();
    // Force iframe recreation on switch: reset notes, cursor and timers cleanly.
    const src=lesson.url;
    pendingSrc=src;
@@ -121,10 +132,10 @@
    }
  }
  function startIfReady(){
-   if(!ready||document.hidden||manualPause||!frame.contentWindow||playing)return;
+   if(!ready||document.hidden||!frame.contentWindow||playing)return;
    playing=true;
    frameStatus.textContent='↻ 正在自動循環示範 · 無需點擊畫面';
-   frame.contentWindow.postMessage({type:'pss-demo-play',rate},location.origin);
+   frame.contentWindow.postMessage({type:'pss-demo-play'},location.origin);
  }
  function pause(){
    if(!playing)return;
@@ -169,11 +180,9 @@
  previous.addEventListener('click',()=>choose(selected-1,{scrollToPlayer:true}));
  next.addEventListener('click',()=>choose(selected+1,{scrollToPlayer:true}));
  const replay=document.getElementById('sg-replay');
- pauseButton?.addEventListener('click',()=>{manualPause=!manualPause;syncPause();if(manualPause){pause();frameStatus.textContent='已暫停';}else startIfReady();});
- speed?.addEventListener('change',()=>{rate=Number(speed.value);if(![.5,1,1.5,2].includes(rate))rate=1;pause();startIfReady();});
  replay?.addEventListener('click',()=>{
    if(selected<0)return;
-   manualPause=false;syncPause();pause();ready=false;playing=false;
+   pause();ready=false;playing=false;
    frameStatus.textContent='正在重新播放…';
    // Reset the iframe to ensure intro and Piano Roll both begin at frame 0.
    frame.removeAttribute('src');
@@ -187,8 +196,9 @@
    }
    if(event.data?.type==='pss-course-height'){
      const height=Number(event.data.height);
-     if(Number.isFinite(height)&&height>=500&&height<=2500)
-       frame.style.height=Math.ceil(height+12)+'px';
+     if(Number.isFinite(height)&&height>=350&&height<=2500){
+       nativeHeight=Math.ceil(height+12);frame.style.height=nativeHeight+'px';fitFrame();
+     }
    }
  });
  document.addEventListener('visibilitychange',()=>{

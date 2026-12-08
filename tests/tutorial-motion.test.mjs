@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {test} from 'node:test';
 import {JSDOM} from 'jsdom';
 const source=fs.readFileSync(new URL('../assets/tutorial-motion.js',import.meta.url),'utf8');
-test('free travel curves, eases both ends, respects duration and playback speed',()=>{
+test('free travel curves, eases both ends, respects distance-aware duration',()=>{
  const dom=new JSDOM('<div id="app"><div id="p"></div></div>',{runScripts:'outside-only'});
  try{
  const w=dom.window,p=w.document.getElementById('p'),app=w.document.getElementById('app');
@@ -12,8 +12,8 @@ test('free travel curves, eases both ends, respects duration and playback speed'
  let frames,options,cancelled=0;
  p.animate=(a,b)=>{frames=a;options=b;return {cancel(){cancelled++}}};
  w.eval(source);const motion=w.pssCreateCursorMotion(p,null,app);
- assert.equal(motion.move({x:500,y:100},{rate:2}),660);
- assert.equal(options.duration,330);
+ assert.equal(motion.move({x:500,y:100}),660);
+ assert.equal(options.duration,660);
  assert.equal(frames[0].transform,'translate(100px,100px)');
  assert.equal(frames.at(-1).transform,'translate(500px,100px)');
  assert.match(frames[12].transform,/translate\(300px,145px\)/);

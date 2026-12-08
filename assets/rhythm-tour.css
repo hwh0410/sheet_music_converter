@@ -109,3 +109,9 @@ html.rt-watch .rt-tour-status{display:none}
 html.rt-watch .rt-pointer{transition:transform var(--rt-motion-duration,850ms) cubic-bezier(.42,0,.58,1);will-change:transform}
 html.rt-watch .rt-pointer-label{transition:left var(--rt-motion-duration,850ms) cubic-bezier(.42,0,.58,1),top var(--rt-motion-duration,850ms) cubic-bezier(.42,0,.58,1)}
 html.rt-watch .rt-pointer.rt-dragging svg{filter:drop-shadow(0 0 3px #1c9c89)}
+
+/* Embedded watch scenes retain the editor, not its separate tutorial chrome. */
+html.rt-watch .rt-app-head{padding:10px 14px}
+html.rt-watch .rt-detail{padding:10px}
+html.rt-watch .rt-pointer-label{box-shadow:none;max-width:165px}
+html.rt-watch .rt-pointer.rt-dragging svg{filter:drop-shadow(0 0 4px #169b81)}

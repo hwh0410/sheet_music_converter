@@ -39,8 +39,7 @@ test('9 chapter headings and 24 action choices control a SINGLE original App fra
   assert.equal(x.d.querySelectorAll('#sg-navigation .sg-nav-group').length,9);
   assert.equal(x.d.querySelectorAll('iframe').length,1);
   assert.equal(x.d.querySelectorAll('.sg-native-card,.sg-feature,.sg-demo-window').length,0);
-  assert.equal(x.d.querySelectorAll('input,textarea,select:not(#sg-speed)').length,0);
-  assert.equal(x.d.querySelectorAll('#sg-speed').length,1);
+  assert.equal(x.d.querySelectorAll('input,select,textarea').length,0);
   assert.match(x.frame.src,/intro-demo\.html.*stage=0/);
   assert.match(x.d.getElementById('sg-current-title').textContent,/建立專案/);
   assert.equal(x.d.querySelector('.sg-nav-action.is-active').dataset.action,'full');
@@ -120,14 +119,11 @@ test('selected iframe reacts to ready and tab visibility; old frames cannot cont
  }finally{x.close()}
 });
 
-test('manual pause persists across visibility changes and speed is sent on resume',()=>{
- const x=setup();
- try{
-  const messages=[];x.frame.contentWindow.postMessage=(data)=>messages.push(data);
-  x.ready();assert.equal(messages.at(-1).rate,1);
-  x.d.getElementById('sg-pause').click();assert.equal(messages.at(-1).type,'pss-demo-pause');
-  const speed=x.d.getElementById('sg-speed');speed.value='2';speed.dispatchEvent(new x.w.Event('change'));
-  x.d.dispatchEvent(new x.w.Event('visibilitychange'));assert.equal(messages.at(-1).type,'pss-demo-pause');
-  x.d.getElementById('sg-pause').click();assert.equal(messages.at(-1).type,'pss-demo-play');assert.equal(messages.at(-1).rate,2);
+test('watch-only page retains navigation and replay without added player or practice controls',()=>{
+ const x=setup();try{
+ assert.equal(x.d.querySelectorAll('input,select,textarea').length,0);
+ assert.equal(x.d.querySelectorAll('#sg-speed,#sg-pause,[data-mode=practice]').length,0);
+ assert.ok(x.d.getElementById('sg-replay'));
+ assert.equal(x.d.querySelectorAll('iframe').length,1);
  }finally{x.close()}
 });
