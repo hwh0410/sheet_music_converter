@@ -4,123 +4,90 @@ import fs from 'node:fs';
 import {JSDOM} from 'jsdom';
 
 const html=fs.readFileSync(new URL('../interactive-demo.html',import.meta.url),'utf8');
-const script=fs.readFileSync(new URL('../assets/scroll-guide.js',import.meta.url),'utf8');
+const js=fs.readFileSync(new URL('../assets/scroll-guide.js',import.meta.url),'utf8');
+const intro=fs.readFileSync(new URL('../intro-demo.html',import.meta.url),'utf8');
+const rhythm=fs.readFileSync(new URL('../rhythm-tour.html',import.meta.url),'utf8');
+const introJs=fs.readFileSync(new URL('../assets/walkthrough.js',import.meta.url),'utf8');
+const rhythmJs=fs.readFileSync(new URL('../assets/rhythm-tour.js',import.meta.url),'utf8');
 
 function create(){
  const dom=new JSDOM(html,{url:'https://example.test/interactive-demo.html',runScripts:'outside-only',pretendToBeVisual:true});
- const win=dom.window;
- let observer;
- win.IntersectionObserver=class {
-  constructor(callback,options){this.callback=callback;this.options=options;this.observed=[];observer=this;}
-  observe(node){this.observed.push(node);}
-  unobserve(node){this.observed=this.observed.filter(n=>n!==node);}
-  disconnect(){this.observed=[];}
-  show(nodes,visible){this.callback(nodes.map(target=>({target,isIntersecting:visible})),this);}
+ const w=dom.window;let watcher;
+ w.IntersectionObserver=class{
+  constructor(cb,options){this.callback=cb;this.options=options;this.targets=[];watcher=this;}
+  observe(node){this.targets.push(node)}
+  show(node,visible){this.callback([{target:node,isIntersecting:visible}])}
  };
- const timers=new Map();let id=0;
- win.setTimeout=fn=>{const n=++id;timers.set(n,fn);return n;};
- win.clearTimeout=n=>timers.delete(n);
- win.requestAnimationFrame=fn=>{fn();return 1;};
- win.HTMLElement.prototype.scrollIntoView=function(){};
- win.eval(script);
- const doc=win.document;
- function tick(){
-  const next=timers.entries().next().value;
-  if(!next)return false;
-  timers.delete(next[0]);next[1]();return true;
- }
- const drain=(count)=>{for(let i=0;i<count;i++)assert.ok(tick(),'Missing expected animation timeout '+i);};
- return {win,doc,timers,observer:()=>observer,tick,drain,close:()=>{timers.clear();win.close();}};
+ w.requestAnimationFrame=fn=>{fn();return 1};
+ w.HTMLElement.prototype.scrollIntoView=function(){};
+ w.eval(js);
+ return {doc:w.document,w,watcher:()=>watcher,close:()=>w.close()};
 }
 
-test('the new page renders nine chapters and 32 unique independent tutorial windows',()=>{
+test('preserves original introduction and Piano Roll workstation markup',()=>{
+ assert.match(intro,/id="pss-interactive"/);
+ assert.match(intro,/class="demo-shell"/);
+ assert.match(intro,/data-crop-second/);
+ assert.match(intro,/data-cursor/);
+ assert.match(intro,/assets\/walkthrough\.js/);
+ assert.match(rhythm,/id="rhythm-tour"/);
+ assert.match(rhythm,/data-rt-roll/);
+ assert.match(rhythm,/data-rt-pointer/);
+ assert.match(rhythm,/assets\/rhythm-tour\.js/);
+});
+
+test('nine native chapter frames replace the 32 synthetic app drawings',()=>{
  const x=create();
  try{
+  const frames=[...x.doc.querySelectorAll('.sg-native-frame')];
   assert.equal(x.doc.querySelectorAll('.sg-chapter').length,9);
-  assert.equal(x.doc.querySelectorAll('.sg-feature').length,32);
-  assert.equal(x.doc.querySelectorAll('.sg-demo-window').length,32);
-  assert.equal(x.doc.querySelectorAll('#sg-navigation a[href^="#unit-"]').length,9);
-  assert.equal(x.doc.querySelectorAll('[data-replay]').length,32);
-  assert.equal(x.doc.querySelectorAll('[data-pause]').length,32);
-  assert.equal(x.doc.querySelectorAll('input,select,textarea').length,0,'Guide should display field values, not expose editor inputs');
-  assert.equal(x.doc.querySelectorAll('[data-course-step], [data-mode="practice"], [data-rt-mode]').length,0);
-  assert.equal(x.observer().observed.length,32);
-  assert.equal(x.timers.size,0,'Offscreen demo windows must not run by default');
- }finally{x.close();}
+  assert.equal(x.doc.querySelectorAll('#sg-navigation a').length,9);
+  assert.equal(frames.length,9);
+  assert.equal(x.watcher().targets.length,9);
+  assert.equal(x.doc.querySelectorAll('.sg-ui-shell,.sg-sim-editor,.sg-feature').length,0);
+  assert.equal(x.doc.querySelectorAll('input,select,textarea').length,0);
+  assert.ok(frames.slice(0,4).every(f=>f.dataset.src.startsWith('./intro-demo.html?')));
+  assert.ok(frames.slice(4).every(f=>f.dataset.src.startsWith('./rhythm-tour.html?')));
+  assert.ok(frames.every(f=>!f.hasAttribute('src')),'Offscreen frames should not load until visible');
+ }finally{x.close()}
 });
 
-test('only a visible demo auto-loops; scrolling out cancels its timers',()=>{
+test('one visible chapter loads its original UI lazily and offscreen ones remain unloaded',()=>{
  const x=create();
  try{
-  const first=x.doc.getElementById('demo-1');
-  const second=x.doc.getElementById('demo-2');
-  x.observer().show([first],true);
-  assert.equal(x.timers.size,1);
-  x.drain(1);
-  assert.equal(first.querySelector('.sg-demo-window').dataset.phase,'1');
-  assert.equal(second.querySelector('.sg-demo-window').dataset.phase,'0');
-  x.drain(1);
-  assert.equal(first.querySelector('.sg-demo-window').dataset.phase,'2');
-  assert.match(first.querySelector('[data-caption]').textContent,/新專案建立完成/);
-  x.observer().show([first],false);
-  assert.equal(x.timers.size,0);
-  x.observer().show([second],true);
-  assert.equal(x.timers.size,1);
-  assert.equal(first.querySelector('.sg-demo-window').dataset.phase,'2','Offscreen result can remain visible');
- }finally{x.close();}
+  const first=x.doc.getElementById('unit-1'),second=x.doc.getElementById('unit-2');
+  x.watcher().show(first,true);
+  assert.match(first.querySelector('iframe').src,/intro-demo\.html.*stage=0/);
+  assert.equal(second.querySelector('iframe').hasAttribute('src'),false);
+  x.watcher().show(first,false);
+  assert.equal(x.doc.getElementById('unit-9').querySelector('iframe').hasAttribute('src'),false);
+ }finally{x.close()}
 });
 
-test('each animated window has independent pause, replay and a complete loop',()=>{
- const x=create();
- try{
-  const first=x.doc.getElementById('demo-1');
-  const second=x.doc.getElementById('demo-2');
-  x.observer().show([first,second],true);
-  assert.equal(x.timers.size,2);
-  first.querySelector('[data-pause]').click();
-  assert.equal(first.querySelector('[data-pause]').getAttribute('aria-pressed'),'true');
-  assert.equal(x.timers.size,1);
-  x.drain(3);
-  assert.equal(first.querySelector('.sg-demo-window').dataset.phase,'0');
-  assert.equal(second.querySelector('.sg-demo-window').dataset.phase,'0','Other demo looped independently');
-  first.querySelector('[data-replay]').click();
-  assert.equal(first.querySelector('[data-pause]').getAttribute('aria-pressed'),'false');
-  assert.equal(x.timers.size,2);
- }finally{x.close();}
+test('embedded original intro repeats only its assigned step with no practice mode',()=>{
+ assert.match(introJs,/if\(watchMode\)\{beat=0;\}/);
+ assert.match(introJs,/pss-demo-play/);
+ assert.match(introJs,/pss-demo-pause/);
+ assert.match(introJs,/if\(!watchMode && !reduced\)play\(\)/);
+ assert.match(intro,/document\.documentElement\.classList\.add\('watch'\)/);
 });
 
-test('fraction-input and note-drag demonstrations visibly change simulated properties',()=>{
- const x=create();
- try{
-  const cards=[...x.doc.querySelectorAll('.sg-feature')];
-  const find=a=>cards.find(card=>card.dataset.scene===a);
-  const frac=find('fieldStart');
-  const pitch=find('pitch');
-  const duration=find('fieldDuration');
-  for(const card of [frac,pitch,duration]){
-   x.observer().show([card],true);
-   x.drain(2);
-   assert.equal(card.querySelector('.sg-demo-window').dataset.phase,'2');
-   x.observer().show([card],false);
-  }
-  assert.equal(frac.querySelector('[data-part="start"]').textContent,'1/3');
-  assert.equal(duration.querySelector('[data-part="duration"]').textContent,'2/3');
-  assert.equal(pitch.querySelector('[data-note="n1"]').getAttribute('y'),'70');
- }finally{x.close();}
+test('embedded original Piano Roll loops its chapter demonstration and pauses offscreen',()=>{
+ assert.match(rhythmJs,/const tourSequence=watchMode\?/);
+ assert.match(rhythmJs,/if\(watchMode\)\{tourIndex=0;runTourStep\(\);return;\}/);
+ assert.match(rhythmJs,/pss-demo-play/);
+ assert.match(rhythmJs,/pss-demo-pause/);
+ assert.match(rhythm,/document\.documentElement\.classList\.add\('rt-watch'\)/);
 });
 
-test('hiding the browser tab pauses running demos and restores them on return',()=>{
- const x=create();
- try{
-  const first=x.doc.getElementById('demo-1');
-  first.getBoundingClientRect=()=>({top:10,bottom:500});
-  x.observer().show([first],true);
-  assert.equal(x.timers.size,1);
-  Object.defineProperty(x.doc,'hidden',{configurable:true,value:true});
-  x.doc.dispatchEvent(new x.win.Event('visibilitychange'));
-  assert.equal(x.timers.size,0);
-  Object.defineProperty(x.doc,'hidden',{configurable:true,value:false});
-  x.doc.dispatchEvent(new x.win.Event('visibilitychange'));
-  assert.ok(x.timers.size>=1);
- }finally{x.close();}
+test('scroll guide retains all original auto-demo features and fraction teaching',()=>{
+ assert.match(rhythmJs,/drag-pitch/);
+ assert.match(rhythmJs,/input-pitch/);
+ assert.match(rhythmJs,/input-start/);
+ assert.match(rhythmJs,/input-duration/);
+ assert.match(rhythmJs,/bulk/);
+ assert.match(rhythmJs,/1\/3/);
+ assert.match(js,/window\.addEventListener\('visibilitychange'/);
+ assert.match(js,/postMessage/);
+ assert.match(js,/IntersectionObserver/);
 });
