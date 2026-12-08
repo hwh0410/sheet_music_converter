@@ -33,10 +33,11 @@ let lesson=0,mode='auto',running=false,timeout=null,selected='n1',selectedMeasur
 let notes=[],idSeq=7,chosen=new Set(),marquee=false,draft=false,previewed=false,committed=false,diagnosed=false,generated=false,completed=false;
 let dragged=null,pointerMoved=false,visible=true,taskCompleted=false,lessonRevision=0;
 let tourActive=false,tourTimeout=null,tourSaved=null,tourIndex=0;
+let savedMeter=4;
 const $=id=>root.querySelector('[data-rt-action="'+id+'"]');
 const stageButton=id=>root.querySelector('[data-rt-stage="'+id+'"]');
 function cloneNotes(){return base.map(n=>({...n}));}
-function resetData(){notes=cloneNotes();idSeq=7;chosen.clear();selected='n1';selectedMeasure=2;marquee=false;draft=false;previewed=false;committed=false;diagnosed=false;generated=false;completed=false;}
+function resetData(){savedMeter=saveFlow?3:4;notes=cloneNotes();idSeq=7;chosen.clear();selected='n1';selectedMeasure=2;marquee=false;draft=false;previewed=false;committed=false;diagnosed=false;generated=false;completed=false;}
 function node(tag,attr,parent,txt){const e=document.createElementNS(svgNS,tag);Object.entries(attr||{}).forEach(([k,v])=>e.setAttribute(k,String(v)));if(txt!=null)e.textContent=txt;if(parent)parent.append(e);return e;}
 function pitchName(n){return ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][((n%12)+12)%12]+(Math.floor(n/12)-1);}
 function clamp(n,a,b){return Math.max(a,Math.min(b,n));}
@@ -92,6 +93,15 @@ function drawScore(){
  const s=get('score');s.replaceChildren();node('rect',{x:0,y:0,width:400,height:132,fill:'#fff'},s);
  for(let i=0;i<5;i++){node('line',{x1:15,x2:388,y1:20+i*11,y2:20+i*11,stroke:'#344154','stroke-width':1},s);node('line',{x1:15,x2:388,y1:81+i*11,y2:81+i*11,stroke:'#344154','stroke-width':1},s);}
  node('text',{x:20,y:58,'font-size':28,fill:'#1b3041'},s,'𝄞');node('text',{x:20,y:115,'font-size':24,fill:'#1b3041'},s,'𝄢');
+ if(saveFlow){
+  [31,92].forEach(y=>{node('text',{x:54,y,'font-size':17,'font-weight':700,fill:'#25384d'},s,'4');node('text',{x:54,y:y+21,'font-size':17,'font-weight':700,fill:'#25384d'},s,'4');});
+  [105,180,255,330].forEach((x,i)=>{
+   const y=[53,42,64,41][i];node('ellipse',{cx:x,cy:y,rx:7,ry:4,fill:'#25384d',transform:'rotate(-19 '+x+' '+y+')'},s);
+   node('line',{x1:x+6,y1:y,x2:x+6,y2:y-28,stroke:'#25384d','stroke-width':1.5},s);
+  });
+  [105,255].forEach((x,i)=>{const y=103+i*11;node('ellipse',{cx:x,cy:y,rx:7,ry:4,fill:'white',stroke:'#25384d','stroke-width':1.7},s);node('line',{x1:x+6,y1:y,x2:x+6,y2:y-28,stroke:'#25384d','stroke-width':1.5},s);});
+  node('line',{x1:380,x2:380,y1:20,y2:125,stroke:'#25384d','stroke-width':1.5},s);return;
+ }
  [55,125,195,265,335].forEach((x,i)=>{
   const y=[53,42,64,41,53][i];
   node('ellipse',{cx:x,cy:y,rx:7,ry:4,fill:'#25384d',transform:'rotate(-19 '+x+' '+y+')'},s);
@@ -107,7 +117,7 @@ function drawMeasures(){
   b.className=num===2?'':'healthy';b.setAttribute('aria-current',String(num===selectedMeasure));
   const strong=document.createElement('strong');strong.textContent='第 '+num+' 小節';
   const badge=document.createElement('small');badge.textContent=num===2 && !committed?'1 項需確認':'未發現異常';
-  const desc=document.createElement('span');desc.textContent='4/4 · '+(num===2?'4':'4')+' 拍';desc.style.fontSize='10px';
+  const desc=document.createElement('span');desc.textContent=(saveFlow&&num===2?savedMeter+'/4':'4/4')+' · 4 拍';desc.style.fontSize='10px';
   b.append(strong,badge,desc);b.addEventListener('click',()=>{
    selectedMeasure=num;drawMeasures();renderHeader();
    if(mode==='guided'&&lessons[lesson].action==='measure'&&num===2)complete('已選取需要核對的第 2 小節。');
@@ -117,9 +127,10 @@ function drawMeasures(){
  get('measurecount').textContent=(showAll?'4':'1')+'／4';
 }
 function renderHeader(){
- get('measuretitle').textContent='第 '+selectedMeasure+' 小節 · 4/4';
- get('beats').textContent='預期 4 拍 · 實際時間位置最遠 4 拍';
+ get('measuretitle').textContent='第 '+selectedMeasure+' 小節 · '+(saveFlow?savedMeter:4)+'/4';
+ get('beats').textContent='預期 '+(saveFlow?savedMeter:4)+' 拍 · 實際時間位置最遠 4 拍';
  get('summary').textContent='共 4 小節 · '+(committed?0:1)+' 小節需確認 · '+(committed?0:1)+' 項提示';
+ if(saveFlow){get('warning').textContent=committed?'此小節已寫入修正版 MusicXML；原始 HOMR 檔未修改。':savedMeter===3?'超出拍號：音符延伸至第 4 拍。':'小節範圍已符合 4/4；尚未寫回 MusicXML。';return;}
  get('warning').textContent=committed?'第 2 小節已正式儲存；原始 HOMR 檔不會被覆蓋。':'第 2 小節有辨識異常：需依照原始譜面確認音高與時值。';
 }
 const originX=45,beatPx=101,staffTop=35,pitchPx=6.5;
@@ -150,6 +161,21 @@ function activateMarquee(enabled){
  selectionStatus();
  makeRoll();
 }
+function drawMeterBoundary(s){
+ const x=originX+savedMeter*beatPx;
+ const shade=node('rect',{x,y:20,width:490-x,height:191,fill:'#f7dfd6',opacity:.7,'data-rt-meter-overflow':'','pointer-events':'none'},s);
+ shade.style.x=x+'px';shade.style.width=(490-x)+'px';
+ const group=node('g',{'data-rt-meter-boundary':'','data-beats':savedMeter,transform:'translate('+x+' 0)','pointer-events':'none'},s);
+ group.style.transform='translateX('+x+'px)';
+ node('line',{x1:0,x2:0,y1:20,y2:211,stroke:'#c45d37','stroke-width':3},group);
+ node('text',{x:-5,y:207,'text-anchor':'end','font-size':10,fill:'#a34d2e'},group,'小節結束');
+}
+function extendMeterBoundary(){
+ const x=originX+savedMeter*beatPx,shade=get('meter-overflow'),group=get('meter-boundary');
+ if(!shade||!group){makeRoll();return;}
+ shade.setAttribute('x',x);shade.setAttribute('width',490-x);shade.style.x=x+'px';shade.style.width=(490-x)+'px';
+ group.dataset.beats=String(savedMeter);group.setAttribute('transform','translate('+x+' 0)');group.style.transform='translateX('+x+'px)';
+}
 function makeRoll(){
  const s=get('roll');
  if(!s.dataset.interactionsReady){
@@ -167,6 +193,7 @@ function makeRoll(){
   node('text',{x:x+3,y:15,'font-size':10,fill:'#687f92','pointer-events':'none'},s,String(i));
  }
  for(let i=0;i<21;i++)node('line',{x1:originX,y1:24+i*8,x2:490,y2:24+i*8,stroke:'#dde6ed','stroke-width':.8,'pointer-events':'none'},s);
+ if(saveFlow)drawMeterBoundary(s);
  const filter=get('staff').value;
  notes.filter(n=>n.m===selectedMeasure&&(filter==='all'||String(n.staff)===filter)).forEach(n=>{
   const g=noteGeometry(n);
@@ -350,6 +377,7 @@ function parsePitch(s){
  return (Number(found[3])+1)*12+map[found[1]]+(found[2]==='#'||found[2]==='♯'?1:found[2]==='B'||found[2]==='♭'?-1:0);
 }
 function renderDraft(){
+ if(saveFlow){get('draft').textContent=committed?'✓ 此小節已寫入修正版 MusicXML；原始 HOMR 檔未修改。':draft?'已儲存此小節 4/4 草稿；尚未寫回 MusicXML。':'尚未修改此小節 MIDI 草稿';return;}
  get('draft').textContent=committed?'✓ 已正式寫入修正版 MusicXML':previewed?'✓ MusicXML 小節預覽完成，仍須確定儲存':draft?'MIDI 草稿已修改，尚未寫回 MusicXML':'MIDI 草稿：尚未修改';
 }
 function applyTaskVisual(i){
@@ -365,6 +393,13 @@ function applyTaskVisual(i){
  if(i>=11){committed=true;previewed=true;draft=false;}
  if(i>=12)diagnosed=true;
  if(i>=13)generated=true;
+ if(saveFlow){
+  // A complete four-beat source measure; only the recognized meter is wrong.
+  notes.slice(0,4).forEach((n,k)=>{n.start=k;n.dur=1;});
+  notes[4].start=0;notes[4].dur=2;notes[5].start=2;notes[5].dur=2;
+  chosen.clear();selected='n4';draft=false;previewed=false;committed=false;
+  get('meter-num').value='3';get('meter-den').value='4';
+ }
 }
 function setWorkflow(w){
  root.dataset.workflow=w;all('stage').forEach(b=>{if(b.dataset.rtStage===w)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
@@ -410,13 +445,14 @@ function complete(msg){
 const watchParams=new URLSearchParams(location.search);
 const watchMode=watchParams.get('watch')==='1';
 const watchChapter=['review','edit','advanced','save','export'].includes(watchParams.get('chapter'))?watchParams.get('chapter'):'review';
-const requestedDemo=watchMode&&watchChapter==='advanced'&&watchParams.get('action')==='bulk'?'marquee':watchParams.get('action');
+const saveFlow=watchMode&&watchChapter==='save';
+const requestedDemo=saveFlow?'meter':watchMode&&watchChapter==='advanced'&&watchParams.get('action')==='bulk'?'marquee':watchParams.get('action');
 const reviewFlow=watchMode&&watchChapter==='review';
 const watchGroups={
  review:['review','showall','measure','zoom','refresh','help'],
  edit:['editstage','staff','select','drag-pitch','input-pitch','drag-start','input-start','drag-duration','input-duration','note-staff'],
  advanced:['add','delete','marquee','tie'],
- save:['meter','preview','commit'],
+ save:['meter'],
  export:['diagnostics','generate','download']
 };
 const tourSteps=[
@@ -520,7 +556,7 @@ function finishTour(cancelled=false){
   chosen=state.chosen;marquee=state.marquee;draft=state.draft;
   previewed=state.previewed;committed=state.committed;
   diagnosed=state.diagnosed;generated=state.generated;completed=state.completed;
-  showAll=state.showAll;
+  showAll=state.showAll;savedMeter=state.savedMeter;
   setMode(state.mode==='auto'?'guided':state.mode);
   get('staff').value=state.staff;
   get('zoom').value=state.zoom;
@@ -740,8 +776,32 @@ function animateBulkFields(){
   });
  });
 }
+function animateMeterSave(){
+ const field=get('meter-num'),save=$('meter'),commit=$('commit');
+ get('reference-note').textContent='原譜：4/4 拍；辨識結果誤判為 3/4 拍。';
+ get('hint').textContent='偵測拍號：3/4 · 預期 3 拍，音符延伸至第 4 拍（橘色區域為超出範圍）';
+ root.querySelectorAll('.rt-active-target').forEach(e=>e.classList.remove('rt-active-target'));
+ const p=demoTargetPoint(field);
+ scheduleTour(()=>watchClick(p,'將拍號分子由 3 改成 4',()=>{
+  field.value='4';
+  get('hint').textContent='修正拍號：4/4 · 尚未儲存，Piano Roll 邊界仍在第 3 拍';
+  scheduleTour(()=>watchClick(demoTargetPoint(save),'儲存拍號',()=>{
+   doAction('meter',true);
+   get('hint').textContent='已儲存拍號：4/4 · 小節邊界向右延伸一拍，音符已納入範圍';
+   scheduleTour(()=>watchClick(demoTargetPoint(commit),'確定儲存小節',()=>{
+    get('hint').textContent='正在驗證並寫入修正版 MusicXML…';
+    scheduleTour(()=>{
+     doAction('commit',true);
+     get('hint').textContent='已確定儲存小節 · 修正版 MusicXML 已寫入，原始 HOMR 檔保留';
+     scheduleTour(finishWatchScene,2400);
+    },850);
+   }),2000);
+  }),1200);
+ }),1600);
+}
 function animateWatchScene(scene){
  const action=scene.action;
+ if(saveFlow&&action==='meter'){animateMeterSave();return;}
  if(action==='add'){animateAddMethods();return;}
  const drag={
   'drag-pitch':{dx:0,dy:-6.5,id:'n1'},
@@ -936,8 +996,8 @@ function runTourStep(){
  if(watchMode){get('bulk-start').value='0';get('bulk-duration').value='0';get('replace-notations').checked=false;}
  updateTask({reset:false});
  if(pitchWatch(scene.action))get('reference-note').textContent='模擬原圖：第 2 小節第一顆右手音符需從 E5 修正為 F5。';
- else get('reference-note').textContent='模擬原圖：第 2 小節有一個音符應上移至 E5，並有音符時值需要確認。';
- get('task').textContent='完整功能巡覽 · '+scene.label;
+ else get('reference-note').textContent=saveFlow?'原譜：4/4 拍；辨識結果誤判為 3/4 拍。':'模擬原圖：第 2 小節有一個音符應上移至 E5，並有音符時值需要確認。';
+ get('task').textContent=saveFlow?'修正拍號並儲存小節':'完整功能巡覽 · '+scene.label;
  get('instruction').textContent='示範 '+(tourIndex+1)+' / '+tourSequence.length+'，動畫期間不會修改你原有的練習資料。';
  get('tour-status').textContent='示範 '+(tourIndex+1)+'／'+tourSequence.length+'：'+scene.label;
  root.querySelectorAll('.rt-active-target').forEach(el=>el.classList.remove('rt-active-target'));
@@ -961,7 +1021,7 @@ function startTour(){
   mode,lesson,notes:notes.map(n=>({...n})),idSeq,selected,selectedMeasure,
   chosen:new Set(chosen),marquee,draft,previewed,committed,diagnosed,generated,completed,showAll,
   staff:get('staff').value,zoom:get('zoom').value,
-  meterNum:get('meter-num').value,meterDen:get('meter-den').value,
+  meterNum:get('meter-num').value,meterDen:get('meter-den').value,savedMeter,
   bulk:get('bulk-start').value
  };
  tourActive=true;tourIndex=0;
@@ -1080,9 +1140,9 @@ function doAction(action,demonstration=false){
    else feedback('已合併相鄰同音至 MIDI 草稿；記得預覽並正式儲存。');
    return;
  }
- if(action==='meter'){feedback('已調整示範拍號；真實程式會存入小節 MIDI 草稿。');draft=true;renderDraft();return;}
+ if(action==='meter'){if(saveFlow){savedMeter=Number(get('meter-num').value);draft=true;previewed=false;committed=false;extendMeterBoundary();renderHeader();drawMeasures();renderDraft();feedback('已儲存此小節 '+savedMeter+'/4 草稿；尚未寫回 MusicXML。');return;}feedback('已調整示範拍號；真實程式會存入小節 MIDI 草稿。');draft=true;renderDraft();return;}
  if(action==='preview'){if(!draft&&!committed)return feedback('請先修改一個音符，形成 MIDI 草稿，再產生預覽。',true);previewed=true;renderDraft();if(mode==='guided'&&lessons[lesson].action==='preview')complete('已完成 MusicXML 小節預覽（示範）。');else feedback('MusicXML 預覽完成，記得正式儲存小節。');return;}
- if(action==='commit'){if(!previewed)return feedback('尚未產生 MusicXML 預覽，請先完成預覽。',true);committed=true;draft=false;renderDraft();renderHeader();if(mode==='guided'&&lessons[lesson].action==='commit')complete('此小節已寫入修正版 MusicXML（示範）。');else feedback('已正式儲存小節，原始 HOMR 檔保留不變。');return;}
+ if(action==='commit'){if(saveFlow){if(savedMeter!==4||!draft||notes.some(n=>n.start+n.dur>savedMeter+1e-8))return feedback('尚有音符超出小節或拍號尚未儲存。',true);committed=true;draft=false;renderDraft();renderHeader();drawMeasures();feedback('此小節已寫入修正版 MusicXML；原始 HOMR 檔未修改。');return;}if(!previewed)return feedback('尚未產生 MusicXML 預覽，請先完成預覽。',true);committed=true;draft=false;renderDraft();renderHeader();if(mode==='guided'&&lessons[lesson].action==='commit')complete('此小節已寫入修正版 MusicXML（示範）。');else feedback('已正式儲存小節，原始 HOMR 檔保留不變。');return;}
  if(action==='diagnostics'){diagnosed=true;get('diagnostics').textContent=committed?'✓ 已通過整份樂譜匯出前檢查（示範）':'⚠ 尚有未寫入修正版 MusicXML 的 MIDI 草稿。';if(mode==='guided'&&lessons[lesson].action==='diagnostics')complete('已執行匯出診斷。');else feedback('已完成匯出前診斷。');return;}
  if(action==='generate'){if(!committed||!diagnosed)return feedback('請先預覽、確定儲存小節並執行匯出前診斷。',true);generated=true;get('export-status').textContent='✓ 已產生 MuseScore 驗證檔（教學模擬）';if(mode==='guided'&&lessons[lesson].action==='generate')complete('已產生整合的 MuseScore 驗證檔（示範）。');else feedback('已產生驗證檔（示範）。');return;}
  if(action==='download'){if(!generated)return feedback('尚未產生驗證檔。',true);completed=true;if(mode==='guided'&&lessons[lesson].action==='download')complete('完成全部課程！此處不會實際下載檔案。');else feedback('完成！請回正式軟體下載真正的 MusicXML。');return;}
@@ -1158,6 +1218,7 @@ if(window.parent!==window){
 if(watchMode){
  const tie=$('tie');tie.textContent='Tie 向後合併（T）';get('note-actions').append(tie);
  lesson=first[watchChapter];setMode('guided');updateTask();
+ if(saveFlow){get('reference-note').textContent='原譜：4/4 拍；辨識結果誤判為 3/4 拍。';get('hint').textContent='偵測拍號：3/4 · 預期 3 拍，音符延伸至第 4 拍';}
  if(pitchWatch(requestedDemo)){
   notes.find(n=>n.id==='n1').pitch=76;makeRoll();updateInspector();
   get('reference-note').textContent='模擬原圖：第 2 小節第一顆右手音符需從 E5 修正為 F5。';

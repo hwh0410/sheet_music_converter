@@ -9,7 +9,7 @@
   {title:'辨識結果檢查',detail:'先查看待確認小節，再展開全部小節；確認無誤直接取得 MusicXML，有問題則進入音符編輯。',url:'./rhythm-tour.html?embed=1&watch=1&chapter=review',height:1220},
   {title:'音符編輯',detail:'展示滑鼠拖曳音高、拍點、時值與右側數值欄位輸入（含 1/3、2/3）。',url:'./rhythm-tour.html?embed=1&watch=1&chapter=edit',height:1220},
   {title:'進階操作',detail:'自動示範新增、刪除、框選、批次調整與 Tie。',url:'./rhythm-tour.html?embed=1&watch=1&chapter=advanced',height:1220},
-  {title:'預覽與儲存',detail:'展示拍號設定、MusicXML 預覽與 MIDI 草稿寫回。',url:'./rhythm-tour.html?embed=1&watch=1&chapter=save',height:1220},
+  {title:'拍號修正與儲存',detail:'辨識 3/4、原譜 4/4；儲存拍號後延伸小節範圍，再直接確定儲存小節。',url:'./rhythm-tour.html?embed=1&watch=1&chapter=save',height:1220},
   {title:'驗證與匯出',detail:'示範整份樂譜檢查、產生及下載 MusicXML。',url:'./rhythm-tour.html?embed=1&watch=1&chapter=export',height:1220}
  ];
  // Keep existing shared URLs stable: former unit 2 now aliases unit 1.
@@ -30,9 +30,7 @@
    {action:'tie',title:'Tie 合併同音音符',detail:'選取適合的相鄰同音音符，執行合併。'}
   ],
   save:[
-   {action:'meter',title:'調整小節拍號',detail:'變更拍號欄位，儲存小節設定。'},
-   {action:'preview',title:'產生 MusicXML 預覽',detail:'把音符修改轉成預覽，先檢查是否正確。'},
-   {action:'commit',title:'確定儲存小節',detail:'將 MIDI 草稿正式寫回修正版 MusicXML。'}
+   {action:'meter',title:'修正拍號並儲存小節',detail:'將誤判的 3/4 修正為 4/4，儲存拍號、延伸小節範圍，再直接確定儲存小節。'}
   ],
   export:[
    {action:'diagnostics',title:'匯出前診斷',detail:'重新檢查整份樂譜的節奏與草稿狀態。'},
@@ -51,7 +49,7 @@
  const previous=document.getElementById('sg-previous');
  const next=document.getElementById('sg-next');
  if(!host||!nav||!frame||!title||!detail||!previous||!next)return;
- // One live original App preview at a time. Never preload 20 whole workstations.
+ // One live original App preview at a time. Never preload 18 whole workstations.
  const lessons=chapters.flatMap((chapter,chapterIndex)=>{
    const chapterUrl=new URL(chapter.url,location.href);
    const group=chapterUrl.searchParams.get('chapter');
@@ -60,7 +58,7 @@
    }];
    return scenes.map((scene,sceneIndex)=>{
      const url=new URL(chapter.url,location.href);
-     if(group==='edit'||group==='advanced')url.searchParams.set('rev','2.11');
+     if(group==='edit'||group==='advanced'||group==='save')url.searchParams.set('rev','2.12');
      if(scene.action)url.searchParams.set('action',scene.action);
      return {
        chapterIndex,sceneIndex,chapter:chapter.title,action:scene.action,
@@ -204,7 +202,7 @@
    }else startIfReady();
  });
  window.addEventListener('hashchange',()=>{
-   const hash=decodeURIComponent(location.hash.slice(1)).replace(/^demo-5-(showall|measure|zoom)$/,'unit-5').replace(/^demo-7-bulk$/,'demo-7-marquee');
+   const hash=decodeURIComponent(location.hash.slice(1)).replace(/^demo-5-(showall|measure|zoom)$/,'unit-5').replace(/^demo-7-bulk$/,'demo-7-marquee').replace(/^demo-8-(preview|commit)$/,'demo-8-meter');
    if(!hash)return;
    const chapterMatch=/^unit-([1-9])$/.exec(hash);
    const matching=chapterMatch
@@ -213,7 +211,7 @@
    if(matching>=0)choose(matching,{updateHash:false});
  });
  function fromLocation(){
-   const hash=decodeURIComponent(location.hash.slice(1)).replace(/^demo-5-(showall|measure|zoom)$/,'unit-5').replace(/^demo-7-bulk$/,'demo-7-marquee');
+   const hash=decodeURIComponent(location.hash.slice(1)).replace(/^demo-5-(showall|measure|zoom)$/,'unit-5').replace(/^demo-7-bulk$/,'demo-7-marquee').replace(/^demo-8-(preview|commit)$/,'demo-8-meter');
    const match=/^unit-([1-9])$/.exec(hash);
    if(match)return lessons.findIndex(l=>unitNumber(l.chapterIndex)===(Number(match[1])===2?1:Number(match[1])));
    return lessons.findIndex(l=>l.key===hash);

@@ -185,3 +185,27 @@ test('App inspector matches split pitch selectors, actions and save controls',()
   x.pause();assert.equal(x.jobs.size,0);
  }finally{x.close()}
 });
+
+test('3/4 meter demo extends expected boundary to 4/4 and commits without preview',()=>{
+ for(const action of ['meter','preview','commit']){
+  const x=setup('save',action);try{
+   x.play();const q=s=>x.d.querySelector('[data-rt-'+s+']');
+   const geometry=()=>[...q('roll').querySelectorAll('.rt-note')].map(n=>['x','y','width','height'].map(k=>n.getAttribute(k)));
+   const initial=geometry();
+   assert.equal(q('meter-num').value,'3');assert.equal(q('meter-den').value,'4');
+   assert.equal(q('meter-boundary').dataset.beats,'3');assert.equal(q('meter-overflow').getAttribute('x'),'348');
+   assert.match(q('beats').textContent,/預期 3 拍 · 實際時間位置最遠 4 拍/);
+   let changed=false,saved=false,committed=false;
+   for(let i=0;i<30;i++){
+    assert.ok(x.tick());
+    if(q('meter-num').value==='4'&&q('meter-boundary').dataset.beats==='3'){changed=true;assert.deepEqual(geometry(),initial);}
+    if(q('meter-boundary').dataset.beats==='4'){saved=true;assert.equal(q('meter-overflow').getAttribute('x'),'449');assert.deepEqual(geometry(),initial);assert.match(q('beats').textContent,/預期 4 拍/);}
+    assert.doesNotMatch(q('draft').textContent,/預覽完成/);
+    if(q('hint').textContent.includes('已確定儲存小節')){committed=true;assert.match(q('draft').textContent,/已寫入修正版 MusicXML/);assert.equal(q('feedback').classList.contains('is-error'),false);break;}
+   }
+   assert.ok(changed&&saved&&committed);
+   x.tick();x.tick();assert.equal(q('meter-num').value,'3');assert.equal(q('meter-boundary').dataset.beats,'3');
+   x.pause();assert.equal(x.jobs.size,0);
+  }finally{x.close()}
+ }
+});
