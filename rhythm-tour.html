@@ -14,7 +14,7 @@ if(!new URLSearchParams(location.search).has('embed')&&!new URLSearchParams(loca
 <meta name="theme-color" content="#0b1826">
 <link rel="icon" type="image/webp" href="./assets/logo-square.webp">
 <link rel="stylesheet" href="./assets/site.css">
-<link rel="stylesheet" href="./assets/rhythm-tour.css?v=2.7">
+<link rel="stylesheet" href="./assets/rhythm-tour.css?v=2.8">
 </head>
 <body>
 <header class="site-header" id="rt-site-header"><div class="container header-inner">
@@ -74,7 +74,7 @@ if(!new URLSearchParams(location.search).has('embed')&&!new URLSearchParams(loca
 <div class="rt-panel-head"><strong>原始譜面</strong><span>REFERENCE</span></div>
 <div class="rt-reference-tools"><span>頁面 1</span><label>縮放 <input type="range" min="100" max="200" step="25" value="100" data-rt-zoom><output data-rt-zoomout>100%</output></label></div>
 <div class="rt-score-view"><svg data-rt-score viewBox="0 0 400 132" role="img" aria-label="教學用鋼琴五線譜原始參考"></svg></div>
-<p>模擬原圖：第 2 小節有一個音符應上移至 E5，並有音符時值需要確認。</p>
+<p data-rt-reference-note>模擬原圖：第 2 小節有一個音符應上移至 E5，並有音符時值需要確認。</p>
 </div>
 <div class="rt-roll-panel">
 <div class="rt-panel-head"><strong>MIDI EVENT TIMELINE · Piano Roll</strong><div><button type="button" data-rt-action="marquee" aria-pressed="false" title="可從空白區直接拖曳框選；按下後也可從音符上開始框選">框選音符</button><button type="button" data-rt-action="tie">Tie (T)</button></div></div>
@@ -123,6 +123,6 @@ const tutorialParams=new URLSearchParams(location.search);
 if(tutorialParams.has('embed'))document.documentElement.classList.add('rt-embed');
 if(tutorialParams.get('watch')==='1')document.documentElement.classList.add('rt-watch');
 </script>
-<script defer src="./assets/tutorial-motion.js?v=2.7"></script>
-<script defer src="./assets/rhythm-tour.js?v=2.7"></script>
+<script defer src="./assets/tutorial-motion.js?v=2.8"></script>
+<script defer src="./assets/rhythm-tour.js?v=2.8"></script>
 </body></html>

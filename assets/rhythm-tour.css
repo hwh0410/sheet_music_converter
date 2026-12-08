@@ -138,3 +138,7 @@ html.rt-watch .rt-pointer.rt-dragging svg{filter:drop-shadow(0 0 4px #169b81)}
 .rt-review-files [data-rt-review-filelist]>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid #e4ebef;margin-top:10px;padding-top:12px;font-size:12px}
 .rt-review-files [data-rt-review-filelist]>div span{color:#697f8d}
 html.rt-watch .rt-check input{accent-color:#197c71;width:16px;height:16px;vertical-align:middle}
+
+/* Watch-only inspector replacement: visible selection and explicit empty state. */
+html.rt-watch .rt-inspector input.rt-demo-selecting{background:#dbeafe;color:#163e70;box-shadow:0 0 0 3px #679ee861}
+html.rt-watch .rt-inspector input.rt-demo-selecting::selection{background:#347bc9;color:white}

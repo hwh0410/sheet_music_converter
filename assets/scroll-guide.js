@@ -16,12 +16,12 @@
  const unitNumber=index=>index===0?1:index+2;
  const operations={
   edit:[
-   {action:'drag-pitch',title:'拖曳修改音高',detail:'拖曳第一顆右手 D5 音符至 E5，顯示完整滑鼠路徑。'},
+   {action:'drag-pitch',title:'拖曳修改音高',detail:'拖曳第一顆右手 E5 音符上移一個半音至 F5，顯示完整滑鼠路徑。'},
    {action:'drag-start',title:'拖曳修改起始拍',detail:'水平拖曳音符，讓起始時間向右移動半拍。'},
    {action:'drag-duration',title:'拖曳修改音符時值',detail:'抓住右邊界，將長度從 1 拍延長至 1.5 拍。'},
-   {action:'input-pitch',title:'右側欄位輸入音高',detail:'在右側音高欄輸入 E5，點選「套用音符修改」。'},
-   {action:'input-start',title:'右側欄位輸入起始拍',detail:'直接輸入 1/3 拍，再套用到音符。'},
-   {action:'input-duration',title:'右側欄位輸入時值',detail:'輸入 2/3 拍並套用，對照 Piano Roll 結果。'}
+   {action:'input-pitch',title:'右側欄位輸入音高',detail:'全選並刪除原本的 E5，輸入 F5，再點選「套用音符修改」。'},
+   {action:'input-start',title:'右側欄位輸入起始拍',detail:'全選並刪除原起始拍，輸入 1/3 拍，再套用到音符。'},
+   {action:'input-duration',title:'右側欄位輸入時值',detail:'全選並刪除原時值，輸入 2/3 拍並套用，對照 Piano Roll 結果。'}
   ],
   advanced:[
    {action:'add',title:'新增漏掉的音符',detail:'選擇空白位置建立 MIDI 音符草稿。'},
