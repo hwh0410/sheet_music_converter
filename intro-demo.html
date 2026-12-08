@@ -25,6 +25,21 @@ html.embed .demo-guide-note{display:none}
 .demo-guide-note{color:#5c7080;line-height:1.85;font-size:13px;max-width:850px;margin-top:25px}
 .demo-guide-note a{color:#0e837b;text-decoration:underline;text-underline-offset:4px}
 </style>
+<style>
+/* Watch-only mode retains the original workstation and moving virtual mouse. */
+html.watch .unified-course-nav,
+html.watch .demo-controls-left,
+html.watch .demo-controls-right,
+html.watch .demo-footer,
+html.watch .rhythm-tour-promo,
+html.watch .demo-guide-note,
+html.watch #course-advanced{display:none!important}
+html.watch .demo-section{padding:0}
+html.watch #pss-interactive{pointer-events:none}
+html.watch .demo-headline{margin:0}
+html.watch .demo-shell{margin-top:0}
+html.watch .demo-feedback{display:block}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#content">跳到主要內容</a>
@@ -172,7 +187,11 @@ html.embed .demo-guide-note{display:none}
 </div></section>
 </main>
 <footer class="site-footer"><div class="container footer-inner"><div class="footer-brand"><img src="./assets/logo-square.webp" width="32" height="32" alt=""><div><strong>Piano Score Studio</strong><span>From sheet music to editable notes.</span></div></div><div class="footer-links"><a href="./">官網</a><a href="./app-guide.html">操作手冊</a><a href="./musescore-guide.html">MuseScore 教學</a></div><p>© Piano Score Studio · Interactive Walkthrough</p></div></footer>
-<script>if(new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');</script>
+<script>
+const watchParams=new URLSearchParams(location.search);
+if(watchParams.has('embed')||watchParams.has('watch'))document.documentElement.classList.add('embed');
+if(watchParams.get('watch')==='1')document.documentElement.classList.add('watch');
+</script>
 <script src="./assets/walkthrough.js" defer></script>
 <!-- Standalone introduction demo uses the original workstation, not the old course router. -->
 </body>
