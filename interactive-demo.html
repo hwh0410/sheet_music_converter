@@ -10,7 +10,7 @@
 <title>完整動畫操作手冊｜Piano Score Studio</title>
 <link rel="icon" href="./assets/logo-square.webp" type="image/webp">
 <link rel="stylesheet" href="./assets/site.css">
-<link rel="stylesheet" href="./assets/scroll-guide.css?v=2.14">
+<link rel="stylesheet" href="./assets/scroll-guide.css?v=2.15">
 </head>
 <body>
 <a class="skip-link" href="#content">跳到主要內容</a>
@@ -31,7 +31,7 @@
 <div class="sg-rail-inner">
 <p>選擇章節與操作 · 8 CHAPTERS</p>
 <nav id="sg-navigation"></nav>
-<small>先選章節，再點選需要的動作。只播放右側目前選取的一段動畫，切換時會從該動作重新開始。</small>
+<small>點選章節即可播放；第五、六章可選擇個別操作。切換時會從該段動畫重新開始。</small>
 </div>
 </aside>
 <div class="sg-content">
@@ -42,10 +42,14 @@
     <h2 id="sg-current-title">建立專案與匯入 PDF</h2>
     <p id="sg-current-detail">建立專案、設定名稱與儲存位置，再匯入 PDF 樂譜，確認載入結果。</p>
   </div>
-  <div class="sg-player-main">
-    <div class="sg-player-statusbar">
-      <span><span class="sg-play-indicator" aria-hidden="true"></span><span id="sg-frame-status" role="status">正在載入示範畫面…</span></span>
-      
+  <div class="sg-player-statusbar">
+    <span><span class="sg-play-indicator" aria-hidden="true"></span><span id="sg-frame-status" role="status">正在載入示範畫面…</span></span>
+  </div>
+  <div class="sg-player-main sg-macos-window" role="group" aria-label="Piano Score Studio 應用程式示範視窗">
+    <div class="sg-macos-titlebar">
+      <span class="sg-macos-traffic-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="sg-macos-title"><img src="./assets/logo-square.webp" alt="" width="18" height="18"><span>Piano Score Studio</span></span>
+      <span class="sg-macos-mode">唯讀示範</span>
     </div>
     <iframe id="sg-active-frame" class="sg-native-frame" title="Piano Score Studio 教學動畫" style="height:760px" referrerpolicy="same-origin"></iframe>
   </div>
@@ -64,6 +68,6 @@
 </div>
 </main>
 <footer class="site-footer"><div class="container footer-inner"><div class="footer-brand"><img src="./assets/logo-square.webp" alt="" width="32" height="32"><div><strong>Piano Score Studio</strong><span>Free sheet music education tools</span></div></div></div></footer>
-<script src="./assets/scroll-guide.js?v=2.14" defer></script>
+<script src="./assets/scroll-guide.js?v=2.15" defer></script>
 </body>
 </html>
