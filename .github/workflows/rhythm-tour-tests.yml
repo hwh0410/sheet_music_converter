@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'assets/rhythm-tour.js'
+      - 'assets/walkthrough.js'
+      - 'assets/course.js'
+      - 'interactive-demo.html'
+      - 'tests/unified-course.test.mjs'
       - 'rhythm-tour.html'
       - 'tests/rhythm-tour.test.mjs'
       - '.github/workflows/rhythm-tour-tests.yml'
@@ -10,6 +14,10 @@ on:
     branches: [main]
     paths:
       - 'assets/rhythm-tour.js'
+      - 'assets/walkthrough.js'
+      - 'assets/course.js'
+      - 'interactive-demo.html'
+      - 'tests/unified-course.test.mjs'
       - 'rhythm-tour.html'
       - 'tests/rhythm-tour.test.mjs'
       - '.github/workflows/rhythm-tour-tests.yml'
@@ -27,6 +35,9 @@ jobs:
       - name: Install test-only DOM environment
         run: npm install --no-save --no-package-lock --ignore-scripts jsdom@26
       - name: Verify UI JavaScript syntax
-        run: node --check assets/rhythm-tour.js
+        run: |
+          node --check assets/rhythm-tour.js
+          node --check assets/walkthrough.js
+          node --check assets/course.js
       - name: Test demonstration to practice handoff
-        run: node --test tests/rhythm-tour.test.mjs
+        run: node --test tests/rhythm-tour.test.mjs tests/unified-course.test.mjs
