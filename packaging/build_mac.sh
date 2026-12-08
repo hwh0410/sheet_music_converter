@@ -32,7 +32,13 @@ if [[ ! -d "$BUILD_ENV" ]]; then
   uv venv --python 3.12 "$BUILD_ENV"
 fi
 "$BUILD_ENV/bin/python" -c 'import platform,sys; assert platform.machine()=="arm64" and sys.version_info[:2]==(3,12), "打包環境須使用 arm64 Python 3.12"'
-uv pip install --python "$BUILD_ENV/bin/python" -r requirements-desktop.txt 'pyinstaller>=6.0,<7'
+# uv is a build-time prerequisite only. The published .app ships its own
+# uvx runtime so end users do not need Homebrew, uv, uvx or Python.
+uv pip install --python "$BUILD_ENV/bin/python" -r requirements-desktop.txt 'pyinstaller>=6.0,<7' 'uv>=0.9,<1'
+BUNDLED_UVX="$BUILD_ENV/bin/uvx"
+BUNDLED_UV="$BUILD_ENV/bin/uv"
+[[ -x "$BUNDLED_UVX" && -x "$BUNDLED_UV" ]] || { echo "找不到打包用 uvx/uv，無法建立免安裝 macOS App" >&2; exit 1; }
+"$BUNDLED_UVX" --version
 
 ICONSET="$ROOT/build/PianoScoreStudio.iconset"
 mkdir -p "$ICONSET"
@@ -51,6 +57,8 @@ iconutil -c icns "$ICONSET" -o "$ROOT/build/PianoScoreStudio.icns"
   --add-data 'templates:templates' \
   --add-data 'static:static' \
   --add-data 'packaging/assets/logo_transparent.png:assets' \
+  --add-binary "$BUNDLED_UVX:." \
+  --add-binary "$BUNDLED_UV:." \
   --collect-all webview \
   --hidden-import editor_plugin \
   --hidden-import midi_first \
@@ -61,6 +69,12 @@ iconutil -c icns "$ICONSET" -o "$ROOT/build/PianoScoreStudio.icns"
 APP="$ROOT/dist/Piano Score Studio.app"
 if [[ ! -d "$APP" ]]; then
   echo "找不到輸出 .app，請查看 PyInstaller 上方錯誤。" >&2
+  exit 1
+fi
+# Assert uvx was bundled inside the app, even when the user has no
+# Homebrew or uv installation on their own Mac.
+if ! find "$APP/Contents" -type f -name uvx -print -quit | grep -q .; then
+  echo "Mac .app 缺少內建 uvx，拒絕發布" >&2
   exit 1
 fi
 echo "✅ 已產生：$APP"
