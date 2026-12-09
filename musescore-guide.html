@@ -93,6 +93,57 @@
 .ms-attribution a{color:#38588d;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:850px){.guide-hero .container{grid-template-columns:1fr;gap:27px}.ms-hero-figure{max-width:720px;margin:auto}.ms-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){.guide-hero{padding:32px 0}.guide-hero .ms-identity img{width:51px;height:51px}.ms-identity>span{font-size:20px}.ms-handoff{grid-template-columns:1fr;gap:8px;padding:17px}.ms-handoff-file{display:flex;align-items:center;gap:9px;padding-left:57px;text-align:left}.ms-handoff-file b{transform:rotate(90deg)}.ms-feature-grid{gap:18px}.ms-overview-head h2{font-size:23px}}
+
+/* Consistent editorial lesson layout. Grid owns column widths; the card
+   owns its content. Align the four content rows on browsers with subgrid,
+   and keep illustrations bottom-aligned on older browsers via flex. */
+.lesson-grid{gap:16px;align-items:stretch;grid-template-columns:repeat(3,minmax(0,1fr))}
+.lesson-grid--platforms{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:20px}
+.lesson-card{display:flex;flex-direction:column;min-width:0;padding:22px;border-radius:12px;overflow-wrap:anywhere;box-shadow:0 3px 12px #10233308}
+.lesson-card .step-number{margin:0 0 10px;line-height:1.5;letter-spacing:.06em}
+.lesson-card h3{margin:0 0 10px;font-size:18px;line-height:1.45}
+.lesson-card p{margin:0;line-height:1.8}
+.lesson-grid--steps .lesson-card p{flex:1}
+.lesson-card .pill-illustration{margin:16px 0 0;min-height:80px;padding:13px 14px;line-height:1.65;align-content:center;overflow-wrap:anywhere}
+@supports (grid-template-rows:subgrid){
+ @media(min-width:851px){
+  .lesson-grid--steps>.lesson-card{display:grid;grid-template-rows:subgrid;grid-row:span 4;row-gap:10px}
+  .lesson-grid--steps>.lesson-card>.step-number,.lesson-grid--steps>.lesson-card>h3,.lesson-grid--steps>.lesson-card>p,.lesson-grid--steps>.lesson-card>.pill-illustration{margin:0}
+  .lesson-grid--steps>.lesson-card>.pill-illustration{align-self:stretch}
+ }
+ @media(min-width:651px){
+  .lesson-grid--platforms>.lesson-card{display:grid;grid-template-rows:subgrid;grid-row:span 3;row-gap:10px}
+  .lesson-grid--platforms>.lesson-card>.step-number,.lesson-grid--platforms>.lesson-card>h3,.lesson-grid--platforms>.lesson-card>p{margin:0}
+ }
+}
+.ms-install-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:10px;margin:20px 0}
+.ms-install-actions>a{display:inline-flex;align-items:center;justify-content:center;padding:12px 17px;min-height:46px;text-align:center;font-size:14px;line-height:1.5;border-radius:9px}
+.ms-install-actions .ms-install-manual{border:1px solid #cbd9e2;background:#fff;color:#38588d;font-weight:700}
+.ms-feature-grid{gap:16px;align-items:stretch}
+.ms-feature-grid>div{display:flex;flex-direction:column;padding:17px 18px;background:#fff;border:1px solid #dce5eb;border-radius:12px;overflow-wrap:anywhere}
+.ms-feature-grid h3{margin:10px 0 6px}
+.practice-tracks{gap:12px;align-items:stretch;grid-template-columns:repeat(4,minmax(0,1fr))}
+.practice-tracks>div{min-width:0;padding:14px 15px;border-radius:9px}
+.practice-tracks b{line-height:1.5;margin-bottom:4px}
+.practice-tracks span{display:block;line-height:1.7}
+.guide-section{margin:54px 0}
+@media(max-width:850px){
+ .lesson-grid--steps{grid-template-columns:minmax(0,1fr);gap:12px}
+ .lesson-grid--steps .lesson-card p{flex:initial}
+ .lesson-card .pill-illustration{min-height:0}
+ .ms-feature-grid,.practice-tracks{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ .lesson-grid--platforms{grid-template-columns:minmax(0,1fr);gap:12px}
+}
+@media(max-width:540px){
+ .guide-section{margin:38px 0}
+ .lesson-card{padding:17px}
+ .ms-feature-grid{gap:10px}
+ .ms-feature-grid>div{padding:13px}
+ .ms-install-actions>a{flex:1 0 100%;min-width:0}
+ .practice-card{padding:17px}
+}
 </style>
 </head>
 <body>
@@ -127,15 +178,13 @@
 <section class="guide-section" id="install">
 <h2>先下載 MuseScore Studio：免費且不需要訂閱</h2>
 <p class="section-lede">第一次使用製譜軟體？依照以下流程安裝桌面版，再繼續下面的 MusicXML 教學。</p>
-<div class="practice-card" style="margin-top:0">
-<div class="lesson-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+<div class="lesson-grid lesson-grid--steps">
 <div class="lesson-card"><span class="step-number">01 / 正確網站</span><h3>開啟官方下載頁</h3><p>請到 <strong>musescore.org</strong> 的「下載」頁。這裡提供免費的 <strong>MuseScore Studio</strong>，與 musescore.com 的線上樂譜訂閱服務不同。</p><div class="pill-illustration"><strong>musescore.org/zh-hant/download</strong><br>不必購買會員資格</div></div>
 <div class="lesson-card"><span class="step-number">02 / 選擇電腦</span><h3>依作業系統下載</h3><p>Windows 使用「Windows 版本（64 位元）」；Mac 使用「Mac 版本」。官方亦提供<strong>不透過 MuseHub 安裝的 MuseScore Studio</strong> 選項。</p><div class="pill-illustration"><strong>Windows 10／11</strong> 或 <strong>macOS</strong><br>選擇對應的官方安裝檔</div></div>
 <div class="lesson-card"><span class="step-number">03 / 完成安裝</span><h3>開啟 MuseScore Studio</h3><p>依系統的安裝流程完成安裝，從開始功能表或「應用程式」開啟 MuseScore Studio。先確認能開啟空白樂譜，再往下匯入 MusicXML。</p><div class="pill-illustration">MuseScore Studio → <strong>啟動成功</strong><br>接著使用 File → Open</div></div>
 </div>
-<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:23px"><a href="https://musescore.org/zh-hant/download" target="_blank" rel="noopener noreferrer" class="guide-cta">前往 MuseScore Studio 官方免費下載 ↗</a><a href="https://handbook.musescore.org/introduction/download-and-installation" target="_blank" rel="noopener noreferrer" style="padding:12px 16px;font-weight:700;color:#087b79">查看 MuseScore 官方安裝手冊 ↗</a></div>
-</div>
-<div class="lesson-grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:18px">
+<div class="ms-install-actions"><a href="https://musescore.org/zh-hant/download" target="_blank" rel="noopener noreferrer" class="guide-cta">前往 MuseScore Studio 官方免費下載 ↗</a><a href="https://handbook.musescore.org/introduction/download-and-installation" target="_blank" rel="noopener noreferrer" class="ms-install-manual">查看 MuseScore 官方安裝手冊 ↗</a></div>
+<div class="lesson-grid lesson-grid--platforms">
 <div class="lesson-card"><span class="step-number">WINDOWS</span><h3>Windows 使用者</h3><p>建議選擇官方的 Windows 64 位元版本。下載 MuseHub 安裝器的話，啟動 MuseHub 後，在 Apps 中找到 MuseScore Studio 並選擇免費安裝；若想單獨安裝，請在官方頁面選 <strong>「MuseScore Studio 64-bit without MuseHub」</strong>。依安裝程式指示完成，然後從開始功能表啟動。</p></div>
 <div class="lesson-card"><span class="step-number">macOS</span><h3>Mac 使用者</h3><p>可直接選官方 <strong>「MuseScore Studio without MuseHub」</strong>，依安裝提示放入應用程式；若下載 MuseHub，則先開啟 <strong>Muse_Hub.dmg</strong>，將 MuseHub 拖入「應用程式」，再從 MuseHub 的 Apps 找到 MuseScore Studio、按 <strong>Free</strong> 安裝，完成後按 <strong>Open</strong> 啟動。</p></div>
 </div>
@@ -144,7 +193,7 @@
 <section class="guide-section" id="import">
 <h2>第一步：把 MusicXML 匯入 MuseScore</h2>
 <p class="section-lede">不用重新輸入所有音符，先把 Piano Score Studio 的成果開啟。</p>
-<div class="lesson-grid">
+<div class="lesson-grid lesson-grid--steps">
 <article class="lesson-card"><span class="step-number">STEP 01</span><h3>取得 .musicxml 檔案</h3><p>在 Piano Score Studio 完成樂譜辨識、逐小節檢查與正式儲存，再匯出 <strong>.musicxml</strong>。請記住檔案存放位置。</p><div class="pill-illustration">Piano Score Studio → <strong>匯出 MusicXML</strong><br>例如：choir-practice.musicxml</div></article>
 <article class="lesson-card"><span class="step-number">STEP 02</span><h3>開啟 MuseScore Studio</h3><p>於桌面版程式選 <strong>檔案（File）→ 開啟（Open）</strong>。Windows 按 <kbd>Ctrl</kbd> + <kbd>O</kbd>；Mac 按 <kbd>⌘</kbd> + <kbd>O</kbd>。</p><div class="pill-illustration">File → <strong>Open</strong><br>選擇 .musicxml ／ .xml 檔案</div></article>
 <article class="lesson-card"><span class="step-number">STEP 03</span><h3>確認音符與節奏</h3><p>按播放鍵，逐段對照原始樂譜檢查音高、節奏、休止符、反覆記號與聲部分配。必要時在 MuseScore 進一步校正，然後保存為 <strong>.mscz</strong> 專案。</p><div class="pill-illustration">播放檢查 → <strong>儲存專案</strong><br>保留可再次編輯的版本</div></article>
@@ -154,7 +203,7 @@
 <section class="guide-section" id="export">
 <h2>第二步：直接匯出 MP3 或 WAV</h2>
 <p class="section-lede">只要目標是提供團員在家聆聽伴奏，就不需要再手動用 MIDI 鍵盤錄一遍。</p>
-<div class="lesson-grid">
+<div class="lesson-grid lesson-grid--steps">
 <article class="lesson-card"><span class="step-number">STEP 01</span><h3>先確認播放聲音</h3><p>開啟樂譜並播放，確認鋼琴伴奏與聲部都能正常發聲、速度適合練唱。</p><div class="pill-illustration">播放 ▶ → <strong>聆聽檢查</strong></div></article>
 <article class="lesson-card"><span class="step-number">STEP 02</span><h3>選擇匯出格式</h3><p>點選 <strong>檔案（File）→ 匯出（Export）</strong>，在 Format 選擇 <strong>MP3</strong> 或 <strong>WAV</strong>。</p><div class="pill-illustration">File → <strong>Export</strong><br>Format → MP3 ／ WAV</div></article>
 <article class="lesson-card"><span class="step-number">STEP 03</span><h3>選擇總譜並輸出</h3><p>若要一份完整伴奏，選擇 <strong>Main score／總譜</strong>。視需要選「All parts combined in one file」，按 Export 並指定儲存位置。</p><div class="pill-illustration">選擇總譜 → <strong>Export…</strong><br>完成後播放檔案確認</div></article>
