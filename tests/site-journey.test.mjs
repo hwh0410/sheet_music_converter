@@ -104,3 +104,22 @@ test('MuseScore editorial guide identifies the third-party app and keeps existin
  const icon=fs.readFileSync(path.join(root,'assets/musescore-studio-icon.webp'));assert.equal(icon.toString('ascii',0,4),'RIFF');assert.equal(icon.toString('ascii',8,12),'WEBP');
  assert.match(read('.github/workflows/pages.yml'),/cp assets\/logo-square\.webp assets\/logo-transparent\.webp assets\/musescore-studio-icon\.webp _site\/assets\//);
 });
+
+test('MuseScore lesson cards use consistent responsive columns without nested install card',()=>{
+ const s=read('musescore-guide.html');
+ const section=id=>s.slice(s.indexOf('id="'+id+'"'),s.indexOf('</section>',s.indexOf('id="'+id+'"')));
+ for(const id of ['install','import','export']){
+  const html=section(id);
+  assert.equal((html.match(/class="lesson-grid lesson-grid--steps"/g)||[]).length,1);
+  assert.equal((html.match(/class="pill-illustration"/g)||[]).length,3);
+ }
+ const install=section('install');
+ assert.doesNotMatch(install,/class="practice-card"|grid-template-columns:/);
+ assert.match(install,/class="lesson-grid lesson-grid--platforms"/);
+ assert.match(install,/class="ms-install-actions"/);
+ assert.match(s,/\.lesson-card\{display:flex;flex-direction:column/);
+ assert.match(s,/\.lesson-grid--steps \.lesson-card p\{flex:1\}/);
+ assert.match(s,/grid-template-rows:subgrid;grid-row:span 4/);
+ assert.match(s,/\.lesson-grid--steps\{grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(s,/\.lesson-grid--platforms\{grid-template-columns:minmax\(0,1fr\)/);
+});
